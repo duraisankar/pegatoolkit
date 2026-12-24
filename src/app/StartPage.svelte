@@ -20,14 +20,15 @@
     zone?: string
     /** Drawn above the button. */
     picture?: Snippet
-    /** More buttons in the drop zone. They need `relative z-10` to be above the chooser. */
-    extra?: Snippet
+    /** The button that opens the tool's demo file. Without it there is none. */
+    demoLabel?: string
+    demo?: () => void
     /** What the tool can do. */
     parts: { title: string; items: [icon: IconName, name: string, text: string][] }
     /** More sections, below the parts. */
     children?: Snippet
   }
-  let { title, error = '', pick, chooser = $bindable(), hint, intro, zone = 'bg-drop', picture, extra, parts, children }: Props = $props()
+  let { title, error = '', pick, chooser = $bindable(), hint, intro, zone = 'bg-drop', picture, demoLabel, demo, parts, children }: Props = $props()
 </script>
 
 <!-- Four text sizes: 3xl for the title, xl for section headings, base for what is under them, sm for the rest. Headings are semibold, as in the app. -->
@@ -42,7 +43,10 @@
         {@render picture?.()}
         <button bind:this={chooser} type="button" class="text-drop-ink flex h-10 items-center gap-2 rounded bg-white px-5 font-semibold after:absolute after:inset-0 after:rounded-lg hover:bg-white/90" onclick={() => pick?.()}><Icon name="open" />Choose files</button>
         <p>{hint}</p>
-        {@render extra?.()}
+        {#if demoLabel}
+          <!-- Above the ::after of the chooser. -->
+          <button type="button" class="relative z-10 mt-1 flex min-h-9 items-center gap-2 rounded border border-white px-4 py-1 font-semibold hover:bg-white/15" onclick={() => demo?.()}><Icon name="demo" />{demoLabel}</button>
+        {/if}
       </div>
     </div>
 

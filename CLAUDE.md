@@ -23,8 +23,8 @@ Run check, test and build before calling a change done. For UI changes also look
 
 ## Rules
 
-- **Files never leave the browser.** No network calls, analytics or AI features. The Content Security Policy in `firebase.json` allows only the demo trace; do not widen it.
-- **Real traces and logs are private.** Never commit or quote them. Use the generators. `public/demo.zip` is the one exception; leave it as it is.
+- **Files never leave the browser.** No network calls, analytics or AI features. The Content Security Policy in `firebase.json` allows only the two demo files; do not widen it.
+- **Real traces and logs are private.** Never commit or quote them. Use the generators. `public/demo.zip` and the anonymized `public/demo-logs.zip` are the only exceptions; leave them as they are.
 - **Stay light.** No runtime dependency but Svelte. Prefer native `dialog`, `popover` and `details` to new components, and the colours in `src/app/app.css` to new ones.
 - **Tools do not import each other.** What two tools need goes to `src/shared`. `core/` has no UI. `tests/app/structure.test.ts` enforces this; fix the code, not the test.
 - **Keep names that browsers have stored**: the `localStorage` keys `tracer-viewer`, `log-viewer` and `color-scheme`, those in `src/tools/trace/core/bookmarks.ts`, and the site's address.

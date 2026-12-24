@@ -1,3 +1,4 @@
+import { downloadDemo } from '#shared/core/demo.ts'
 import { explain } from '#shared/core/failure.ts'
 import { Dropped, WorkerClient } from '#shared/core/worker.ts'
 import { loadPrefs, savePrefs } from '#shared/ui/prefs.ts'
@@ -9,6 +10,7 @@ import LogWorker from '../workers/log.worker.ts?worker'
 import { COLUMNS } from './columns.ts'
 
 const PREFS = 'log-viewer'
+const DEMO = 'demo-logs.zip'
 interface Prefs {
   columns: Partial<Record<FieldId, boolean>>
   /** Widths of the columns that were sized by hand. */
@@ -46,7 +48,7 @@ class LogState {
   info = $state.raw<LogInfo | null>(null)
   /** What was opened: the zip, or the files. */
   name = $state('')
-  loading = $state.raw<{ names: string[]; read: number; size: number; events: number } | null>(null)
+  loading = $state.raw<{ names: string[]; read: number; size: number; events: number; downloading?: boolean } | null>(null)
   error = $state('')
 
   /** The query that was run last. The query bar has its own text until Enter. */
@@ -91,6 +93,7 @@ class LogState {
 
   client: LogClient | null = null
   #opening: LogClient | null = null
+  #download: AbortController | null = null
   #asked = new Set<number>()
 
   async open(files: File[]) {
@@ -118,7 +121,27 @@ class LogState {
       }
     }
   }
+  /** Downloads the demo log that comes with the site, then opens it like any other file. */
+  async openDemo() {
+    this.cancelLoad()
+    this.error = ''
+    const { signal } = (this.#download = new AbortController())
+    const progress = (read: number, size: number) => (this.loading = { names: [DEMO], read, size, events: 0, downloading: true })
+    progress(0, 0)
+    let file: File
+    try {
+      file = await downloadDemo(DEMO, signal, progress)
+    } catch {
+      if (signal.aborted) return // cancelled, or another file was opened
+      this.cancelLoad()
+      this.error = 'The demo log could not be downloaded. Check your connection and try again.'
+      return
+    }
+    if (!signal.aborted) await this.open([file])
+  }
   cancelLoad() {
+    this.#download?.abort()
+    this.#download = null
     this.#opening?.close()
     this.#opening = null
     this.loading = null

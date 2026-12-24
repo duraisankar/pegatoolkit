@@ -21,7 +21,7 @@
   const percent = $derived(loading.size ? Math.min(100, Math.floor((loading.read / loading.size) * 100)) : 0)
   const status = $derived(
     !loading.downloading ? `${percent}%, ${loading.events.toLocaleString()} ${unit} found`
-    : loading.size ? `Downloading, ${percent}% of ${Math.round(loading.size / 1e6)} MB`
+    : loading.size ? `Downloading, ${percent}% of ${loading.size < 1e6 ? `${Math.ceil(loading.size / 1e3)} KB` : `${Math.round(loading.size / 1e6)} MB`}`
     : 'Downloading') // prettier-ignore
 </script>
 

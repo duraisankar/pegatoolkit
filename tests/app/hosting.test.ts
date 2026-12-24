@@ -14,13 +14,14 @@ const root = (path: string) => new URL(`../../${path}`, import.meta.url)
 const read = (path: string) => readFileSync(root(path), 'utf8')
 const rules: Rule[] = JSON.parse(read('firebase.json')).hosting.headers
 
-it('the deployed page can connect to nothing but its demo trace', () => {
+it('the deployed page can connect to nothing but its demo files', () => {
   const policies = rules.flatMap((r) => r.headers.filter((h) => h.key === 'Content-Security-Policy').map((h) => [r.source, h.value]))
   expect(policies).toHaveLength(1)
   expect(policies[0][0]).toBe('**')
   const connect = policies[0][1]!.split('; ').find((d) => d.startsWith('connect-src '))
-  expect(connect).toBe(`connect-src ${SITE}/demo.zip https://pegatoolkit.firebaseapp.com/demo.zip`)
-  expect(existsSync(root('public/demo.zip'))).toBe(true)
+  const demos = ['demo.zip', 'demo-logs.zip']
+  expect(connect).toBe(`connect-src ${demos.flatMap((d) => [`${SITE}/${d}`, `https://pegatoolkit.firebaseapp.com/${d}`]).join(' ')}`)
+  for (const demo of demos) expect(existsSync(root(`public/${demo}`)), demo).toBe(true)
   expect(policies[0][1]).toContain("form-action 'none'")
 })
 

@@ -84,7 +84,7 @@ A zip can't be read from the middle, so a trace in one is unzipped into a `Blob`
 
 ## Security and privacy
 
-`firebase.json` sets a Content Security Policy that lets the page connect to nothing but the demo trace, `public/demo.zip`. That is what makes "Nothing is sent to a server" true, so do not widen it. The rule names the live addresses, so the demo does not load on pull request previews. It also blocks inline scripts and styles set through `style` attributes in HTML.
+`firebase.json` sets a Content Security Policy that lets the page connect to nothing but the demo files, `public/demo.zip` and `public/demo-logs.zip`. That is what makes "Nothing is sent to a server" true, so do not widen it. The rule names the live addresses, so the demos do not load on pull request previews. It also blocks inline scripts and styles set through `style` attributes in HTML.
 
 Browser storage holds only how things are shown, and bookmarks with their notes. Never store anything else from a file.
 

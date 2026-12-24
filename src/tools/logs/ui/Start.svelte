@@ -3,7 +3,7 @@
   import StartPage from '#app/StartPage.svelte'
   import type { IconName } from '#shared/ui/Icon.svelte'
 
-  let { pick, error, chooser = $bindable() }: { pick?: () => void; error?: string; chooser?: HTMLButtonElement } = $props()
+  let { pick, demo, error, chooser = $bindable() }: { pick?: () => void; demo?: () => void; error?: string; chooser?: HTMLButtonElement } = $props()
 
   const PARTS: [IconName, string, string][] = [
     ['logs', 'One list for all nodes', 'The logs of every pod in time order, with each stack trace folded into its entry.'],
@@ -27,8 +27,10 @@
   intro="Drop the zip with your PegaRULES logs anywhere on this page. It can hold the log of one node or of many. Single files work too, also when they are gzipped, up to 1 GB in all."
   parts={{ title: 'From thousands of lines to the one that matters', items: PARTS }}
   zone="bg-drop-purple"
+  demoLabel="Try with a demo log file"
   bind:chooser
   {pick}
+  {demo}
   {error}
   {picture}
 />

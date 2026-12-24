@@ -143,7 +143,7 @@ Choose or drop two traces at once (no more than two), or open one and choose **C
 
 A zip is unzipped into the browser's own temporary storage, so allow free disk space for the unzipped size of a trace. Private windows hold a little under 2 GB; for a bigger trace there, unzip it yourself and open the XML.
 
-`firebase.json` limits what the page may connect to: only the demo trace, which the start page downloads when someone chooses **Try with a demo trace file**. The browser blocks everything else.
+`firebase.json` limits what the page may connect to: only the two demo files, which a start page downloads when someone chooses **Try with a demo trace file** or **Try with a demo log file**. The browser blocks everything else.
 
 ## Differences from Pega-TracerViewer
 
@@ -159,4 +159,4 @@ Parsing rules are ported from [Pega-TracerViewer](https://github.com/pegasystems
 
 ## Privacy
 
-Traces and logs can hold customer data. `*.xml` and `*.log` files are ignored by git, except test fixtures; keep it that way. Zips are not ignored, so never put one with real files in the project.
+Traces and logs can hold customer data. `*.xml` and `*.log` files are ignored by git, except test fixtures; keep it that way. Zips are not ignored, so never put one with real files in the project. `public/demo-logs.zip` is a log from a trial system, with its names, addresses and ids replaced.

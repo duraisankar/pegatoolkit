@@ -79,4 +79,4 @@ CI runs the same three. A merge into `main` deploys to the live site.
 
 ## Never commit real files
 
-Traces and logs can hold customer data. `*.xml` and `*.log` files are ignored by git, but zips are not. Make test files with `npm run gen:trace` and `npm run gen:logs`. The one exception is `public/demo.zip`, which was recorded in a test environment for this purpose.
+Traces and logs can hold customer data. `*.xml` and `*.log` files are ignored by git, but zips are not. Make test files with `npm run gen:trace` and `npm run gen:logs`. There are two exceptions: `public/demo.zip`, which was recorded in a test environment for this purpose, and `public/demo-logs.zip`, a log from a trial system with its names, addresses and ids replaced.

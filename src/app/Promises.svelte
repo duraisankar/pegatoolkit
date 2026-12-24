@@ -3,7 +3,7 @@
   import Icon from '#shared/ui/Icon.svelte'
 
   const PROMISES = [
-    ['Nothing is sent to a server.', 'The browser blocks the page from connecting to anything but its demo trace.'],
+    ['Nothing is sent to a server.', 'The browser blocks the page from connecting to anything but its demo files.'],
     ['Your file is not stored.', 'This site keeps no copy of it.'],
     ['All processing is client-side.', 'Unzipping, reading and searching happen in your browser.'],
   ]

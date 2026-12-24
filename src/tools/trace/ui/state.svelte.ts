@@ -1,3 +1,4 @@
+import { downloadDemo } from '#shared/core/demo.ts'
 import { explain } from '#shared/core/failure.ts'
 import { loadPrefs, savePrefs } from '#shared/ui/prefs.ts'
 import { BEGIN } from '../core/event-types.ts'
@@ -15,8 +16,7 @@ import { REPORTS } from './overview/reports.ts'
 import { rulesetSlots } from './rulesets.ts'
 
 const PREFS = 'tracer-viewer'
-/** In public/. firebase.json lets the page connect to this address and no other. */
-const DEMO = '/demo.zip'
+const DEMO = 'demo.zip'
 interface Prefs {
   widths: Record<string, number>
   shown: Record<string, boolean>
@@ -187,24 +187,12 @@ class AppState {
   async loadDemo(done: (t: Trace) => void) {
     this.cancelLoad()
     this.error = ''
-    const name = DEMO.slice(1)
     const { signal } = (this.#download = new AbortController())
-    this.loading = { name, read: 0, size: 0, events: 0, downloading: true }
+    const progress = (read: number, size: number) => (this.loading = { name: DEMO, read, size, events: 0, downloading: true })
+    progress(0, 0)
     let file: File
     try {
-      const response = await fetch(DEMO, { signal })
-      if (!response.ok) throw new Error(`${response.status}`)
-      const size = Number(response.headers.get('content-length'))
-      const parts: Uint8Array<ArrayBuffer>[] = []
-      const reader = response.body!.getReader()
-      for (let read = 0; ; ) {
-        const { done: end, value } = await reader.read()
-        if (end) break
-        parts.push(value)
-        read += value.length
-        this.loading = { name, read, size, events: 0, downloading: true }
-      }
-      file = new File(parts, name)
+      file = await downloadDemo(DEMO, signal, progress)
     } catch {
       if (signal.aborted) return // cancelled, or another file was opened
       this.cancelLoad()

@@ -31,20 +31,18 @@
     <path class="stroke-drop" d="M33 51.5h5l-5 6h5M42 51.5v6M46 57.5v-6h2.5a1.7 1.7 0 0 1 0 3.5H46" />
   </svg>
 {/snippet}
-{#snippet extra()}
-  <button type="button" class="relative z-10 mt-1 flex min-h-9 items-center gap-2 rounded border border-white px-4 py-1 font-semibold hover:bg-white/15" onclick={() => demo?.()}><Icon name="demo" />Try with a demo trace file</button>
-{/snippet}
 
 <StartPage
   title="Open a Pega Tracer file in your browser"
   hint="or drop them here, 2 at most"
   intro="Drop the zip you saved from Tracer anywhere on this page. An unzipped XML file works too, up to 2 GB. Open one trace, or two to compare them."
   parts={{ title: 'Five views of one trace, and a comparison of two', items: VIEWS }}
+  demoLabel="Try with a demo trace file"
   bind:chooser
   {pick}
+  {demo}
   {error}
   {picture}
-  {extra}
 >
   <section class="border-panel-edge bg-panel mx-auto mt-16 grid max-w-5xl overflow-hidden rounded-lg border-l-4 shadow-md lg:grid-cols-[1.2fr_1fr]" aria-labelledby="how-title">
     <div class="p-6 sm:p-8">
@@ -70,7 +68,7 @@
       </details>
       <details class="border-line group border-b">
         <summary>Is my trace uploaded anywhere?<Icon name="chevron" class="group-open:rotate-180" /></summary>
-        <p>No. The file is read and unzipped on your computer. This site also tells the browser to block every network connection the page could make, except downloading the demo trace from this site when you ask for it.</p>
+        <p>No. The file is read and unzipped on your computer. This site also tells the browser to block every network connection the page could make, except downloading a demo file from this site when you ask for it.</p>
       </details>
       <details class="border-line group border-b">
         <summary>Is it safe to open my client's trace here?<Icon name="chevron" class="group-open:rotate-180" /></summary>

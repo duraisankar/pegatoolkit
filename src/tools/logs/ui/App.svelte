@@ -21,9 +21,9 @@
   let shortcuts: Shortcuts | undefined = $state()
   const opening = $derived.by(() => {
     if (!logs.loading) return null
-    const { names } = logs.loading
+    const { names, downloading } = logs.loading
     const all = names.join(', ')
-    return { label: `Opening ${all}`, title: names.length > 1 ? `Opening ${names.length} files` : 'Opening logs', names: [all], at: 0, loading: logs.loading, unit: 'entries', cancel }
+    return { label: `Opening ${all}`, title: downloading ? 'Downloading demo log' : names.length > 1 ? `Opening ${names.length} files` : 'Opening logs', names: [all], at: 0, loading: logs.loading, unit: 'entries', cancel }
   })
 
   function cancel() {
@@ -63,6 +63,6 @@
       </div>
     {/key}
   {:else}
-    <Start pick={() => shell.pick()} error={logs.error} bind:chooser />
+    <Start pick={() => shell.pick()} demo={() => logs.openDemo()} error={logs.error} bind:chooser />
   {/if}
 </Shell>
