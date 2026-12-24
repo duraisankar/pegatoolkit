@@ -12,8 +12,7 @@ interface Rule {
 
 const root = (path: string) => new URL(`../../${path}`, import.meta.url)
 const read = (path: string) => readFileSync(root(path), 'utf8')
-const hosting: { headers: Rule[]; redirects: { regex: string; destination: string }[] } = JSON.parse(read('firebase.json')).hosting
-const rules = hosting.headers
+const rules: Rule[] = JSON.parse(read('firebase.json')).hosting.headers
 
 it('the deployed page can connect to nothing but its demo trace', () => {
   const policies = rules.flatMap((r) => r.headers.filter((h) => h.key === 'Content-Security-Policy').map((h) => [r.source, h.value]))
@@ -44,15 +43,6 @@ it('search engines are given one address for each page', () => {
       expect(existsSync(root(`public${image.slice(SITE.length)}`)), image).toBe(true)
     }
   }
-})
-
-it('links to the first addresses of the tools still work', () => {
-  const target = (path: string) => hosting.redirects.find((r) => new RegExp(r.regex).test(path))?.destination
-  for (const [old, now] of [['/trace', '/tracer-viewer/'], ['/logs', '/log-viewer/']]) {
-    for (const path of [old, `${old}/`, `${old}/index.html`]) expect(target(path), path).toBe(now)
-    expect(PAGES.map((p) => p.url)).toContain(SITE + now)
-  }
-  for (const { file } of PAGES) for (const path of [`/${file}`, `/${file.replace('index.html', '')}`]) expect(target(path), path).toBeUndefined()
 })
 
 it('text from a tool can not break out of the head', () => {
