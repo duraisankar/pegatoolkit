@@ -2,7 +2,6 @@ import { report, serve } from '#shared/core/worker.ts'
 import { Engine, type Range, type Request } from '../core/engine.ts'
 import { toCsv, toLogs } from '../core/export.ts'
 import type { FieldId } from '../core/fields.ts'
-import { nodeHealth } from '../core/health.ts'
 import type { LogFile } from '../core/log.ts'
 import { type Input, openLogs, type Skipped } from '../core/open.ts'
 import type { Zones } from '../core/zone.ts'
@@ -55,7 +54,6 @@ const calls = {
   /** Values of a field in all entries, for suggestions. */
   values: (field: FieldId, find: string, limit: number) => engine.facet(field, everything(), find, limit),
   groups: (errorsOnly: boolean, limit: number) => engine.groups(errorsOnly, limit),
-  health: () => nodeHealth(engine.log),
   csv: (zones: Zones) => toCsv(engine.log, engine.matched, zones),
   logs: () => toLogs(engine.log, engine.matched),
 }

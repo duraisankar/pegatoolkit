@@ -2,7 +2,7 @@ import { gzipSync } from 'node:zlib'
 import { describe, expect, it } from 'vitest'
 import { CHUNK } from '#shared/core/zip.ts'
 import { valueOf } from '#tools/logs/core/log.ts'
-import { nodeOf, readBody, readContext, readFrame, tierOf } from '#tools/logs/core/meaning.ts'
+import { nodeOf, readContext, readFrame, tierOf } from '#tools/logs/core/meaning.ts'
 import { openLogs, type Reader, readFile } from '#tools/logs/core/open.ts'
 import { zip } from '../shared/zip.ts'
 import { HASH, line, open, REQ, STACK } from './helpers.ts'
@@ -156,8 +156,5 @@ describe('what names mean', () => {
     expect(readFrame(STACK[1])).toEqual({ name: 'loadorder', type: 'Activity', step: '3' })
     expect(readFrame('\tat com.pegarules.generated.hasAccess_080101__671538575874756926.invoke(x)')).toEqual({ name: 'hasAccess', type: 'Function', step: '' })
     expect(readFrame(STACK[3])).toBeNull()
-  })
-  it('reads a status block', () => {
-    expect(readBody('System date: x\nTotal memory: 8,000\nFree memory: 6,000\nRequestor count: 36\nShared pages memory usage: 0%\nCurrent number of threads: 156').health).toEqual({ total: 8000, free: 6000, requestors: 36, threads: 156 })
   })
 })

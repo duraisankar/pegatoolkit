@@ -52,21 +52,12 @@ export function tierOf(node: string): string {
   return /^([a-z][\w-]*?)-(?:[\da-f]{6,10}-[a-z\d]{5}|\d+)$/.exec(node)?.[1] ?? ''
 }
 
-export interface Health {
-  /** Bytes. */
-  total: number
-  free: number
-  requestors: number
-  threads: number
-}
-
 export interface Body {
   exception: string
   /** The last "Caused by" line. */
   cause: string
   /** Pega rules in the stack, from the innermost out. */
   rules: string[]
-  health: Health | null
 }
 
 const EXCEPTION = /^(?:Caused by: )?((?:[a-z][\w$]*\.)+[A-Z][\w$]*(?:Exception|Error|Throwable|Failure|Interrupt)[\w$]*)(?=[:\s]|$)/m
@@ -75,11 +66,7 @@ const CAUSE_LENGTH = 300
 
 /** Reads the lines below an entry's first one. */
 export function readBody(text: string): Body {
-  const out: Body = { exception: '', cause: '', rules: [], health: null }
-  if (text.includes('Total memory:')) {
-    const number = (label: string) => Number(new RegExp(`^${label}: ([\\d,.]+)`, 'm').exec(text)?.[1].replace(/\D/g, '') ?? NaN)
-    out.health = { total: number('Total memory'), free: number('Free memory'), requestors: number('Requestor count'), threads: number('Current number of threads') }
-  }
+  const out: Body = { exception: '', cause: '', rules: [] }
   out.exception = EXCEPTION.exec(text)?.[1] ?? ''
   if (text.includes('Caused by: ')) for (const m of text.matchAll(CAUSE)) out.cause = m[1].slice(0, CAUSE_LENGTH).trimEnd()
   if (text.includes(GENERATED)) {

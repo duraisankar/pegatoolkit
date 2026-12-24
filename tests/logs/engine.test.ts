@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { cell, toCsv, toLogs } from '#tools/logs/core/export.ts'
 import { template } from '#tools/logs/core/groups.ts'
-import { nodeHealth } from '#tools/logs/core/health.ts'
 import { openLogs } from '#tools/logs/core/open.ts'
 import { ask, found, HASH, line, open, REQ, STACK } from './helpers.ts'
 
@@ -127,12 +126,6 @@ describe('groups', () => {
     expect(engine.groups(false, 2)).toMatchObject({ total: 6, entries: engine.search({ query: '', range: null, facets: [], bars: 1 }).count })
     expect((await open(FILES)).engine.groups(true, 1).groups).toEqual([])
   })
-})
-
-it('reads the health of each node', async () => {
-  const [batch, web] = nodeHealth((await open(FILES)).log)
-  expect(web).toMatchObject({ node: 'web-0', used: [2000], total: [8000], requestors: [3], threads: [9], errors: 2, entries: 5 })
-  expect([web.starts.length, web.stops.length, batch.starts.length, batch.stops.length]).toEqual([1, 0, 0, 1])
 })
 
 describe('exporting', () => {

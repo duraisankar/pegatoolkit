@@ -28,7 +28,6 @@ export const tool: Tool = {
         'Search language with facets and a histogram',
         'Repeated errors grouped with their root cause',
         'Everything one requestor, user or thread did',
-        'Memory, requestors and threads per node',
         'Export as CSV or log text',
       ],
     },

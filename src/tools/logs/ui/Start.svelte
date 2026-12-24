@@ -11,7 +11,6 @@
     ['filter', 'Filters with counts', 'Level, node, exception, application, logger, user, REST service, connector and the rules in a stack trace.'],
     ['groups', 'Error groups', 'The same error as one line, with its count, root cause, nodes and users.'],
     ['path', 'Follow a requestor', 'Everything one requestor, user or thread did, on every node.'],
-    ['health', 'Node health', 'Memory, requestors and threads of each node over time, with starts and shutdowns.'],
   ]
 </script>
 

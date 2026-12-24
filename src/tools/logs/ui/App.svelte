@@ -5,7 +5,6 @@
   import Details from './Details.svelte'
   import Facets from './Facets.svelte'
   import Groups from './Groups.svelte'
-  import Health from './Health.svelte'
   import Histogram from './Histogram.svelte'
   import LogList from './LogList.svelte'
   import QueryBar from './QueryBar.svelte'
@@ -54,7 +53,6 @@
               {#if logs.busy}Searching{:else if logs.result}<strong class="font-semibold">{logs.result.count.toLocaleString('en')}</strong> of {logs.info.count.toLocaleString('en')} entries{logs.range ? ' in the chosen time' : ''}{/if}
             </p>
             {#if logs.view === 'groups'}<Groups />
-            {:else if logs.view === 'health'}<Health />
             {:else if logs.view === 'table' && logs.result?.table}{#key logs.result}<ResultTable table={logs.result.table} />{/key}
             {:else}<LogList />{/if}
           </main>

@@ -19,7 +19,7 @@
       [['Escape'], 'Close the details'],
     ]],
     ['Views', [
-      [['1', '2', '3', '4'], 'The views, from the left'],
+      [['1', '2', '3'], 'The views, from the left'],
       [['0'], 'Show all time'],
       [['?'], 'This list'],
     ]],
@@ -32,7 +32,7 @@
   }
   /** False when the key does nothing here. */
   function run(key: string, shift: boolean): boolean {
-    const views: View[] = logs.result?.table ? ['list', 'table', 'groups', 'health'] : ['list', 'groups', 'health']
+    const views: View[] = logs.result?.table ? ['list', 'table', 'groups'] : ['list', 'groups']
     const view = views[Number(key) - 1]
     if (view) logs.view = view
     else if (key === '/') search()

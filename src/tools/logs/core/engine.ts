@@ -223,7 +223,8 @@ export class Engine {
     const message = log.messages.get(log.message[row], MESSAGE).trim()
     if (message && !/^\S*:$/.test(message)) return message
     const below = log.bodies.get(log.body[row], MESSAGE).split('\n').map((l) => l.trim()).filter(Boolean)
-    const more = log.health.has(log.body[row]) ? below.join(', ') : (below[0] ?? '')
+    // The status that Pega logs every few minutes says something on each line.
+    const more = below.some((l) => l.startsWith('Total memory:')) ? below.join(', ') : (below[0] ?? '')
     return `${message} ${more}`.trim()
   }
   #lineCounts = new Map<number, number>()

@@ -61,7 +61,6 @@ All files are merged into one list in time order. Lines below an entry, such as 
 - **Details** show all fields of an entry and its stack trace, with Pega's own frames folded. **Rules in the stack** names the activities, data transforms and other rules that were running.
 - **Follow requestor** shows everything one requestor did, on every node. Users, threads and request IDs can be followed too. **Surrounding lines** shows what the file has around an entry. **Back** returns.
 - **Groups** shows errors that say the same as one line, leaving out numbers and IDs, with their root cause, nodes and users.
-- **Node health** draws memory, requestors and threads of each node from the status Pega logs every few minutes, and marks starts and shutdowns.
 - **Export** saves what was found as CSV, or as log text that opens here again.
 
 `E` and `Shift+E` step through errors and `/` goes to the search. Press `?` for all keyboard shortcuts.

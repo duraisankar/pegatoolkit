@@ -12,7 +12,7 @@
   let confirmClose: ConfirmClose
   let saving = $state(false)
 
-  const VIEWS: [View, IconName, string][] = [['list', 'logs', 'List'], ['groups', 'groups', 'Groups'], ['health', 'health', 'Node health']] // prettier-ignore
+  const VIEWS: [View, IconName, string][] = [['list', 'logs', 'List'], ['groups', 'groups', 'Groups']]
   const views = $derived<[View, IconName, string][]>(logs.result?.table ? [VIEWS[0], ['table', 'table', 'Table'], ...VIEWS.slice(1)] : VIEWS)
   const found = $derived(logs.result?.count ?? 0)
 

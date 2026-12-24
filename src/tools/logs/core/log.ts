@@ -1,6 +1,6 @@
 import { EMPTY_ID, grow, Interner } from '#shared/core/interner.ts'
 import { type FieldId, kindOf, KINDS } from './fields.ts'
-import { type Health, readBody, readContext, requestorType, tierOf } from './meaning.ts'
+import { readBody, readContext, requestorType, tierOf } from './meaning.ts'
 import { type TextPart, Texts } from './texts.ts'
 
 export const BLANK = EMPTY_ID
@@ -47,8 +47,6 @@ export interface Log {
   messages: Texts
   bodies: Texts
   columns: Record<Exclude<FieldId, 'group'>, Column> & { group?: Column }
-  /** What the server's status blocks say, by body. */
-  health: Map<number, Health>
 }
 
 const WRITTEN = ['level', 'thread', 'pegaThread', 'tenant', 'app', 'logger', 'requestor', 'user', 'context', 'hash'] as const
@@ -267,13 +265,11 @@ export function joinParts(parts: Part[]): Log {
   const exceptionOf = new Uint32Array(bodies.count).fill(BLANK)
   const cause = new Uint32Array(bodies.count).fill(BLANK)
   const ruleLists: Uint32Array[] = [new Uint32Array(0)]
-  const health = new Map<number, Health>()
   for (let id = 1; id < bodies.count; id++) {
     const found = readBody(bodies.get(id))
     exceptionOf[id] = exceptions.string(found.exception)
     cause[id] = causes.string(found.cause)
     ruleLists.push(Uint32Array.from(found.rules, (r) => rules.string(r)))
-    if (found.health) health.set(id, found.health)
   }
   // An exception may also be named by the message, with only its frames below.
   const inMessage = new Uint32Array(messages.count)
@@ -296,7 +292,6 @@ export function joinParts(parts: Part[]): Log {
     ...at,
     messages,
     bodies,
-    health,
     columns: {
       level,
       node: derived(at.file, files.map((f) => f.node), (s) => s),

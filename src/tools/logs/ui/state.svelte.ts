@@ -26,7 +26,7 @@ interface Prefs {
 }
 const DEFAULTS: Prefs = { columns: {}, widths: {}, facets: {}, showFacets: true, newestFirst: false, zones: { shown: '', written: 'UTC' }, panel: 520 }
 
-export type View = 'list' | 'table' | 'groups' | 'health'
+export type View = 'list' | 'table' | 'groups'
 /** Everything that decides what is shown, to go back to. */
 interface Place {
   query: string
