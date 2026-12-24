@@ -6,7 +6,7 @@
   import { EVENT_TYPES } from '../../core/event-types.ts'
   import { rowFlags, sourceOf } from '../../core/filter.ts'
   import type { Trace } from '../../core/trace.ts'
-  import { bytes, type Column, COLUMNS, day, EDGE, flagNote, INK, ROW_TINT, severity, TONE } from '../columns.ts'
+  import { bytes, type Column, COLUMNS, day, EDGE, flagNote, ROW_TINT, severity, STATUS, TONE } from '../columns.ts'
   import { dock } from '../details/dock.svelte.ts'
   import { below, eventMenu, isMenuKey } from '../event-menu.svelte.ts'
   import { app } from '../state.svelte.ts'
@@ -147,7 +147,7 @@
             <span class="truncate">{v}</span>
           </div>
         {:else}
-          <div class="truncate pr-2 pl-3 {c.numeric ? 'text-right' : ''} {c === status ? `${level ? INK[level] : ''} ${level || result!.kind[i] === Side.status ? 'font-semibold' : ''}` : ''}" role="gridcell" title={v.length > 10 ? v : undefined}>
+          <div class="h-full content-center truncate pr-2 pl-3 {c.numeric ? 'text-right' : ''} {c !== status ? '' : level ? STATUS[level] : result!.kind[i] === Side.status ? 'font-semibold' : ''}" role="gridcell" title={v.length > 10 ? v : undefined}>
             {v || (c === status && result!.kind[i] === Side.status ? '(none)' : '')}
           </div>
         {/if}

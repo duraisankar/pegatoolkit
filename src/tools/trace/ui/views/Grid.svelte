@@ -9,7 +9,7 @@
   import { spanOf, ticks } from '../../core/timeline.ts'
   import { Flag } from '../../core/trace.ts'
   import Arrow from '../Arrow.svelte'
-  import { EDGE, FILL, flagNote, INK, ROW_TINT, severity, TIMELINE, TONE } from '../columns.ts'
+  import { EDGE, FILL, flagNote, INK, ROW_TINT, severity, STATUS, TIMELINE, TONE } from '../columns.ts'
   import { dock } from '../details/dock.svelte.ts'
   import { below, eventMenu, isMenuKey } from '../event-menu.svelte.ts'
   import FilterMenu from '../FilterMenu.svelte'
@@ -280,7 +280,7 @@
                 {/if}
               </div>
             {:else}
-              <div class="truncate pr-2 pl-3 {c.numeric ? 'text-right' : ''} {c.id === 'status' && level ? `${INK[level]} font-semibold` : ''}" role="gridcell" title={v.length > 12 ? v : undefined}>
+              <div class="h-full content-center truncate pr-2 pl-3 {c.numeric ? 'text-right' : ''} {c.id === 'status' && level ? STATUS[level] : ''}" role="gridcell" title={v.length > 12 ? v : undefined}>
                 {#if c.id === 'line' && app.isHit(row)}<mark class="rounded-sm px-1" title="Contains your search">{v}</mark>
                 {:else if c.id === 'stepPage' && v && hasPage(row)}<button class="text-accent max-w-full truncate align-bottom underline" type="button" tabindex="-1" title="Show {v}" onclick={() => openPage(row)}>{v}</button>
                 {:else}{v}{/if}

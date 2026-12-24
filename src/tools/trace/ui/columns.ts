@@ -94,6 +94,8 @@ const ALERT = EVENT_TYPES.findIndex((e) => e.special === 'alert')
 export const severity = (flags: number, typeIndex = 0): Severity =>
   flags & (Flag.fail | Flag.exception) ? 'bad' : flags & Flag.warn ? 'warn' : typeIndex === ALERT ? 'alert' : null
 export const INK = { bad: 'text-bad', warn: 'text-warn', alert: 'text-alert' }
+/** The status cell in a grid. A failure fills it, so that it stands out in a selected row too. */
+export const STATUS = { bad: 'bg-bad text-page font-semibold', warn: 'text-warn font-semibold', alert: 'text-alert font-semibold' }
 export const ROW_TINT = { bad: 'bg-bad-row', warn: 'bg-warn-row', alert: 'bg-alert-row' }
 /** A coloured left edge, which stays visible when the row is selected. */
 export const EDGE = {
