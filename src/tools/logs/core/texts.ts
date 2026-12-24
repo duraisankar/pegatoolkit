@@ -1,5 +1,12 @@
 import { grow } from '#shared/core/interner.ts'
 
+/** The different texts of one file, by id. */
+export interface TextPart {
+  start: Uint32Array
+  end: Uint32Array
+  hash: Int32Array
+}
+
 /**
  * Stores each different text once, as a place in the files' bytes. Most of a
  * log is the same stack traces again, so searching these is far less work than
@@ -25,7 +32,21 @@ export class Texts {
     const buf = this.#files[file]
     let h = 0x811c9dc5 | 0
     for (let i = start; i < end; i++) h = Math.imul(h ^ buf[i], 0x01000193)
-    h ^= h >>> 15
+    return this.#put(file, start, end, h ^ (h >>> 15))
+  }
+  /** Adds the texts of one file. Returns their ids here. */
+  addAll({ start, end, hash }: TextPart, file: number): Uint32Array {
+    const ids = new Uint32Array(start.length)
+    for (let id = 1; id < ids.length; id++) ids[id] = this.#put(file, start[id], end[id], hash[id])
+    return ids
+  }
+  /** What `addAll` needs. */
+  part(): TextPart {
+    return { start: this.start.slice(0, this.count), end: this.end.slice(0, this.count), hash: this.#hash.slice(0, this.count) }
+  }
+
+  #put(file: number, start: number, end: number, h: number): number {
+    const buf = this.#files[file]
     const mask = this.#table.length - 1
     let slot = h & mask
     for (let id; (id = this.#table[slot]) !== 0; slot = (slot + 1) & mask) {

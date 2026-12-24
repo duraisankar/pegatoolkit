@@ -1,7 +1,7 @@
 import { EMPTY_ID, grow, Interner } from '#shared/core/interner.ts'
 import { type FieldId, kindOf, KINDS } from './fields.ts'
 import { type Health, readBody, readContext, requestorType, tierOf } from './meaning.ts'
-import { Texts } from './texts.ts'
+import { type TextPart, Texts } from './texts.ts'
 
 export const BLANK = EMPTY_ID
 
@@ -53,50 +53,57 @@ export interface Log {
 
 const WRITTEN = ['level', 'thread', 'pegaThread', 'tenant', 'app', 'logger', 'requestor', 'user', 'context', 'hash'] as const
 type Written = (typeof WRITTEN)[number]
-const PER_ENTRY = ['start', 'end', 'line', 'message', 'body', 'file'] as const
+const PER_ENTRY = ['start', 'end', 'line', 'message', 'body'] as const
 type PerEntry = Record<(typeof PER_ENTRY)[number], Uint32Array>
+const IN_CONTEXT = ['host', 'ip', 'service', 'request', 'connector'] as const
+type InContext = (typeof IN_CONTEXT)[number]
 
-/** Takes entries from a format, file by file, and puts them together. */
+/** Values of a field in one file. */
+interface PartColumn {
+  strings: string[]
+  /** By entry, or by context for what is read from it. */
+  ids: Uint32Array
+}
+/** The entries of one file, in the order of the file. Files are read apart from each other, then joined. */
+export interface Part {
+  file: LogFile
+  bytes: Uint8Array<ArrayBuffer>
+  lines: number
+  time: Float64Array
+  at: PerEntry
+  messages: TextPart
+  bodies: TextPart
+  written: Record<Exclude<Written, 'context'>, PartColumn>
+  /** The context of each entry, and what the contexts say. */
+  context: Uint32Array
+  inContext: Record<InContext, PartColumn>
+}
+
+const record = <K extends string, V>(keys: readonly K[], value: (k: K) => V) => Object.fromEntries(keys.map((k) => [k, value(k)])) as Record<K, V>
+
+/** Takes the entries of one file from a format. */
 export class LogWriter {
-  #files: LogFile[] = []
-  #bytes: Uint8Array[] = []
+  #name: string
+  #node: string
+  #buf: Uint8Array<ArrayBuffer>
   #count = 0
-  #lines = 0
   #size = 1 << 12
   #time = new Float64Array(this.#size)
-  #at = Object.fromEntries(PER_ENTRY.map((k) => [k, new Uint32Array(this.#size)])) as PerEntry
-  #keys = Object.fromEntries(WRITTEN.map((k) => [k, new Uint32Array(this.#size)])) as Record<Written, Uint32Array>
-  #values = Object.fromEntries(WRITTEN.map((k) => [k, new Interner()])) as Record<Written, Interner>
-  #messages = new Texts(this.#bytes)
-  #bodies = new Texts(this.#bytes)
-  // Of the file being read.
-  #file = -1
-  #buf: Uint8Array = new Uint8Array(0)
-  #first = 0
+  #at: PerEntry = record(PER_ENTRY, () => new Uint32Array(this.#size))
+  #keys = record(WRITTEN, () => new Uint32Array(this.#size))
+  #values = record(WRITTEN, () => new Interner())
+  #messages: Texts
+  #bodies: Texts
   #folded = false
   /** The line after the last entry. */
   #next = 1
 
-  get count() {
-    return this.#count
-  }
-
-  /** Starts a file. The format's `parse` comes next, then `closeFile`. */
-  openFile(name: string, node: string, bytes: Uint8Array) {
-    this.#file = this.#files.length
-    this.#files.push({ name, node, size: bytes.length, entries: 0 })
-    this.#bytes.push(bytes)
+  constructor(name: string, node: string, bytes: Uint8Array<ArrayBuffer>) {
+    this.#name = name
+    this.#node = node
     this.#buf = bytes
-    this.#first = this.#count
-  }
-  closeFile() {
-    this.#files[this.#file].entries = this.#count - this.#first
-    this.#lines += this.#next - 1
-    // Entries without a time go with the one after them.
-    for (let i = this.#count - 1, next = 0; i >= this.#first; i--) {
-      if (Number.isNaN(this.#time[i])) this.#time[i] = next
-      else next = this.#time[i]
-    }
+    this.#messages = new Texts([bytes])
+    this.#bodies = new Texts([bytes])
   }
 
   /** Starts an entry at a byte and line of the file. */
@@ -104,7 +111,6 @@ export class LogWriter {
     const row = this.#count++
     if (row === this.#size) this.#grow()
     this.#time[row] = time
-    this.#at.file[row] = this.#file
     this.#at.start[row] = start
     this.#at.line[row] = line
     this.#at.message[row] = this.#at.body[row] = 0
@@ -115,7 +121,7 @@ export class LogWriter {
     this.#keys[id][this.#count - 1] = this.#values[id].bytes(this.#buf, from, to)
   }
   message(from: number, to: number) {
-    this.#at.message[this.#count - 1] = this.#messages.add(this.#file, from, to)
+    this.#at.message[this.#count - 1] = this.#messages.add(0, from, to)
   }
   /** Ends the entry. The lines below it are from `below` up to `next`, where the next entry starts, on `line`. */
   end(below: number, next: number, line: number) {
@@ -126,7 +132,7 @@ export class LogWriter {
     else {
       const b = this.#buf
       while (next > below && (b[next - 1] === 10 || b[next - 1] === 13)) next--
-      this.#at.body[row] = this.#bodies.add(this.#file, below, next)
+      this.#at.body[row] = this.#bodies.add(0, below, next)
     }
   }
 
@@ -138,7 +144,7 @@ export class LogWriter {
   fold(id: Written, from: number, to: number): boolean {
     const row = this.#count - 1
     const before = row - 1
-    if (before < this.#first) return false
+    if (before < 0) return false
     for (const k of ['thread', 'logger'] as const) if (this.#keys[k][row] !== this.#keys[k][before]) return false
     this.#count--
     this.set(id, from, to)
@@ -153,101 +159,167 @@ export class LogWriter {
     for (const k of WRITTEN) this.#keys[k] = grow(this.#keys[k], size)
   }
 
-  finish(): Log {
+  finish(): Part {
     const count = this.#count
-    const order = timeOrder(this.#time, count)
-    const sorted = (a: Uint32Array) => {
-      if (!order) return a.slice(0, count)
-      const out = new Uint32Array(count)
-      for (let i = 0; i < count; i++) out[i] = a[order[i]]
-      return out
+    const time = this.#time.slice(0, count)
+    // Entries without a time go with the one after them.
+    for (let i = count - 1, next = 0; i >= 0; i--) {
+      if (Number.isNaN(time[i])) time[i] = next
+      else next = time[i]
     }
-    let time = this.#time.slice(0, count)
-    if (order) {
-      time = new Float64Array(count)
-      for (let i = 0; i < count; i++) time[i] = this.#time[order[i]]
-    }
-    const at = Object.fromEntries(PER_ENTRY.map((k) => [k, sorted(this.#at[k])])) as PerEntry
-    const written = (id: Written): Column => ({ strings: this.#values[id].strings, key: sorted(this.#keys[id]) })
-
-    /** A field that follows from each different value of something else. */
-    const derived = (key: Uint32Array, from: readonly string[], read: (s: string) => string): Column => {
-      const out = new Interner()
-      return { strings: out.strings, key, value: Uint32Array.from(from, (s) => out.string(read(s))) }
-    }
-    const names = this.#files.map((f) => f.name)
-    const nodes = this.#files.map((f) => f.node)
-    const context = written('context')
-    const contexts = context.strings.map(readContext)
-    const ofContext = (id: 'host' | 'ip' | 'service' | 'request' | 'connector'): Column => {
-      const out = new Interner()
-      return { strings: out.strings, key: context.key, value: Uint32Array.from(contexts, (c) => out.string(c[id])) }
-    }
-
-    const level = written('level')
-    const kinds = Uint8Array.from(level.strings, (s) => KINDS.indexOf(kindOf(s)))
-    const kind = new Uint8Array(count)
-    for (let i = 0; i < count; i++) kind[i] = kinds[level.key[i]]
-
-    // What stack traces say, worked out once for each different one.
-    const [exceptions, causes, rules] = [new Interner(), new Interner(), new Interner()]
-    const exceptionOf = new Uint32Array(this.#bodies.count).fill(BLANK)
-    const cause = new Uint32Array(this.#bodies.count).fill(BLANK)
-    const ruleLists: Uint32Array[] = [new Uint32Array(0)]
-    const health = new Map<number, Health>()
-    for (let id = 1; id < this.#bodies.count; id++) {
-      const found = readBody(this.#bodies.get(id))
-      exceptionOf[id] = exceptions.string(found.exception)
-      cause[id] = causes.string(found.cause)
-      ruleLists.push(Uint32Array.from(found.rules, (r) => rules.string(r)))
-      if (found.health) health.set(id, found.health)
-    }
-    // An exception may also be named by the message, with only its frames below.
-    const inMessage = new Uint32Array(this.#messages.count)
-    const exception = new Uint32Array(count)
-    for (let i = 0; i < count; i++) {
-      const m = at.message[i]
-      let found = exceptionOf[at.body[i]]
-      if (found === BLANK && at.body[i] !== 0) found = inMessage[m] ||= exceptions.string(readBody(this.#messages.get(m, 300)).exception)
-      exception[i] = found
-    }
-
-    const requestor = written('requestor')
+    const contexts = this.#values.context.strings.map(readContext)
     return {
-      count,
-      lines: this.#lines,
-      files: this.#files,
-      bytes: this.#bytes,
+      file: { name: this.#name, node: this.#node, size: this.#buf.length, entries: count },
+      bytes: this.#buf,
+      lines: this.#next - 1,
       time,
-      kind,
-      ...at,
-      messages: this.#messages,
-      bodies: this.#bodies,
-      health,
-      columns: {
-        level,
-        node: derived(at.file, nodes, (s) => s),
-        tier: derived(at.file, nodes, tierOf),
-        file: derived(at.file, names, (s) => s),
-        exception: { strings: exceptions.strings, key: exception },
-        cause: { strings: causes.strings, key: at.body, value: cause },
-        rule: { strings: rules.strings, key: at.body, values: ruleLists },
-        app: written('app'),
-        logger: written('logger'),
-        user: written('user'),
-        requestor,
-        requestorType: derived(requestor.key, requestor.strings, requestorType),
-        thread: written('thread'),
-        pegaThread: written('pegaThread'),
-        tenant: written('tenant'),
-        hash: written('hash'),
-        host: ofContext('host'),
-        ip: ofContext('ip'),
-        service: ofContext('service'),
-        request: ofContext('request'),
-        connector: ofContext('connector'),
-      },
+      at: record(PER_ENTRY, (k) => this.#at[k].slice(0, count)),
+      messages: this.#messages.part(),
+      bodies: this.#bodies.part(),
+      written: record(WRITTEN.filter((k) => k !== 'context'), (k) => ({ strings: this.#values[k].strings, ids: this.#keys[k].slice(0, count) })),
+      context: this.#keys.context.slice(0, count),
+      inContext: record(IN_CONTEXT, (k) => {
+        const values = new Interner()
+        return { strings: values.strings, ids: Uint32Array.from(contexts, (c) => values.string(c[k])) }
+      }),
     }
+  }
+}
+
+/** The buffers of a part, to move it from a worker. */
+export const buffersOf = (p: Part): ArrayBuffer[] =>
+  [p.bytes, p.time, p.context, ...[p.at, p.messages, p.bodies].flatMap((o) => Object.values(o)), ...[p.written, p.inContext].flatMap((o) => Object.values(o).map((c) => c.ids))].map((a) => a.buffer as ArrayBuffer) // prettier-ignore
+
+/** Puts the entries of all files together, in time order. */
+export function joinParts(parts: Part[]): Log {
+  const starts = [0]
+  for (const p of parts) starts.push(starts[starts.length - 1] + p.time.length)
+  const count = starts[parts.length]
+  const times = new Float64Array(count)
+  parts.forEach((p, n) => times.set(p.time, starts[n]))
+  const order = timeOrder(times, count)
+  const time = order ? new Float64Array(count) : times
+  if (order) for (let i = 0; i < count; i++) time[i] = times[order[i]]
+
+  /** A number for each entry, in time order. */
+  const perEntry = (fill: (p: Part, out: Uint32Array, n: number) => void) => {
+    const all = new Uint32Array(count)
+    parts.forEach((p, n) => fill(p, all.subarray(starts[n], starts[n + 1]), n))
+    if (!order) return all
+    const out = new Uint32Array(count)
+    for (let i = 0; i < count; i++) out[i] = all[order[i]]
+    return out
+  }
+  const through = (ids: Uint32Array, key: Uint32Array, out: Uint32Array) => {
+    for (let i = 0; i < key.length; i++) out[i] = ids[key[i]]
+  }
+  /** Gives equal values of different files one id. Returns what each part's ids became. */
+  const same = (columns: PartColumn[]): { strings: string[]; ids: Uint32Array[] } => {
+    if (columns.length === 1) return { strings: columns[0].strings, ids: [Uint32Array.from(columns[0].strings, (_, id) => id)] }
+    const all = new Interner()
+    const ids = columns.map((c) => Uint32Array.from(c.strings, (s) => all.string(s)))
+    return { strings: all.strings, ids }
+  }
+  const written = (id: Exclude<Written, 'context'>): Column => {
+    const { strings, ids } = same(parts.map((p) => p.written[id]))
+    return { strings, key: perEntry((p, out, n) => through(ids[n], p.written[id].ids, out)) }
+  }
+
+  const files = parts.map((p) => p.file)
+  const bytes = parts.map((p) => p.bytes)
+  const [messages, bodies] = [new Texts(bytes), new Texts(bytes)]
+  const messageIds = parts.map((p, n) => messages.addAll(p.messages, n))
+  const bodyIds = parts.map((p, n) => bodies.addAll(p.bodies, n))
+  const at = {
+    file: perEntry((_, out, n) => out.fill(n)),
+    start: perEntry((p, out) => out.set(p.at.start)),
+    end: perEntry((p, out) => out.set(p.at.end)),
+    line: perEntry((p, out) => out.set(p.at.line)),
+    message: perEntry((p, out, n) => through(messageIds[n], p.at.message, out)),
+    body: perEntry((p, out, n) => through(bodyIds[n], p.at.body, out)),
+  }
+
+  /** A field that follows from each different value of something else. */
+  const derived = (key: Uint32Array, from: readonly string[], read: (s: string) => string): Column => {
+    const out = new Interner()
+    return { strings: out.strings, key, value: Uint32Array.from(from, (s) => out.string(read(s))) }
+  }
+  // Contexts are not compared between files: only what they say counts, and most differ.
+  const firsts = [0]
+  for (const p of parts) firsts.push(firsts[firsts.length - 1] + p.inContext.host.ids.length)
+  const context = perEntry((p, out, n) => {
+    for (let i = 0; i < out.length; i++) out[i] = firsts[n] + p.context[i]
+  })
+  const ofContext = (id: InContext): Column => {
+    const { strings, ids } = same(parts.map((p) => p.inContext[id]))
+    const value = new Uint32Array(firsts[parts.length])
+    parts.forEach((p, n) => through(ids[n], p.inContext[id].ids, value.subarray(firsts[n], firsts[n + 1])))
+    return { strings, key: context, value }
+  }
+
+  const level = written('level')
+  const kinds = Uint8Array.from(level.strings, (s) => KINDS.indexOf(kindOf(s)))
+  const kind = new Uint8Array(count)
+  for (let i = 0; i < count; i++) kind[i] = kinds[level.key[i]]
+
+  // What stack traces say, worked out once for each different one.
+  const [exceptions, causes, rules] = [new Interner(), new Interner(), new Interner()]
+  const exceptionOf = new Uint32Array(bodies.count).fill(BLANK)
+  const cause = new Uint32Array(bodies.count).fill(BLANK)
+  const ruleLists: Uint32Array[] = [new Uint32Array(0)]
+  const health = new Map<number, Health>()
+  for (let id = 1; id < bodies.count; id++) {
+    const found = readBody(bodies.get(id))
+    exceptionOf[id] = exceptions.string(found.exception)
+    cause[id] = causes.string(found.cause)
+    ruleLists.push(Uint32Array.from(found.rules, (r) => rules.string(r)))
+    if (found.health) health.set(id, found.health)
+  }
+  // An exception may also be named by the message, with only its frames below.
+  const inMessage = new Uint32Array(messages.count)
+  const exception = new Uint32Array(count)
+  for (let i = 0; i < count; i++) {
+    const m = at.message[i]
+    let found = exceptionOf[at.body[i]]
+    if (found === BLANK && at.body[i] !== 0) found = inMessage[m] ||= exceptions.string(readBody(messages.get(m, 300)).exception)
+    exception[i] = found
+  }
+
+  const requestor = written('requestor')
+  return {
+    count,
+    lines: parts.reduce((n, p) => n + p.lines, 0),
+    files,
+    bytes,
+    time,
+    kind,
+    ...at,
+    messages,
+    bodies,
+    health,
+    columns: {
+      level,
+      node: derived(at.file, files.map((f) => f.node), (s) => s),
+      tier: derived(at.file, files.map((f) => f.node), tierOf),
+      file: derived(at.file, files.map((f) => f.name), (s) => s),
+      exception: { strings: exceptions.strings, key: exception },
+      cause: { strings: causes.strings, key: at.body, value: cause },
+      rule: { strings: rules.strings, key: at.body, values: ruleLists },
+      app: written('app'),
+      logger: written('logger'),
+      user: written('user'),
+      requestor,
+      requestorType: derived(requestor.key, requestor.strings, requestorType),
+      thread: written('thread'),
+      pegaThread: written('pegaThread'),
+      tenant: written('tenant'),
+      hash: written('hash'),
+      host: ofContext('host'),
+      ip: ofContext('ip'),
+      service: ofContext('service'),
+      request: ofContext('request'),
+      connector: ofContext('connector'),
+    },
   }
 }
 

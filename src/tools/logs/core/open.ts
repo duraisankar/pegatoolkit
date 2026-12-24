@@ -1,12 +1,16 @@
 /** Opens logs: files, or zips and gzips with any number of them. */
-import { CHUNK, FileError, inflate, listEntries, packedEntry, readBlob } from '#shared/core/zip.ts'
+import { CHUNK, type Entry, FileError, inflate, listEntries, packedEntry, readBlob } from '#shared/core/zip.ts'
 import { FORMATS } from './formats/index.ts'
-import { type Log, LogWriter } from './log.ts'
+import { joinParts, type Log, LogWriter, type Part } from './log.ts'
 import { nodeOf } from './meaning.ts'
 
 /** Everything is held in memory. */
 const MAX = 2 ** 30
 const TOO_BIG = 'These logs are over 1 GB unzipped, which is more than the viewer can hold. Open fewer files at a time.'
+/** Not a FileError itself, as those skip one file and go on with the next. */
+class TooBig extends Error {
+  override name = 'FileError'
+}
 const SAMPLE = 1 << 20
 
 export interface Skipped {
@@ -21,6 +25,16 @@ export interface Input {
   name: string
   blob: Blob
 }
+/** A file to read on its own. With `entry` it is that file in the zip. */
+export interface Job extends Input {
+  entry?: Entry
+}
+export interface Done {
+  parts: Part[]
+  skipped: Skipped[]
+}
+/** Reads one file at a time. `onRead` is told of each stretch that was read, and may throw to stop. */
+export type Reader = (job: Job, onRead: (bytes: number) => void) => Promise<Done>
 type Chunks = AsyncGenerator<Uint8Array<ArrayBuffer>>
 interface Found {
   name: string
@@ -52,7 +66,7 @@ async function* unpack(name: string, size: number, chunks: Chunks, skip: (s: Ski
   const { value: first, done } = await chunks.next()
   if (done) return skip({ name, why: 'It is empty.' })
   const all = prepend(first, chunks)
-  const zip = first[0] === 0x50 && first[1] === 0x4b && (first[2] === 3 || first[2] === 5)
+  const zip = isZip(first)
   const gzip = first[0] === 0x1f && first[1] === 0x8b
   if (!zip && !gzip) return yield { name, size, chunks: all }
   if (depth > 2) return skip({ name, why: 'It is a zip inside a zip inside a zip. Unzip it first.' })
@@ -61,21 +75,26 @@ async function* unpack(name: string, size: number, chunks: Chunks, skip: (s: Ski
   yield* unpackBlob(name, new Blob(parts), skip, depth + 1)
 }
 
+const isZip = (magic: Uint8Array) => magic[0] === 0x50 && magic[1] === 0x4b && (magic[2] === 3 || magic[2] === 5)
+const magicOf = async (blob: Blob) => new Uint8Array(await blob.slice(0, 4).arrayBuffer())
+
+/** The files in a zip, without what systems add to it. */
+const entriesOf = async (zip: Blob) => (await listEntries(zip)).filter((e) => !e.name.endsWith('/') && !/(^|\/)(__MACOSX\/|\.)/.test(e.name))
+
+async function* unpackEntry(zip: Blob, entry: Entry, skip: (s: Skipped) => void, depth: number): AsyncGenerator<Found> {
+  yield* guard(entry.name, skip, async function* () {
+    const packed = await packedEntry(zip, entry)
+    yield* unpack(entry.name, entry.size, entry.method === 0 ? readBlob(packed) : inflate(packed, entry.size), skip, depth)
+  })
+}
+
 async function* unpackBlob(name: string, blob: Blob, skip: (s: Skipped) => void, depth: number): AsyncGenerator<Found> {
-  const magic = new Uint8Array(await blob.slice(0, 4).arrayBuffer())
+  const magic = await magicOf(blob)
   if (magic[0] === 0x1f && magic[1] === 0x8b) {
     return yield* guard(name, skip, () => unpack(name, 0, gunzip(blob), skip, depth + 1))
   }
-  if (magic[0] !== 0x50 || magic[1] !== 0x4b || (magic[2] !== 3 && magic[2] !== 5)) {
-    return yield* unpack(name, blob.size, readBlob(blob), skip, depth)
-  }
-  for (const entry of await listEntries(blob)) {
-    if (entry.name.endsWith('/') || /(^|\/)(__MACOSX\/|\.)/.test(entry.name)) continue
-    yield* guard(entry.name, skip, async function* () {
-      const packed = await packedEntry(blob, entry)
-      yield* unpack(entry.name, entry.size, entry.method === 0 ? readBlob(packed) : inflate(packed, entry.size), skip, depth)
-    })
-  }
+  if (!isZip(magic)) return yield* unpack(name, blob.size, readBlob(blob), skip, depth)
+  for (const entry of await entriesOf(blob)) yield* unpackEntry(blob, entry, skip, depth)
 }
 
 /** One bad file does not keep the others from opening. */
@@ -89,7 +108,7 @@ async function* guard(name: string, skip: (s: Skipped) => void, files: () => Asy
 }
 
 /** Reads a file into one piece of memory, or returns null when it is not a log. */
-async function read({ size, chunks }: Found, room: number, onRead: (bytes: number) => void) {
+async function read({ size, chunks }: Found, onRead: (bytes: number) => void) {
   let format
   let all = new Uint8Array(size)
   let used = 0
@@ -98,7 +117,7 @@ async function read({ size, chunks }: Found, room: number, onRead: (bytes: numbe
       format = FORMATS.find((f) => f.matches(chunk.subarray(0, SAMPLE)))
       if (!format) return null
     }
-    if (used + chunk.length > room) throw new RangeError(TOO_BIG)
+    onRead(chunk.length)
     if (used + chunk.length > all.length) {
       const bigger = new Uint8Array(Math.max(used + chunk.length, all.length * 2, CHUNK))
       bigger.set(all.subarray(0, used))
@@ -106,44 +125,72 @@ async function read({ size, chunks }: Found, room: number, onRead: (bytes: numbe
     }
     all.set(chunk, used)
     used += chunk.length
-    onRead(chunk.length)
   }
   return format ? { format, bytes: all.length === used ? all : all.slice(0, used) } : null
 }
 
-export async function openLogs(files: Input[], onProgress?: (file: string, read: number, entries: number) => void): Promise<Opened> {
-  const out = new LogWriter()
+/** Reads the logs in one file. */
+export const readFile: Reader = async ({ name, blob, entry }, onRead) => {
+  const parts: Part[] = []
   const skipped: Skipped[] = []
   const skip = (s: Skipped) => void skipped.push(s)
-  let total = 0
-  for (const { name, blob } of files) {
-    for await (const found of guardAll(name, blob, skip, files.length > 1)) {
-      let kept
-      try {
-        kept = await read(found, MAX - total, (n) => onProgress?.(found.name, (total += n), out.count))
-      } catch (e) {
-        if (e instanceof RangeError && e.message === TOO_BIG) throw new FileError(TOO_BIG)
-        if (!(e instanceof FileError)) throw e
-        skip({ name: found.name, why: e.message })
-        continue
-      }
-      if (!kept) {
-        skip({ name: found.name, why: `It is not a kind of log this viewer knows (${FORMATS.map((f) => f.label).join(', ')}).` })
-        continue
-      }
-      out.openFile(found.name, nodeOf(found.name), kept.bytes)
-      kept.format.parse(kept.bytes, out)
-      out.closeFile()
-      onProgress?.(found.name, total, out.count)
+  const files = entry ? unpackEntry(blob, entry, skip, 0) : guard(name, skip, () => unpackBlob(name, blob, skip, 0))
+  for await (const found of files) {
+    try {
+      const kept = await read(found, onRead)
+      if (kept) {
+        const out = new LogWriter(found.name, nodeOf(found.name), kept.bytes)
+        kept.format.parse(kept.bytes, out)
+        parts.push(out.finish())
+      } else skip({ name: found.name, why: `It is not a kind of log this viewer knows (${FORMATS.map((f) => f.label).join(', ')}).` })
+    } catch (e) {
+      if (!(e instanceof FileError)) throw e
+      skip({ name: found.name, why: e.message })
     }
   }
-  if (out.count === 0) throw new FileError(explain(skipped))
-  return { log: out.finish(), skipped }
+  return { parts, skipped }
 }
 
-function guardAll(name: string, blob: Blob, skip: (s: Skipped) => void, several: boolean) {
-  const files = () => unpackBlob(name, blob, skip, 0)
-  return several ? guard(name, skip, files) : files()
+const sizeOf = ({ blob, entry }: Job) => entry?.size ?? blob.size
+
+/** `readersFor` gives as many readers as should work at once on files of these sizes. */
+export async function openLogs(files: Input[], onProgress?: (read: number, entries: number) => void, readersFor: (sizes: number[]) => Reader[] = () => [readFile]): Promise<Opened> {
+  const jobs: Job[] = []
+  const done: Done[] = [] // by job
+  for (const { name, blob } of files) {
+    try {
+      if (isZip(await magicOf(blob))) for (const entry of await entriesOf(blob)) jobs.push({ name, blob, entry })
+      else jobs.push({ name, blob })
+    } catch (e) {
+      if (files.length === 1 || !(e instanceof FileError)) throw e
+      done[jobs.length] = { parts: [], skipped: [{ name, why: e.message }] }
+      jobs.push({ name, blob })
+    }
+  }
+
+  let total = 0
+  let entries = 0
+  const onRead = (bytes: number) => {
+    total += bytes
+    if (total > MAX) throw new TooBig(TOO_BIG)
+    onProgress?.(total, entries)
+  }
+  // The largest first, so that no reader is left with one at the end.
+  const waiting = jobs.map((_, i) => i).filter((i) => !done[i]).sort((a, b) => sizeOf(jobs[a]) - sizeOf(jobs[b])) // prettier-ignore
+  await Promise.all(
+    readersFor(waiting.map((i) => sizeOf(jobs[i]))).map(async (read) => {
+      for (let i; (i = waiting.pop()) !== undefined; ) {
+        done[i] = await read(jobs[i], onRead)
+        entries += done[i].parts.reduce((n, p) => n + p.time.length, 0)
+        onProgress?.(total, entries)
+      }
+    }),
+  )
+
+  const skipped = done.flatMap((d) => d.skipped)
+  const parts = done.flatMap((d) => d.parts)
+  if (!parts.some((p) => p.time.length > 0)) throw new FileError(explain(skipped))
+  return { log: joinParts(parts), skipped }
 }
 
 function explain(skipped: Skipped[]): string {

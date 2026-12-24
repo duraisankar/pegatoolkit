@@ -5,6 +5,7 @@ import type { FieldId } from '../core/fields.ts'
 import { nodeHealth } from '../core/health.ts'
 import type { LogFile } from '../core/log.ts'
 import { type Input, openLogs, type Skipped } from '../core/open.ts'
+import { Readers } from './readers.ts'
 
 /** What the page knows about the open logs. The entries themselves stay here. */
 export interface LogInfo {
@@ -17,7 +18,6 @@ export interface LogInfo {
 }
 
 export interface Progress {
-  file: string
   read: number
   entries: number
 }
@@ -28,12 +28,13 @@ let engine: Engine
 const calls = {
   async open(files: Input[]): Promise<LogInfo> {
     let last = 0
-    const { log, skipped } = await openLogs(files, (file, read, entries) => {
+    const readers = new Readers()
+    const { log, skipped } = await openLogs(files, (read, entries) => {
       const now = performance.now()
       if (now - last < 50) return
       last = now
-      report({ file, read, entries } satisfies Progress)
-    })
+      report({ read, entries } satisfies Progress)
+    }, readers.for).finally(() => readers.close()) // prettier-ignore
     engine = new Engine(log)
     setTimeout(prepare, 300) // after the first list is shown
     return {

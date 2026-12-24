@@ -17,7 +17,14 @@ type Answer =
   /** A newer question of the same kind came before this one was started. */
   | { id: number; dropped: true }
 
-const post = (a: Answer) => postMessage(a)
+const post = (a: Answer, transfer: Transferable[] = []) => postMessage(a, { transfer })
+
+const moved = new WeakMap<object, Transferable[]>()
+/** Marks an answer whose buffers go to the asker without a copy. The worker can't use them after. */
+export function move<T extends object>(value: T, buffers: Transferable[]): T {
+  moved.set(value, buffers)
+  return value
+}
 
 /** Tells the page how far a long call is. */
 export const report = (progress: unknown) => post({ progress })
@@ -26,7 +33,8 @@ export const report = (progress: unknown) => post({ progress })
 export function serve<C extends Calls>(calls: C, latest?: keyof C & string) {
   async function run({ id, call, args }: Question) {
     try {
-      post({ id, value: await calls[call](...(args as never[])) })
+      const value = await calls[call](...(args as never[]))
+      post({ id, value }, moved.get(value as object))
     } catch (e) {
       const { name, message } = e as Error
       post({ id, error: { name, message } })

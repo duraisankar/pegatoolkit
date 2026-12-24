@@ -26,6 +26,7 @@
   hint="or drop them here: a zip, or any number of log files"
   intro="Drop the zip with your PegaRULES logs anywhere on this page. It can hold the log of one node or of many. Single files work too, also when they are gzipped, up to 1 GB in all."
   parts={{ title: 'From thousands of lines to the one that matters', items: PARTS }}
+  zone="bg-drop-purple"
   bind:chooser
   {pick}
   {error}

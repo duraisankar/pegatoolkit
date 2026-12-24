@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { CHUNK } from '#shared/core/zip.ts'
 import { valueOf } from '#tools/logs/core/log.ts'
 import { nodeOf, readBody, readContext, readFrame, tierOf } from '#tools/logs/core/meaning.ts'
-import { openLogs } from '#tools/logs/core/open.ts'
+import { openLogs, type Reader, readFile } from '#tools/logs/core/open.ts'
 import { zip } from '../shared/zip.ts'
 import { HASH, line, open, REQ, STACK } from './helpers.ts'
 
@@ -94,6 +94,34 @@ describe('opening log files', () => {
       expect(found).toHaveLength(lines.length)
       expect(found.every((m, i) => m.startsWith(`${i} x`) && m.endsWith('x'))).toBe(true)
     }
+  })
+  it('gives the same log however many files are read at once', async () => {
+    const files = Array.from({ length: 5 }, (_, n) => ({
+      name: `web-${n}.PegaRULES.log`,
+      blob: new Blob([Array.from({ length: 9 - n }, (_, i) => line(`09:00:0${i},000`, i % 2 ? 'same' : `${n} ${i}`, { user: `user ${(n + i) % 3}`, ctx: `web-${n}|10.0.0.${i}`, level: 'ERROR' }) + '\n' + STACK.join('\n')).join('\n')]),
+    }))
+    files.splice(2, 0, { name: 'notes.txt', blob: new Blob(['hello']) }, { name: 'bad.zip', blob: zip({ x: one }).slice(0, 60) })
+    const seen = async (readers: Reader[]) => {
+      const { log, skipped } = await openLogs(files, undefined, () => readers)
+      const rows = Array.from(log.time, (t, i) => [t, log.messages.get(log.message[i]), log.bodies.get(log.body[i]), ...Object.values(log.columns).map((c) => valueOf(c!, i))])
+      return { rows, files: log.files, skipped, texts: [log.messages.count, log.bodies.count] }
+    }
+    const late: Reader = async (job, onRead) => {
+      await new Promise((r) => setTimeout(r, 5))
+      return readFile(job, onRead)
+    }
+    const alone = await seen([readFile])
+    expect(alone.skipped.map((s) => s.name)).toEqual(['notes.txt', 'bad.zip'])
+    expect(alone.texts[1]).toBe(2) // the empty one and the stack trace
+    expect(await seen([late, readFile, late])).toEqual(alone)
+  })
+  it('stops when all files together are too large', async () => {
+    const reader: Reader = async (_, onRead) => {
+      onRead(0.6 * 2 ** 30)
+      return { parts: [], skipped: [] }
+    }
+    const files = ['a', 'b'].map((name) => ({ name, blob: new Blob([one]) }))
+    await expect(openLogs(files, undefined, () => [reader, reader])).rejects.toMatchObject({ name: 'FileError', message: expect.stringMatching(/over 1 GB/) })
   })
   it.each<[string, Blob, RegExp]>([
     ['no log', zip({ 'a.txt': 'x' }), /a\.txt can't be opened.*not a kind of log/],

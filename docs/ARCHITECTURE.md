@@ -78,7 +78,7 @@ An error that people should read is a `FileError`, with a message written for th
 The two tools hold their files differently:
 
 - **Tracer viewer.** A trace is never held in memory. A worker reads it once in 8 MB chunks and keeps an index: where each event starts, plus the values shown in the grid. Opening an event reads just that event. Search re-reads the file in up to four workers. The index is handed to the page, so its workers do not use `serve`.
-- **Log viewer.** Logs are held in memory, in one worker, so that any search takes a moment only. Each different message and stack trace is kept once, as most of a log is the same traces again. The page asks the worker for the rows in view. Every part of a query keeps the entries it found, so changing one filter works out only that one.
+- **Log viewer.** Logs are held in memory, in one worker, so that any search takes a moment only. That worker lets up to four others read the files, or the logs in a zip, at the same time. Each makes a `Part` of one file, and `joinParts` puts them together. Each different message and stack trace is kept once, as most of a log is the same traces again. The page asks the worker for the rows in view. Every part of a query keeps the entries it found, so changing one filter works out only that one.
 
 A zip can't be read from the middle, so a trace in one is unzipped into a `Blob`. The browser may keep a large one in its own temporary storage until the page closes.
 

@@ -16,6 +16,8 @@
     hint: string
     /** Which files can be opened. */
     intro: string
+    /** The colour of the drop zone, as a class. */
+    zone?: string
     /** Drawn above the button. */
     picture?: Snippet
     /** More buttons in the drop zone. They need `relative z-10` to be above the chooser. */
@@ -25,7 +27,7 @@
     /** More sections, below the parts. */
     children?: Snippet
   }
-  let { title, error = '', pick, chooser = $bindable(), hint, intro, picture, extra, parts, children }: Props = $props()
+  let { title, error = '', pick, chooser = $bindable(), hint, intro, zone = 'bg-drop', picture, extra, parts, children }: Props = $props()
 </script>
 
 <!-- Four text sizes: 3xl for the title, xl for section headings, base for what is under them, sm for the rest. Headings are semibold, as in the app. -->
@@ -35,7 +37,7 @@
     {#if error}<p class="text-bad bg-bad-row mt-6 scroll-mt-6 rounded px-4 py-3" role="alert" {@attach (el) => el.scrollIntoView({ block: 'nearest' })}>{error}</p>{/if}
 
     <!-- The button's ::after covers the zone, so a click anywhere in it opens the chooser. Files can be dropped on the whole window. -->
-    <div class="bg-drop relative mt-6 rounded-lg p-2.5 text-white">
+    <div class="{zone} relative mt-6 rounded-lg p-2.5 text-white">
       <div class="bg-drop-ink/10 flex min-h-56 flex-col items-center justify-center gap-3 rounded border border-dashed border-white px-4 py-8">
         {@render picture?.()}
         <button bind:this={chooser} type="button" class="text-drop-ink flex h-10 items-center gap-2 rounded bg-white px-5 font-semibold after:absolute after:inset-0 after:rounded-lg hover:bg-white/90" onclick={() => pick?.()}><Icon name="open" />Choose files</button>

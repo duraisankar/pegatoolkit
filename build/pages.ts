@@ -119,7 +119,7 @@ function prerender(): Plugin {
       const vite = await server
       const [{ default: Start }, { render }] = await Promise.all([vite.ssrLoadModule(page.start), vite.ssrLoadModule('svelte/server')])
       // The empty strip holds the place of Rail.svelte, so nothing moves when the app starts.
-      const first = `<div class="flex h-full"><div class="bg-chrome border-line w-12 shrink-0 border-r"></div>${render(Start).body}</div>`
+      const first = `<div class="flex h-full"><div class="bg-chrome border-line w-14 shrink-0 border-r"></div>${render(Start).body}</div>`
       return html.replace(SLOT, () => `<div id="app">${first}</div>`)
     },
     async closeBundle() {

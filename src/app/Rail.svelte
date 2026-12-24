@@ -36,22 +36,22 @@
 
 {#snippet action(id: string, icon: IconName, label: string, run: () => void, key?: string, popup?: 'dialog')}
   <div class="relative" role="presentation" onpointerenter={() => (shown = id)} onpointerleave={hide}>
-    <button class="text-soft hover:text-ink hover:bg-pick grid size-9 place-items-center rounded" aria-label={label} aria-keyshortcuts={key} aria-haspopup={popup} onclick={run} onfocus={(e) => e.currentTarget.matches(':focus-visible') && (shown = id)} onblur={hide}><Icon name={icon} class="size-5" /></button>
+    <button class="text-soft hover:text-ink hover:bg-pick grid size-11 place-items-center rounded" aria-label={label} aria-keyshortcuts={key} aria-haspopup={popup} onclick={run} onfocus={(e) => e.currentTarget.matches(':focus-visible') && (shown = id)} onblur={hide}><Icon name={icon} class="size-6" /></button>
     {@render tip(id, key ? `${label} (${key})` : label)}
   </div>
 {/snippet}
 
 <!-- Above the list headings, so the tips are not covered. -->
-<aside class="bg-chrome border-line relative z-20 flex w-12 shrink-0 flex-col items-center gap-1 border-r py-2" aria-label="App">
+<aside class="bg-chrome border-line relative z-20 flex w-14 shrink-0 flex-col items-center gap-1 border-r py-2" aria-label="App">
   <div class="relative mb-2" role="presentation" onpointerenter={() => (shown = 'app')} onpointerleave={hide}>
     <a
-      class="hover:bg-pick grid size-9 place-items-center rounded"
+      class="hover:bg-pick grid size-11 place-items-center rounded"
       href="/"
       target={busy ? '_blank' : undefined}
       aria-label={busy ? `${HOME} (opens in a new tab)` : HOME}
       aria-current={tool === 'home' ? 'page' : undefined}
       onfocus={(e) => e.currentTarget.matches(':focus-visible') && (shown = 'app')}
-      onblur={hide}><img src="/icon.svg" alt="" width="28" height="28" /></a
+      onblur={hide}><img src="/icon.svg" alt="" width="34" height="34" /></a
     >
     {@render tip('app', HOME)}
   </div>
@@ -60,13 +60,13 @@
       {const key = $derived(`tool-${id}`)}
       <div class="relative" role="presentation" onpointerenter={() => (shown = key)} onpointerleave={hide}>
         <a
-          class="hover:text-ink hover:bg-pick grid size-9 place-items-center rounded {id === tool ? 'bg-pick text-ink' : 'text-soft'}"
+          class="hover:text-ink hover:bg-pick grid size-11 place-items-center rounded {id === tool ? 'bg-pick text-ink' : 'text-soft'}"
           href="/{path}/"
           target={busy ? '_blank' : undefined}
           aria-label={busy ? `${name} (opens in a new tab)` : name}
           aria-current={id === tool ? 'page' : undefined}
           onfocus={(e) => e.currentTarget.matches(':focus-visible') && (shown = key)}
-          onblur={hide}><Icon name={icon} class="size-5" /></a
+          onblur={hide}><Icon name={icon} class="size-6" /></a
         >
         {@render tip(key, name)}
       </div>
@@ -79,13 +79,13 @@
   {@render action('theme', theme.dark ? 'light' : 'dark', theme.dark ? 'Switch to light mode' : 'Switch to dark mode', () => theme.toggle())}
   <!-- A new tab, so the open trace stays. -->
   <div class="relative" role="presentation" onpointerenter={() => (shown = 'github')} onpointerleave={hide}>
-    <a class="text-soft hover:text-ink hover:bg-pick grid size-9 place-items-center rounded" href={SOURCE} target="_blank" rel="noopener noreferrer" aria-label="Source on GitHub (opens in a new tab)" onfocus={(e) => e.currentTarget.matches(':focus-visible') && (shown = 'github')} onblur={hide}>
-      <GitHubLogo class="size-5" />
+    <a class="text-soft hover:text-ink hover:bg-pick grid size-11 place-items-center rounded" href={SOURCE} target="_blank" rel="noopener noreferrer" aria-label="Source on GitHub (opens in a new tab)" onfocus={(e) => e.currentTarget.matches(':focus-visible') && (shown = 'github')} onblur={hide}>
+      <GitHubLogo class="size-6" />
     </a>
     {@render tip('github', 'Source on GitHub')}
   </div>
   <div class="relative" role="presentation" onpointerenter={() => (shown = 'contact')} onpointerleave={hide}>
-    <a class="text-soft hover:text-ink hover:bg-pick grid size-9 place-items-center rounded" href={CONTACT} target="_blank" rel="noopener noreferrer" aria-label="Contact author on LinkedIn (opens in a new tab)" onfocus={(e) => e.currentTarget.matches(':focus-visible') && (shown = 'contact')} onblur={hide}><Icon name="contact" class="size-5" /></a>
+    <a class="text-soft hover:text-ink hover:bg-pick grid size-11 place-items-center rounded" href={CONTACT} target="_blank" rel="noopener noreferrer" aria-label="Contact author on LinkedIn (opens in a new tab)" onfocus={(e) => e.currentTarget.matches(':focus-visible') && (shown = 'contact')} onblur={hide}><Icon name="contact" class="size-6" /></a>
     {@render tip('contact', 'Contact author on LinkedIn')}
   </div>
   {@render action('about', 'info', `About ${NAME}`, () => (hide(), about.show()), undefined, 'dialog')}

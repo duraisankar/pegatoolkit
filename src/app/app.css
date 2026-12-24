@@ -16,6 +16,7 @@
   --color-pick: light-dark(#ccddff, #2a4a85);
   /* The start page: the drop zone and ticks, the same in both themes, and the panels. The blues share the accent's hue. */
   --color-drop: #0048d9;
+  --color-drop-purple: #7562ea;
   --color-drop-ink: #1a1a1a;
   --color-tick: #00d958;
   --color-panel: light-dark(#fafcff, #1a1e26);
