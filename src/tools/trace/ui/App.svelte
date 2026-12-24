@@ -13,7 +13,6 @@
   import Toolbar from './Toolbar.svelte'
   import Compare from './views/Compare.svelte'
   import { compare } from './views/compare.svelte.ts'
-  import Flame from './views/Flame.svelte'
   import Grid from './views/Grid.svelte'
   import TimeBar from './views/TimeBar.svelte'
 
@@ -111,8 +110,8 @@
         {#if app.view === 'compare'}<Compare />
         {:else}
           <PathBar />
-          {#if app.view === 'waterfall' || app.view === 'flame'}<TimeBar />{/if}
-          {#key app.trace}{#if app.view === 'flame'}<Flame />{:else if app.view === 'overview'}<Overview />{:else}<Grid />{/if}{/key}
+          {#if app.view === 'waterfall'}<TimeBar />{/if}
+          {#key app.trace}{#if app.view === 'overview'}<Overview />{:else}<Grid />{/if}{/key}
         {/if}
         </div>
         {#if dock.open && !dock.window}<Panel />{/if}

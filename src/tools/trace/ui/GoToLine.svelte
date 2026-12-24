@@ -19,7 +19,7 @@
     app.goTo(event)
     close()
     await tick()
-    document.querySelector<HTMLElement>('main :is([role=treegrid], [role=application])')?.focus()
+    document.querySelector<HTMLElement>('main [role=treegrid]')?.focus()
   }
 </script>
 

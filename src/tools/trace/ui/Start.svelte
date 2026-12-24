@@ -13,7 +13,6 @@
     ['tree', 'Tree', 'Activities, steps, rules and queries nested as they ran, coloured by ruleset.'],
     ['table', 'Table', 'Every event in file order, begin and end separately.'],
     ['waterfall', 'Waterfall', 'The tree against time, so gaps and slow steps stand out.'],
-    ['flame', 'Flame graph', 'The whole trace at once, with a lane for each requestor.'],
     ['overview', 'Overview', 'Failures, exceptions, alerts, the slowest and largest events, hotspots and repeated queries.'],
     ['compare', 'Compare', 'Two traces side by side, with gaps where only one of them has an event.'],
   ]
@@ -41,7 +40,7 @@
   formats={['.zip', '.xml']}
   limit="Up to 2 GB each, unzipped"
   intro="Drop the zip you saved from Tracer anywhere on this page. An unzipped XML file works too. Open one trace, or two to compare them."
-  parts={{ title: 'Five views of one trace, and a comparison of two', items: VIEWS }}
+  parts={{ title: 'Four views of one trace, and a comparison of two', items: VIEWS }}
   demoLabel="Try with a demo trace file"
   bind:chooser
   {pick}
@@ -49,7 +48,7 @@
   {error}
   {picture}
 >
-  <HowTo title="How to open a Pega trace and find the problem" steps={STEPS} image="/screenshot.webp" alt="A Pega trace open as a flame graph: activities, steps and database queries drawn against time, with one query selected." />
+  <HowTo title="How to open a Pega trace and find the problem" steps={STEPS} image="/screenshot.webp" alt="A Pega trace open as a waterfall: activities, steps and database queries nested as they ran, each with a bar against time." />
 
   <Questions title="Questions about the tracer viewer">
     <Question title="How do I open a Pega Tracer file?" open>Save the trace from the Tracer window in Pega, then drop the saved zip or XML file on this page. You don't need Java, an account or access to the Pega system it came from.</Question>

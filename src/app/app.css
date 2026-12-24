@@ -154,6 +154,14 @@
   }
 }
 
+/* One of a row of views, joined in a tinted bar. The border also shows the current one in forced colours. */
+@utility view-tab {
+  @apply text-soft hover:text-ink inline-flex items-center gap-1 rounded border border-transparent px-2.5 whitespace-nowrap;
+  &[aria-pressed='true'] {
+    @apply bg-page text-accent border-line shadow-sm;
+  }
+}
+
 /* Two events side by side: property, left, right. */
 @utility diff-row {
   @apply grid gap-3 pr-3;

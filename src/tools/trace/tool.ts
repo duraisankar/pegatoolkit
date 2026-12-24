@@ -7,7 +7,7 @@ export const tool: Tool = {
   icon: 'waterfall',
   card: {
     text: 'For one flow that is slow or fails, recorded with Pega Tracer.',
-    points: ['Tree, table, waterfall and flame graph', 'Slowest events, hotspots and repeated queries', 'Two traces side by side'],
+    points: ['Tree, table and waterfall', 'Slowest events, hotspots and repeated queries', 'Two traces side by side'],
     opens: 'Opens the zip saved from Tracer, or the XML inside it.',
   },
   page: {
@@ -24,7 +24,7 @@ export const tool: Tool = {
       description: 'Opens Pega Tracer zip and XML files in the browser, without uploading them.',
       screenshot: '/screenshot.webp',
       features: [
-        'Tree, table, waterfall and flame graph views',
+        'Tree, table and waterfall views',
         'Lists of failures, exceptions, alerts, slowest events and repeated queries',
         'Side-by-side comparison of two traces',
         'Search, filters and bookmarks',

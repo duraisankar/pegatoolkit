@@ -1,6 +1,6 @@
 <script lang="ts">
   import Icon from '#shared/ui/Icon.svelte'
-  import { skyline } from '../../core/flame.ts'
+  import { skyline } from '../../core/cover.ts'
   import { MIN_SPAN, ticks } from '../../core/timeline.ts'
   import { FILL, severity, titleOf, TONE, TONES } from '../columns.ts'
   import { app } from '../state.svelte.ts'

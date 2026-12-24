@@ -3,7 +3,7 @@ import { explain } from '#shared/core/failure.ts'
 import { loadPrefs, savePrefs } from '#shared/ui/prefs.ts'
 import { BEGIN } from '../core/event-types.ts'
 import { type Filters, isRow, matchRows, type Mode, PROBLEM, problemsInside, rowFlags, rowOf, scopeOf, valueCounts, visibleRows, withAncestors } from '../core/filter.ts'
-import { coverOf, during } from '../core/flame.ts'
+import { coverOf, during } from '../core/cover.ts'
 import { NO_ROOM } from '../core/source.ts'
 import { clampRange, extentOf, type Range, spanOf } from '../core/timeline.ts'
 import { hotPath, repeatedQueries } from '../core/totals.ts'
@@ -39,9 +39,9 @@ const FAILURES = {
   what: 'The trace',
 }
 
-export type View = 'tree' | 'table' | 'waterfall' | 'flame' | 'overview' | 'compare'
+export type View = 'tree' | 'table' | 'waterfall' | 'overview' | 'compare'
 /** The views of one trace. Their order gives the number keys. */
-export const VIEWS: [View, string][] = [['tree', 'Tree'], ['table', 'Table'], ['waterfall', 'Waterfall'], ['flame', 'Flame graph'], ['overview', 'Overview']] // prettier-ignore
+export const VIEWS: [View, string][] = [['tree', 'Tree'], ['table', 'Table'], ['waterfall', 'Waterfall'], ['overview', 'Overview']] // prettier-ignore
 
 class AppState {
   trace = $state.raw<Trace | null>(null)
@@ -61,8 +61,9 @@ class AppState {
   list = $state('failed')
   /** Whether the view shows the events themselves, which filters act on. */
   listing = $derived(this.view !== 'overview' && this.view !== 'compare')
-  /** The view to go back to from the overview. */
+  /** The last view that listed events, and the last one that was not the overview. */
   #last: View = 'tree'
+  #before: View = 'tree'
   /** Whether the details show the end of a begin and end pair. */
   showEnd = $state(false)
   prefs = $state(loadPrefs(PREFS, DEFAULTS))
@@ -88,7 +89,7 @@ class AppState {
   scope = $derived(this.trace && this.focus >= 0 ? scopeOf(this.trace, this.focus) : null)
   /** All the time the trace covers. Times are shown from its start. */
   whole: Range = $derived(this.trace ? extentOf(this.trace) : [0, 1])
-  /** The time in focus, and the part of it the waterfall and flame graph show. */
+  /** The time in focus, and the part of it the waterfall shows. */
   extent: Range = $derived(this.trace && this.scope ? extentOf(this.trace, this.scope) : this.whole)
   range = $state.raw<Range>([0, 1])
   /** Whether only part of the time is shown. Rounding may leave a range a hair short of the extent. */
@@ -237,8 +238,14 @@ class AppState {
 
   setView(view: View) {
     if (this.listing) this.#last = this.view
+    if (this.view !== 'overview') this.#before = this.view
     this.view = view
     if (this.selected >= 0) this.reveal(this.selected)
+  }
+
+  /** Opens the overview, or goes back to the view before it. */
+  toggleOverview() {
+    this.setView(this.view === 'overview' ? this.#before : 'overview')
   }
 
   setRange(wanted: Range) {

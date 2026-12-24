@@ -49,7 +49,6 @@ Start inside the tool that needs it. Move it to `src/shared` when a second tool 
 | A list of events in the overview | `ui/overview/reports.ts` |
 | Another tab in the overview or details | `ui/panels.ts` |
 | What a hotspot or repeated query is | `core/totals.ts` |
-| Flame graph layout | `core/flame.ts` |
 | A keyboard shortcut | `ui/Shortcuts.svelte` |
 | An option when right-clicking an event | `ui/event-actions.ts` |
 | Ruleset colours | `ui/rulesets.ts` |

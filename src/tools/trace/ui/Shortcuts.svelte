@@ -23,12 +23,12 @@
       [['/'], 'Search'],
       [['F3', 'Shift+F3'], 'Next or previous match'],
     ]],
-    ['In the list or flame graph', [
+    ['In the list', [
       [['↑', '↓', '←', '→'], 'Move, open and close'],
-      [['Enter', 'Double-click'], 'Event details (in the flame graph, double-click zooms)'],
+      [['Enter', 'Double-click'], 'Event details'],
       [['Right-click', 'Shift+F10'], 'Event options'],
     ]],
-    ['Waterfall and flame graph', [
+    ['Waterfall', [
       [['W', 'S'], 'Zoom in or out (also + and -)'],
       [['A', 'D'], 'Earlier or later'],
       [['Z'], 'Zoom to the selected event'],
@@ -57,7 +57,7 @@
       else if (!shift && app.canFocus) app.setFocus(app.row)
       return true
     }
-    if (app.view !== 'waterfall' && app.view !== 'flame') return false
+    if (app.view !== 'waterfall') return false
     if (key === 'w' || key === '+' || key === '=') app.zoom(0.5)
     else if (key === 's' || key === '-') app.zoom(2)
     else if (key === 'a') app.pan(-0.25)

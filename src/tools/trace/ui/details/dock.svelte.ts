@@ -42,7 +42,7 @@ class Dock {
     this.#drop()
     window.focus()
     await tick()
-    document.querySelector<HTMLElement>('main :is([role=treegrid], [role=grid], [role=application])')?.focus()
+    document.querySelector<HTMLElement>('main :is([role=treegrid], [role=grid])')?.focus()
   }
 
   toggle() {

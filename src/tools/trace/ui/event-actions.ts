@@ -39,12 +39,12 @@ function view(t: Trace, row: number): Action[] {
 function navigate(t: Trace, row: number): Action[] {
   const open = app.isExpanded(row)
   return [
-    ...when(app.mode === 'tree' && app.view !== 'flame' && t.firstChild[row] >= 0, () => ({ label: open ? 'Collapse' : 'Expand', icon: open ? 'collapse' : 'expand', key: open ? '←' : '→', run: () => app.toggle(row) })),
+    ...when(app.mode === 'tree' && t.firstChild[row] >= 0, () => ({ label: open ? 'Collapse' : 'Expand', icon: open ? 'collapse' : 'expand', key: open ? '←' : '→', run: () => app.toggle(row) })),
     app.focus >= 0 && app.row === app.focus
       ? { label: 'Show whole trace', icon: 'back', key: 'Shift+F', run: () => app.setFocus(-1) }
       : { label: 'Focus on this event', icon: 'focus', key: 'F', disabled: !app.canFocus, run: () => app.setFocus(app.row) },
     { label: 'Follow hot path', icon: 'path', key: 'H', disabled: app.hot === app.row, run: () => app.goHot() },
-    ...when(app.view === 'waterfall' || app.view === 'flame', () => ({ label: 'Zoom to event', icon: 'fit', key: 'Z', run: () => app.zoomToSelected() })),
+    ...when(app.view === 'waterfall', () => ({ label: 'Zoom to event', icon: 'fit', key: 'Z', run: () => app.zoomToSelected() })),
   ]
 }
 

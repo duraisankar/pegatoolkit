@@ -92,10 +92,9 @@ This is a part of Splunk's language, not all of it: there is no `eval`, `join` o
 - **Tree** nests events and colours rows by ruleset, in blues and purples. The six colours go to your own rulesets first, then to the most used `Pega-*` ones; the rest are grey.
 - **Table** lists every event in file order, begin and end separately.
 - **Waterfall** shows the tree against time.
-- **Flame graph** shows the whole trace at once: time from left to right, nesting downwards, and a lane per requestor. Drag to move, double-click an event to zoom to it. Filters dim what they leave out.
 - **Overview** has lists about the whole trace: failures, exceptions, alerts, the slowest and largest events, hotspots, repeated queries and bookmarks. Select an event there to see its details; any other view then shows it in place.
 
-The graph above the waterfall and flame graph shows how deep the trace nests over time, where the problems are and where the selected event ran. Drag either of its edges to narrow the time, drag between them to move the window, or drag anywhere else, or across the ruler, to choose a new one; pinch to zoom. The waterfall then lists only the events that ran in that time, with what contains them.
+The graph above the waterfall shows how deep the trace nests over time, where the problems are and where the selected event ran. Drag either of its edges to narrow the time, drag between them to move the window, or drag anywhere else, or across the ruler, to choose a new one; pinch to zoom. The waterfall then lists only the events that ran in that time, with what contains them.
 
 The details of the selected event dock to the bottom or the right, or open in a window of their own. Closing that window puts them back in the page. The buttons are at the top right of the details; `I` hides or shows them.
 
