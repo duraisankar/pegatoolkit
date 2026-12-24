@@ -11,4 +11,4 @@
   ]
 </script>
 
-<StartPage title="TODO: what this page opens" hint="or drop one here" intro="TODO: which files can be opened, and how large they can be." parts={{ title: 'TODO: what it does for you', items: PARTS }} bind:chooser {pick} {error} />
+<StartPage title="TODO: what this page opens" hint="or drop one here" formats={['.txt', '.log']} limit="TODO: how large they can be" intro="TODO: which files can be opened." parts={{ title: 'TODO: what it does for you', items: PARTS }} bind:chooser {pick} {error} />

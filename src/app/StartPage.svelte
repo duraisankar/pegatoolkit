@@ -14,7 +14,11 @@
     chooser?: HTMLButtonElement
     /** Beside the button: "or drop them here". */
     hint: string
-    /** Which files can be opened. */
+    /** The endings of files that can be opened, such as ".zip". */
+    formats: string[]
+    /** How large they can be. */
+    limit: string
+    /** Which files can be opened, in a sentence or two. */
     intro: string
     /** The colour of the drop zone, as a class. */
     zone?: string
@@ -28,7 +32,7 @@
     /** More sections, below the parts. */
     children?: Snippet
   }
-  let { title, error = '', pick, chooser = $bindable(), hint, intro, zone = 'bg-drop', picture, demoLabel, demo, parts, children }: Props = $props()
+  let { title, error = '', pick, chooser = $bindable(), hint, formats, limit, intro, zone = 'bg-drop', picture, demoLabel, demo, parts, children }: Props = $props()
 </script>
 
 <!-- Four text sizes: 3xl for the title, xl for section headings, base for what is under them, sm for the rest. Headings are semibold, as in the app. -->
@@ -47,6 +51,12 @@
           <!-- Above the ::after of the chooser. -->
           <button type="button" class="relative z-10 mt-1 flex min-h-9 items-center gap-2 rounded border border-white px-4 py-1 font-semibold hover:bg-white/15" onclick={() => demo?.()}><Icon name="demo" />{demoLabel}</button>
         {/if}
+        <div class="mt-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-2">
+          <ul class="flex gap-1.5" aria-label="File types">
+            {#each formats as f (f)}<li class="bg-drop-ink/25 rounded px-2 font-mono text-xs leading-6">{f}</li>{/each}
+          </ul>
+          <p>{limit}</p>
+        </div>
       </div>
     </div>
 

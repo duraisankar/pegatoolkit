@@ -35,7 +35,9 @@
 <StartPage
   title="Open a Pega Tracer file in your browser"
   hint="or drop them here, 2 at most"
-  intro="Drop the zip you saved from Tracer anywhere on this page. An unzipped XML file works too, up to 2 GB. Open one trace, or two to compare them."
+  formats={['.zip', '.xml']}
+  limit="Up to 2 GB each, unzipped"
+  intro="Drop the zip you saved from Tracer anywhere on this page. An unzipped XML file works too. Open one trace, or two to compare them."
   parts={{ title: 'Five views of one trace, and a comparison of two', items: VIEWS }}
   demoLabel="Try with a demo trace file"
   bind:chooser
