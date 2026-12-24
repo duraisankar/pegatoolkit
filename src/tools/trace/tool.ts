@@ -9,7 +9,6 @@ export const tool: Tool = {
     text: 'For one flow that is slow or fails, recorded with Pega Tracer.',
     points: ['Tree, table, waterfall and flame graph', 'Slowest events, hotspots and repeated queries', 'Two traces side by side'],
     opens: 'Opens the zip saved from Tracer, or the XML inside it.',
-    picture: '/home-trace.svg',
   },
   page: {
     title: 'Tracer viewer for Pega: open Tracer files in your browser',

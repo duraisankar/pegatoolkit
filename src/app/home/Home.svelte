@@ -13,12 +13,11 @@
     <p class="text-soft mt-3 max-w-2xl text-base text-pretty">{NAME} is free and <a class="text-accent underline" href={SOURCE}>open source</a>. You don't need Java, an account or access to the Pega system the files came from.</p>
     {#if dropped}<p class="text-bad bg-bad-row mt-6 rounded px-4 py-3" role="alert">Choose a tool first, then drop your file there.</p>{/if}
 
-    <div class="mt-10 grid gap-x-10 gap-y-14 md:grid-cols-2">
+    <div class="mt-10 grid gap-6 md:grid-cols-2">
       {#each TOOLS as t (t.id)}
-        <!-- The link's ::after covers the section, so a click anywhere in it opens the tool. -->
-        <section class="group relative flex flex-col items-start">
-          <img class="h-52 w-full rounded-md object-cover object-left-top lg:h-auto" src={t.card.picture} width="520" height="260" alt="" />
-          <h2 class="mt-6 text-xl font-semibold group-hover:underline">{t.name}</h2>
+        <!-- The link's ::after covers the card, so a click anywhere in it opens the tool. -->
+        <section class="border-line hover:border-soft relative flex flex-col items-start rounded-md border p-6">
+          <h2 class="text-xl font-semibold">{t.name}</h2>
           <p class="mt-1 text-base">{t.card.text}</p>
           <ul class="text-soft mt-3 mb-5">
             {#each t.card.points as point (point)}<li>{point}</li>{/each}
