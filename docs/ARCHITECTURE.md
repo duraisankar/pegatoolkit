@@ -92,4 +92,4 @@ Browser storage holds only how things are shown, and bookmarks with their notes.
 
 - **One package, not a monorepo.** One person or team releases everything together. The import rules give the separation without the setup.
 - **The list of tools is written out**, not found by scanning folders. It sets their order, and shows at a glance what is on the site.
-- **The address is still pegatracerviewer.web.app.** Bookmarks and preferences belong to an address, and would be lost with a new one. The names of the stored items, `trace-viewer` and `log-viewer`, stay for the same reason.
+- **The address is pegatoolkit.web.app, and should stay.** Bookmarks and preferences belong to an address. The move from pegatracerviewer.web.app in December 2026 left those saved there behind, and another move would do the same. The names of the stored items, `trace-viewer` and `log-viewer`, stay so that nothing saved is lost.

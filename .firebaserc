@@ -1,6 +1,6 @@
 {
   "projects": {
-    "pegatracerviewer": "pega-tracer-viewer"
+    "default": "pegatoolkit"
   },
   "targets": {},
   "etags": {}

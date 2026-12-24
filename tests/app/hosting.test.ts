@@ -19,7 +19,7 @@ it('the deployed page can connect to nothing but its demo trace', () => {
   expect(policies).toHaveLength(1)
   expect(policies[0][0]).toBe('**')
   const connect = policies[0][1]!.split('; ').find((d) => d.startsWith('connect-src '))
-  expect(connect).toBe(`connect-src ${SITE}/demo.zip https://pegatracerviewer.firebaseapp.com/demo.zip`)
+  expect(connect).toBe(`connect-src ${SITE}/demo.zip https://pegatoolkit.firebaseapp.com/demo.zip`)
   expect(existsSync(root('public/demo.zip'))).toBe(true)
   expect(policies[0][1]).toContain("form-action 'none'")
 })
