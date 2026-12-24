@@ -1,0 +1,69 @@
+<!-- What the start page of every tool has. The build also renders it into the HTML, so it must not touch the browser while rendering. -->
+<script lang="ts">
+  import type { Snippet } from 'svelte'
+  import Icon, { type IconName } from '#shared/ui/Icon.svelte'
+  import { SOURCE } from './project.ts'
+  import Promises from './Promises.svelte'
+
+  interface Props {
+    title: string
+    /** Why the last file could not be opened. */
+    error?: string
+    pick?: () => void
+    /** The button that chooses files, to give it the keyboard back. */
+    chooser?: HTMLButtonElement
+    /** Beside the button: "or drop them here". */
+    hint: string
+    /** Which files can be opened. */
+    intro: string
+    /** Drawn above the button. */
+    picture?: Snippet
+    /** More buttons in the drop zone. They need `relative z-10` to be above the chooser. */
+    extra?: Snippet
+    /** What the tool can do. */
+    parts: { title: string; items: [icon: IconName, name: string, text: string][] }
+    /** More sections, below the parts. */
+    children?: Snippet
+  }
+  let { title, error = '', pick, chooser = $bindable(), hint, intro, picture, extra, parts, children }: Props = $props()
+</script>
+
+<!-- Four text sizes: 3xl for the title, xl for section headings, base for what is under them, sm for the rest. Headings are semibold, as in the app. -->
+<main class="min-w-0 flex-1 overflow-y-auto px-4 text-sm leading-6 sm:px-8">
+  <div class="mx-auto max-w-5xl pt-9">
+    <h1 class="text-center text-3xl font-semibold text-balance">{title}</h1>
+    {#if error}<p class="text-bad bg-bad-row mt-6 scroll-mt-6 rounded px-4 py-3" role="alert" {@attach (el) => el.scrollIntoView({ block: 'nearest' })}>{error}</p>{/if}
+
+    <!-- The button's ::after covers the zone, so a click anywhere in it opens the chooser. Files can be dropped on the whole window. -->
+    <div class="bg-drop relative mt-6 rounded-lg p-2.5 text-white">
+      <div class="bg-drop-ink/10 flex min-h-56 flex-col items-center justify-center gap-3 rounded border border-dashed border-white px-4 py-8">
+        {@render picture?.()}
+        <button bind:this={chooser} type="button" class="text-drop-ink flex h-10 items-center gap-2 rounded bg-white px-5 font-semibold after:absolute after:inset-0 after:rounded-lg hover:bg-white/90" onclick={() => pick?.()}><Icon name="open" />Choose files</button>
+        <p>{hint}</p>
+        {@render extra?.()}
+      </div>
+    </div>
+
+    <div class="mt-6 grid gap-x-16 gap-y-6 md:grid-cols-2">
+      <div>
+        <p>{intro}</p>
+        <p class="mt-2">Free and <a class="text-accent underline" href={SOURCE}>open source</a>.</p>
+      </div>
+      <div><Promises /></div>
+    </div>
+  </div>
+
+  <section class="mx-auto mt-16 max-w-5xl last:pb-16" aria-labelledby="parts-title">
+    <h2 id="parts-title" class="text-center text-xl font-semibold text-balance">{parts.title}</h2>
+    <div class="mt-6 grid gap-x-16 gap-y-6 md:grid-cols-2">
+      {#each parts.items as [icon, name, text] (name)}
+        <div>
+          <h3 class="flex items-center gap-2 text-base font-semibold"><Icon name={icon} class="text-accent size-5" />{name}</h3>
+          <p class="mt-1">{text}</p>
+        </div>
+      {/each}
+    </div>
+  </section>
+
+  {@render children?.()}
+</main>

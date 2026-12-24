@@ -1,0 +1,157 @@
+import { describe, expect, it } from 'vitest'
+import { cell, toCsv, toLogs } from '#tools/logs/core/export.ts'
+import { template } from '#tools/logs/core/groups.ts'
+import { nodeHealth } from '#tools/logs/core/health.ts'
+import { openLogs } from '#tools/logs/core/open.ts'
+import { ask, found, HASH, line, open, REQ, STACK } from './helpers.ts'
+
+const status = (free: string) => ['System date: x', 'Total memory: 8,000', `Free memory: ${free}`, 'Requestor count: 3', 'Current number of threads: 9']
+const FILES = {
+  'web-0.PegaRULES.log': [
+    line('09:00:00,000', 'System Start Date: today'), // 0
+    line('09:00:01,000', 'Loading order 17', { user: 'Ann', req: REQ, app: 'Shop:1' }), // 1
+    line('09:00:02,000', 'Order 17 failed', { level: 'ERROR', user: 'Ann', req: REQ, app: 'Shop:1' }), // 2
+    ...STACK,
+    line('09:00:02,001', HASH, { level: 'ERROR', user: 'Ann', req: REQ, app: 'Shop:1' }),
+    line('09:00:04,000', 'Order 18 failed', { level: 'ERROR', user: 'Bo', app: 'Shop:1' }), // 4
+    ...STACK,
+    line('09:00:05,000', ''), // 5
+    ...status('6,000'),
+  ].join('\n'),
+  'batch-0.PegaRULES.log': [
+    line('09:00:03,000', 'Slow ÅNGSTRÖM query', { level: 'WARN', app: 'Batch:1' }), // 3
+    line('09:00:06,000', 'PegaRULES shutdown complete', { level: 'DEBUG' }), // 6
+  ].join('\n'),
+}
+
+describe('searching', () => {
+  it.each<[string, number[]]>([
+    ['', [0, 1, 2, 3, 4, 5, 6]],
+    ['ORDER', [1, 2, 4]],
+    ['"order 17"', [1, 2]],
+    ['refused', [2, 4]],
+    ['message:refused', []],
+    ['stack:refused', [2, 4]],
+    ['stack:order', [2, 4]],
+    ['ångström', [3]],
+    ['ann', [1, 2]],
+    ['level:error', [2, 4]],
+    ['-level:error,info', [3, 6]],
+    ['level:error user:bo', [4]],
+    ['user:bo OR level:warn', [3, 4]],
+    ['user:*', [1, 2, 4]],
+    ['user:""', [0, 3, 5, 6]],
+    ['rule:loadorder', [2, 4]],
+    ['-rule:loadorder order', [1]],
+    ['exception:RuntimeException', [2, 4]],
+    ['cause:*ConnectException*', [2, 4]],
+    ['hash:abc123', [2]],
+    ['node:batch-0', [3, 6]],
+    ['/order 1[78] f/', [2, 4]],
+    ['/^loading/', [1]],
+    ['nothing like this', []],
+    [`requestor:${REQ}`, [1, 2]],
+    ['order (user:ann OR user:bo) -message:loading', [2, 4]],
+    ['user!=Ann', [4]],
+    ['NOT user=Ann', [0, 3, 4, 5, 6]],
+    ['level IN (error, warn)', [2, 3, 4]],
+    ['ord*fail*', []],
+    ['l*ing', [1]],
+  ])('%s', async (q, rows) => {
+    const { engine } = await open(FILES)
+    expect(found(engine, q)).toEqual(rows)
+    expect(found(engine, q)).toEqual(rows) // from memory
+  })
+  it('does not match across two texts', async () => {
+    const { engine } = await open({ a: [line('09:00:00,000', 'abc'), line('09:00:01,000', 'def')].join('\n') })
+    expect(found(engine, 'cd')).toEqual([])
+    expect(found(engine, '"c\\u0000d"')).toEqual([])
+  })
+  it('keeps to a stretch of time, both ends included', async () => {
+    const { engine } = await open(FILES)
+    const at = (s: number) => Date.UTC(2026, 0, 5, 9, 0, s)
+    const r = ask(engine, '', { range: [at(1), at(3)] })
+    expect(Array.from(engine.matched)).toEqual([1, 2, 3])
+    expect(r.extent).toEqual([at(1), at(3)])
+    expect(ask(engine, 'zzz').extent).toBeNull()
+  })
+  it('counts a facet as if its own filter was not there', async () => {
+    const { engine } = await open(FILES)
+    const facets = (['level', 'user', 'rule', 'node'] as const).map((field) => ({ field, find: '', limit: 10 }))
+    const r = ask(engine, 'level:error user:ann', { facets })
+    expect(r.count).toBe(1)
+    expect(r.facets[0].values).toEqual([{ value: 'ERROR', count: 1 }, { value: 'INFO', count: 1 }])
+    expect(r.facets[1].values).toEqual([{ value: 'Ann', count: 1 }, { value: 'Bo', count: 1 }])
+    expect(r.facets[2].values.map((v) => v.value)).toEqual(['loadorder (Activity)', 'setdefaults (Data Transform)'])
+    expect(r.facets[3].values).toEqual([{ value: 'web-0', count: 1 }])
+    const cut = ask(engine, '', { facets: [{ field: 'level', find: 'r', limit: 1 }] }).facets[0]
+    expect(cut).toEqual({ field: 'level', values: [{ value: 'ERROR', count: 2 }], total: 2 })
+  })
+  it('puts every entry in the histogram once', async () => {
+    const { engine } = await open(FILES)
+    for (const bars of [1, 3, 100, 5000]) expect(ask(engine, '', { bars }).histogram.counts.reduce((a, b) => a + b)).toBe(7)
+  })
+  it('gives rows, details and places', async () => {
+    const { engine } = await open(FILES)
+    ask(engine, 'order')
+    const [row] = engine.rows([1, 99], ['user'])
+    expect(row).toMatchObject({ row: 2, message: 'Order 17 failed', below: STACK.length, fields: { user: 'Ann' } })
+    expect(engine.details(2)).toMatchObject({ body: STACK.join('\n'), line: 3, file: 'web-0.PegaRULES.log' })
+    expect([engine.placeOf(4), engine.placeOf(3), engine.placeOf(6)]).toEqual([2, 2, 3])
+    expect([engine.nextError(-1, 1), engine.nextError(1, 1), engine.nextError(2, 1), engine.nextError(1, -1)]).toEqual([1, 2, -1, -1])
+    ask(engine, '')
+    expect(engine.rows([5], [])[0].message).toContain('Free memory: 6,000')
+  })
+})
+
+describe('groups', () => {
+  it('hides what differs between messages', () => {
+    expect(template("Job 12 at 2026-01-05T09:00:00.008Z(GMT) by HDEMO00000000000000000000000000001 id 3ef5bb24-abaa-420d-9ebd-492d1ad4cd60, 1.5 s")).toBe('Job # at <time> by <id> id <id>, # s')
+    expect(template('Date: Thu, 24 Dec 2026 19:19:18 GMT, or Wed Dec 23 13:19:37 GMT 2026.')).toBe('Date: <time>, or <time>.')
+    expect(template('ACCESSCONTROLPOLICYCONDITION')).toBe('ACCESSCONTROLPOLICYCONDITION')
+  })
+  it('joins entries that differ only in that, and can be searched by', async () => {
+    const { engine } = await open(FILES)
+    ask(engine)
+    const { groups, total } = engine.groups(true, 10)
+    expect(total).toBe(1)
+    expect(groups[0]).toMatchObject({ count: 2, title: 'Order # failed', exception: 'java.lang.RuntimeException', nodes: ['web-0'], users: 2, row: 4 })
+    expect(groups[0].spark.reduce((a, b) => a + b)).toBe(2)
+    expect(found(engine, `group:${groups[0].id}`)).toEqual([2, 4])
+    ask(engine)
+    expect(engine.groups(false, 2)).toMatchObject({ total: 6, entries: engine.search({ query: '', range: null, facets: [], bars: 1 }).count })
+    expect((await open(FILES)).engine.groups(true, 1).groups).toEqual([])
+  })
+})
+
+it('reads the health of each node', async () => {
+  const [batch, web] = nodeHealth((await open(FILES)).log)
+  expect(web).toMatchObject({ node: 'web-0', used: [2000], total: [8000], requestors: [3], threads: [9], errors: 2, entries: 5 })
+  expect([web.starts.length, web.stops.length, batch.starts.length, batch.stops.length]).toEqual([1, 0, 0, 1])
+})
+
+describe('exporting', () => {
+  it('writes cells that a spreadsheet shows and does not run', () => {
+    expect([cell('a'), cell('a,"b"'), cell('=1+1'), cell('-x\ny')]).toEqual(['a', '"a,""b"""', "'=1+1", '"\'-x\ny"'])
+  })
+  it('writes a table', async () => {
+    const { log } = await open(FILES)
+    const csv = await toCsv(log, Uint32Array.of(2, 3)).text()
+    expect(csv).toMatch(/^\ufeff?Time,Level,Node/)
+    expect(csv).toContain('"2026-01-05 09:00:02,000",ERROR,web-0,')
+  })
+  it('writes logs that open again with the same entries', async () => {
+    const { log, engine } = await open(FILES)
+    const all = await toLogs(log, Uint32Array.from({ length: log.count }, (_, i) => i))
+    expect(all.zip).toBe(true)
+    const again = (await openLogs([{ name: 'x.zip', blob: all.blob }])).log
+    expect(again.files.map((f) => f.size).sort()).toEqual(log.files.map((f) => f.size).sort())
+    expect(Array.from(again.time)).toEqual(Array.from(log.time))
+    found(engine, 'level:error')
+    const some = await toLogs(log, engine.matched)
+    expect(some.zip).toBe(false)
+    const text = await some.blob.text()
+    expect(text).toContain(HASH)
+    expect(text.split('\n').filter((l) => l.startsWith('2026'))).toHaveLength(3)
+  })
+})

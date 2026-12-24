@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.firebase/
+.DS_Store
+*.log
+.env*
+.dev.vars
+# Traces can hold customer data: never commit them.
+*.xml
+!tests/fixtures/*.xml

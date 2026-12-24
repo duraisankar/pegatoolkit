@@ -1,0 +1,41 @@
+{
+  "name": "pegatoolkit",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "imports": {
+    "#app/*": "./src/app/*",
+    "#shared/*": "./src/shared/*",
+    "#tools/*": "./src/tools/*"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "check": "svelte-check --tsconfig ./tsconfig.json",
+    "test": "vitest run",
+    "new:tool": "node scripts/new-tool.ts",
+    "gen:trace": "node scripts/gen-trace.ts",
+    "bench:trace": "node scripts/bench-trace.ts",
+    "gen:logs": "node scripts/gen-logs.ts",
+    "bench:logs": "node scripts/bench-logs.ts",
+    "deploy": "npm run build && npx -y firebase-tools@16 deploy --only hosting"
+  },
+  "devDependencies": {
+    "@sveltejs/ts-content-mapper": "^0.2.2",
+    "@sveltejs/vite-plugin-svelte": "^7.4.0",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^24.19.5",
+    "playwright-core": "^1.66.1",
+    "svelte": "^5.63.0",
+    "svelte-check": "^4.8.2",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,26 @@
+import { FIELD, FIELDS, type FieldId } from '../core/fields.ts'
+
+/** Columns the list can show between the time and the message, in this order. */
+export interface LogColumn {
+  id: FieldId
+  label: string
+  width: number
+  initial?: boolean
+}
+const WIDTHS: Partial<Record<FieldId, number>> = { level: 56, node: 200, tier: 100, app: 150, logger: 220, user: 130, requestor: 280, request: 280, exception: 260, cause: 320, rule: 260, service: 220, connector: 260, file: 260, hash: 200, thread: 170 }
+const FIRST: FieldId[] = ['level', 'node', 'logger']
+export const COLUMNS: LogColumn[] = [...FIRST, ...FIELDS.map((f) => f.id).filter((id) => !FIRST.includes(id) && id !== 'group')].map((id) => ({
+  id,
+  label: FIELD[id].label,
+  width: WIDTHS[id] ?? 130,
+  initial: FIRST.includes(id),
+}))
+export const TIME_WIDTH = 168
+
+/** A value in little room: class names without their package, and pods without the hash they share with others. */
+export function brief(id: FieldId, value: string): string {
+  if (id === 'logger' || id === 'exception') return FIELD[id].short!(value)
+  if (id === 'node') return value.replace(/^([a-z][\w-]*?)-[\da-f]{6,10}-([a-z\d]{5})$/, '$1-…-$2')
+  if (id === 'connector') return value.replace(/^Rule-Connect-/, '')
+  return value
+}

@@ -1,0 +1,162 @@
+# PegaToolKit
+
+Browser tools for Pega developers. Files are opened on your computer and never uploaded.
+
+- **Trace viewer** (`/trace/`) opens Pega Tracer files: the `.zip` you save from Tracer, or the `.xml` inside it, up to 2 GB.
+- **Log viewer** (`/logs/`) opens PegaRULES logs: a `.zip` with the logs of one node or of many, or any number of log files, also gzipped, up to 1 GB unzipped.
+
+Use it at **[pegatracerviewer.web.app](https://pegatracerviewer.web.app/)**.
+
+## Run it
+
+```sh
+npm install
+npm run dev
+```
+
+Use Node 24 (`.nvmrc`). Some npm 10.9 releases crash while installing this project; if yours does, run `npx npm@11 install`.
+
+| Command | Does |
+|---|---|
+| `npm test` | Unit tests |
+| `npm run check` | Type checks |
+| `npm run build` | Production build in `dist/` |
+| `npm run deploy` | Builds and deploys to Firebase Hosting (see [Deploy to Firebase](#deploy-to-firebase)) |
+| `npm run new:tool -- rule-diff "Rule diff"` | Adds a tool that works, to build on |
+| `npm run gen:trace -- out.xml 2000` | Writes a synthetic 2000 MB trace |
+| `npm run bench:trace -- trace.zip` | Times indexing |
+| `npm run gen:logs -- folder 200 4` | Writes 200 MB of synthetic logs, for 4 nodes |
+| `npm run bench:logs -- logs.zip` | Times opening and searching logs |
+
+## Deploy to Firebase
+
+Once, on a new machine:
+
+```sh
+npx firebase-tools@16 login
+npx firebase-tools@16 use --add   # pick the project; saved in .firebaserc
+```
+
+Then run `npm run deploy`. The free Spark plan is enough: these are static files only.
+
+## Work on it
+
+- [CONTRIBUTING.md](CONTRIBUTING.md): how to add a tool, and which file to edit for what.
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): how the project is built, and what may use what.
+
+## Search engines
+
+- Each page's title, description, link preview and structured data come from the tool's `tool.ts`; the home page's are in `src/app/home/page.ts`. The build writes them into the HTML, and makes the sitemap.
+- The build also writes the start pages into the HTML, so crawlers that run no scripts can read them. Keep their answers true when features change.
+- If the site's address changes, change it in `src/app/project.ts`, `public/robots.txt` and `connect-src` in `firebase.json`; a test checks that they agree.
+- `public/screenshot.webp` and `public/og.png` show a synthetic trace from `npm run gen:trace`; `screenshot-logs.webp` and `og-logs.png` show synthetic logs from `npm run gen:logs`. Never use real ones.
+
+# Log viewer
+
+All files are merged into one list in time order. Lines below an entry, such as a stack trace, belong to it. The line Pega adds with an exception's hash is folded into the exception, unless other threads wrote in between.
+
+- **Search** takes Splunk-like queries; see below.
+- **Filters** list the values of a field with their counts. Selecting one changes the query, which always says what is shown.
+- **The chart** shows entries over time by level. Drag across it to choose a time; press `0` for all time.
+- **Details** show all fields of an entry and its stack trace, with Pega's own frames folded. **Rules in the stack** names the activities, data transforms and other rules that were running.
+- **Follow requestor** shows everything one requestor did, on every node. Users, threads and request IDs can be followed too. **Surrounding lines** shows what the file has around an entry. **Back** returns.
+- **Groups** shows errors that say the same as one line, leaving out numbers and IDs, with their root cause, nodes and users.
+- **Node health** draws memory, requestors and threads of each node from the status Pega logs every few minutes, and marks starts and shutdowns.
+- **Export** saves what was found as CSV, or as log text that opens here again.
+
+`E` and `Shift+E` step through errors and `/` goes to the search. Press `?` for all keyboard shortcuts.
+
+Times are shown as they are in the file. Pega cuts long logger, thread and application names on the left; the viewer shows what is left of them.
+
+## Searching logs
+
+```
+level=ERROR user!=PegaRULES "access token"
+level IN (ERROR, WARN) (timeout OR refused) NOT logger=*Cache*
+exception=*NullPointer* rule=pxCallConnector*
+/took \d{4,} ms/
+level=ERROR | stats count by logger, node | sort -count
+| timechart span=1h count by level
+| rex "took (?<ms>\d+) ms" | stats avg(ms) p95(ms) by logger
+```
+
+Words are looked for anywhere in an entry, in any letter case, and all have to be there. `field:value` works like `field=value`, and `-` like `NOT`. The commands are `stats`, `timechart`, `top`, `rare`, `table`, `rex`, `where`, `sort`, `head`, `tail`, `dedup` and `search`. **Syntax**, beside the search, lists the fields and has examples to run.
+
+This is a part of Splunk's language, not all of it: there is no `eval`, `join` or subsearch.
+
+# Trace viewer
+
+## Views
+
+- **Tree** nests events and colours rows by ruleset, in blues and purples. The six colours go to your own rulesets first, then to the most used `Pega-*` ones; the rest are grey.
+- **Table** lists every event in file order, begin and end separately.
+- **Waterfall** shows the tree against time.
+- **Flame graph** shows the whole trace at once: time from left to right, nesting downwards, and a lane per requestor. Drag to move, double-click an event to zoom to it. Filters dim what they leave out.
+- **Overview** has lists about the whole trace: failures, exceptions, alerts, the slowest and largest events, hotspots, repeated queries and bookmarks. Select an event there to see its details; any other view then shows it in place.
+
+The graph above the waterfall and flame graph shows how deep the trace nests over time, where the problems are and where the selected event ran. Drag either of its edges to narrow the time, drag between them to move the window, or drag anywhere else, or across the ruler, to choose a new one; pinch to zoom. The waterfall then lists only the events that ran in that time, with what contains them.
+
+The details of the selected event dock to the bottom or the right, or open in a window of their own. Closing that window puts them back in the page. The buttons are at the top right of the details; `I` hides or shows them.
+
+Failures and exceptions are red, warnings amber and alerts pink in every view. A coloured arrow marks a collapsed row with a problem inside. Columns are under Display. The bar on the left switches between tools and between light and dark, lists the keyboard shortcuts, and links to the source on GitHub. To open another file, drop it on the page. The theme is light until you switch it; your choice is remembered. Beside the file name, the cross closes the file, after asking, and **Compare** opens another trace next to it.
+
+## Finding the cause
+
+- **Path bar**: what contains the selected event. Select any part to go there.
+- **Hot path** (`H`) follows the slowest events down from the selected one, and stops where the time is spent.
+- **Focus** (`F`) shows only the selected event and its contents, in every view and list. `Shift+F` shows the whole trace again.
+- **Problems**: `E` and `Shift+E` step through warnings, failures and exceptions.
+
+In the overview:
+
+- **Hotspots** adds up own time per rule, type, ruleset, step method, table, interaction or requestor. Select a name to filter by it.
+- **Repeated queries** lists queries that ran five times or more directly inside one event, which often means a loop could be one query. It goes by the query's name, as traces show it, so queries without one are left out.
+- **Slowest** and **Largest** list the top 100 events by own time and by size.
+- **Page messages** lists events whose primary page has messages.
+- **Unmatched** lists begins without an end and ends without a begin. A trace with begins that never end is marked **incomplete trace** under its name.
+
+**Go to line** (`G`) selects an event by its line number.
+
+Double-click an event in a list, or press `Enter`, to see its details. **Primary Page**, **Param Page** and **Local Variables** show those values, for events that have them; clicking a step page opens its values too. Right-click an event for its options, such as its details, parameter page, focus, filters and copying.
+Press `?` for all keyboard shortcuts.
+
+## Keeping and sharing
+
+- **Bookmarks** (`B`) mark events and can have a note. They stay in this browser and come back when you open the same trace again, zipped or not. Only event positions and your notes are stored, for the 50 traces used last.
+- **Copy path** copies what contains an event as text, such as `A --> B[Step-2]`.
+- **Save with contents as XML** saves an event and everything inside it as a trace that opens here and in Pega-TracerViewer.
+
+## Compare two events
+
+Right-click an event and choose **Select to compare**, then right-click another and choose **Compare with line**. Their properties show side by side, at first only those that differ. **Compare begin and end** does the same for one event, to show what it changed. List items are matched by their position.
+
+## Compare two traces
+
+Choose or drop two traces at once (no more than two), or open one and choose **Compare** beside the file name. Both runs show side by side, with a gap where an event is only in one of them.
+
+- An event matches when its type, name, step method and step page do. Generated numbers in names are ignored. What is left between two matches is matched again without step pages, parameters and numbers, so runs on different cases still line up.
+- A difference is an event that only one trace has, or one that ended with another status (`≠`). Times never count as a difference; **Change** shows how much longer the right side took.
+- **Only differences** folds the rest. `N` and `P` step through the differences, and the marks beside the scrollbar show where they are.
+- The other views and search work on the left trace. **Swap sides** makes the right one the left.
+
+# Good to know
+
+A zip is unzipped into the browser's own temporary storage, so allow free disk space for the unzipped size of a trace. Private windows hold a little under 2 GB; for a bigger trace there, unzip it yourself and open the XML.
+
+`firebase.json` limits what the page may connect to: only the demo trace, which the start page downloads when someone chooses **Try with a demo trace file**. The browser blocks everything else.
+
+## Differences from Pega-TracerViewer
+
+Parsing rules are ported from [Pega-TracerViewer](https://github.com/pegasystems/pega-tracerviewer) (Apache-2.0), with these changes:
+
+- Begin and end events are paired per requestor. Real traces mix background and foreground requestors, and pairing them together breaks the tree.
+- An end event with no begin is flagged. It no longer discards every open event.
+- Begin and end markers match in any letter case (`BEGIN`, `Begin`).
+- Events without children, such as DB queries, count their total time as own time, so they appear under Slowest.
+- Unknown event types show the name from the file.
+- Compare lists a begin and its end as one row, and also reports events that ended with another status.
+- A rule key without a space is shown whole instead of blank.
+
+## Privacy
+
+Traces and logs can hold customer data. `*.xml` and `*.log` files are ignored by git, except test fixtures; keep it that way. Zips are not ignored, so never put one with real files in the project.

@@ -1,0 +1,168 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-page: light-dark(#ffffff, #14161a);
+  --color-chrome: light-dark(#f4f4f4, #1d2026);
+  --color-hover: light-dark(#f2f6ff, #1c212b);
+  --color-line: light-dark(#dedede, #343943);
+  --color-ink: light-dark(#1a1a1a, #e8eaed);
+  --color-soft: light-dark(#5e5e5e, #a3a9b3);
+  --color-accent: light-dark(#0055ff, #82adff);
+  --color-on-accent: light-dark(#ffffff, #0c1424);
+  --color-pick: light-dark(#ccddff, #2a4a85);
+  /* The start page: the drop zone and ticks, the same in both themes, and the panels. The blues share the accent's hue. */
+  --color-drop: #0048d9;
+  --color-drop-ink: #1a1a1a;
+  --color-tick: #00d958;
+  --color-panel: light-dark(#fafcff, #1a1e26);
+  --color-panel-deep: light-dark(#e5eeff, #202b42);
+  --color-panel-edge: light-dark(#99bbff, #4a72bd);
+  /* Problems: a strong ink for text and edges, a tint for the whole row. */
+  --color-bad: light-dark(#b3261e, #ff9c93);
+  --color-bad-row: light-dark(#fdebe9, #41201f);
+  --color-warn: light-dark(#7a4b00, #f0b95a);
+  --color-warn-row: light-dark(#fff4d9, #3a2d12);
+  /* Compare: rows that differ. Green is free of other meanings here. */
+  --color-diff: light-dark(#2e7d4f, #6fc792);
+  --color-diff-row: light-dark(#e3f4e8, #173524);
+  --color-hit: light-dark(#ffe58a, #6b5200);
+  /* Log levels in charts and beside entries. Told apart with colour blindness too; debug is meant to recede. */
+  --color-level-error: light-dark(#c8362c, #e4574f);
+  --color-level-warn: light-dark(#c98500, #c99224);
+  --color-level-info: light-dark(#3f8fd6, #3f86cc);
+  --color-level-debug: light-dark(#b9bec7, #5a606b);
+  /* Series of a chart, always given out in this order; the rest is grey. */
+  --color-series-1: light-dark(#257de0, #338ced);
+  --color-series-2: light-dark(#f47230, #e76624);
+  --color-series-3: light-dark(#00b894, #00a888);
+  --color-series-4: light-dark(#f2a600, #d28e05);
+  --color-series-5: light-dark(#ee7fac, #e24d8b);
+  --color-series-6: light-dark(#008a17, #0aac23);
+  --color-series-7: light-dark(#6a4ce2, #9887ef);
+  /* Event families: a small marker beside the type name. */
+  --color-db: light-dark(#2f7fb8, #5fa9dc);
+  --color-rule: light-dark(#7a66b3, #a898dc);
+  --color-async: light-dark(#1f8299, #5fc0d6);
+  --color-alert: light-dark(#a53a6c, #ef9cc2);
+  --color-alert-row: light-dark(#fcebf3, #3b2030);
+  --color-plain: light-dark(#8b9099, #7a808b);
+}
+
+@layer base {
+  :root {
+    color-scheme: light;
+    accent-color: var(--color-accent);
+    &:has(> head > meta[name='color-scheme'][content='dark']) {
+      color-scheme: dark;
+    }
+  }
+  html,
+  body,
+  #app {
+    height: 100%;
+  }
+  body {
+    @apply bg-page text-ink font-sans text-[13px] leading-5;
+    overflow: hidden;
+    font-variant-numeric: tabular-nums;
+  }
+  button,
+  label,
+  summary {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: -2px;
+  }
+  mark {
+    background: var(--color-hit);
+    color: inherit;
+  }
+  /* Drawn here: browsers drop the accent colour once a bar has a height of its own. */
+  progress {
+    @apply bg-line appearance-none overflow-hidden rounded-full border-0;
+    &::-webkit-progress-bar {
+      background: transparent;
+    }
+    &::-webkit-progress-value {
+      background: var(--color-accent);
+    }
+    &::-moz-progress-bar {
+      background: var(--color-accent);
+    }
+  }
+  dialog:modal {
+    overscroll-behavior: contain;
+  }
+  dialog::backdrop {
+    background: rgb(0 0 0 / 0.4);
+    overflow: hidden;
+    overscroll-behavior: contain;
+  }
+  [popover] {
+    @apply bg-page text-ink border-line fixed m-0 rounded-md border font-normal shadow-lg;
+  }
+}
+
+/* --hue comes from src/tools/trace/ui/rulesets.ts */
+.ruleset-row {
+  --tint: 0.03;
+  --light: 96%;
+  --dark: 27%;
+  background: light-dark(oklch(var(--light) var(--tint) var(--hue, 0)), oklch(var(--dark) var(--tint) var(--hue, 0)));
+  &:hover {
+    filter: brightness(0.97);
+  }
+  &.ruleset-deep {
+    --tint: 0.05;
+    --light: 91%;
+    --dark: 35%;
+  }
+  &.ruleset-other {
+    --tint: 0;
+  }
+}
+.ruleset-key {
+  background: light-dark(oklch(60% 0.15 var(--hue, 0)), oklch(76% 0.12 var(--hue, 0)));
+  .ruleset-deep & {
+    background: light-dark(oklch(42% 0.15 var(--hue, 0)), oklch(66% 0.16 var(--hue, 0)));
+  }
+  .ruleset-other & {
+    background: var(--color-plain);
+  }
+}
+
+.timeline {
+  background-image: linear-gradient(to right, var(--color-line) 1px, transparent 1px);
+  background-repeat: repeat-x;
+}
+
+/* Compare: the empty side of a row whose event is only in the other trace. */
+.missing {
+  background: repeating-linear-gradient(-45deg, transparent 0 5px, var(--color-line) 5px 6px);
+}
+
+@utility btn {
+  @apply border-line bg-page hover:border-soft inline-flex h-7 items-center gap-1 rounded border px-2 whitespace-nowrap;
+  &[aria-pressed='true'] {
+    @apply bg-pick border-accent;
+  }
+  &:disabled {
+    @apply text-soft cursor-default opacity-60;
+  }
+}
+
+/* Two events side by side: property, left, right. */
+@utility diff-row {
+  @apply grid gap-3 pr-3;
+  grid-template-columns: minmax(120px, 1fr) minmax(0, 2fr) minmax(0, 2fr);
+}
+
+@utility field {
+  @apply border-line bg-page h-7 rounded border px-2;
+}
