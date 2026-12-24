@@ -23,6 +23,8 @@
   --color-bad-row: light-dark(#fdebe9, #41201f);
   --color-warn: light-dark(#7a4b00, #f0b95a);
   --color-warn-row: light-dark(#fff4d9, #3a2d12);
+  /* A page with messages: orange as in Pega's own tracer, dark enough for ink in the dark theme. */
+  --color-message: light-dark(#f2a93b, #8a5300);
   /* Compare: rows that differ. Green is free of other meanings here. */
   --color-diff: light-dark(#2e7d4f, #6fc792);
   --color-diff-row: light-dark(#e3f4e8, #173524);

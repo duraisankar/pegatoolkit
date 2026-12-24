@@ -9,7 +9,7 @@
   import { spanOf, ticks } from '../../core/timeline.ts'
   import { Flag } from '../../core/trace.ts'
   import Arrow from '../Arrow.svelte'
-  import { EDGE, FILL, flagNote, INK, ROW_TINT, severity, STATUS, TIMELINE, TONE } from '../columns.ts'
+  import { EDGE, FILL, flagNote, INK, MESSAGES, ROW_TINT, severity, STATUS, TIMELINE, TONE } from '../columns.ts'
   import { dock } from '../details/dock.svelte.ts'
   import { below, eventMenu, isMenuKey } from '../event-menu.svelte.ts'
   import FilterMenu from '../FilterMenu.svelte'
@@ -111,6 +111,8 @@
   function openPage(row: number) {
     app.selected = row
     app.panel = 'primary'
+    // The cell is orange when either the begin or the end has messages, so show the one that does.
+    if (rowFlags(t, app.mode, row) & ~t.flags[app.partOf(t, row)] & Flag.messages) app.showEnd = !app.showEnd
     if (dock.open) return
     dock.toggle()
     // The details may now cover the row, once the list has shrunk to make room.
@@ -280,9 +282,10 @@
                 {/if}
               </div>
             {:else}
-              <div class="h-full content-center truncate pr-2 pl-3 {c.numeric ? 'text-right' : ''} {c.id === 'status' && level ? STATUS[level] : ''}" role="gridcell" title={v.length > 12 ? v : undefined}>
+              {const messages = $derived(c.id === 'stepPage' && (flags & Flag.messages) !== 0)}
+              <div class="h-full content-center truncate pr-2 pl-3 {c.numeric ? 'text-right' : ''} {c.id === 'status' && level ? STATUS[level] : messages ? MESSAGES : ''}" role="gridcell" title={messages ? [v, 'Page has messages'].filter(Boolean).join(': ') : v.length > 12 ? v : undefined}>
                 {#if c.id === 'line' && app.isHit(row)}<mark class="rounded-sm px-1" title="Contains your search">{v}</mark>
-                {:else if c.id === 'stepPage' && v && hasPage(row)}<button class="text-accent max-w-full truncate align-bottom underline" type="button" tabindex="-1" title="Show {v}" onclick={() => openPage(row)}>{v}</button>
+                {:else if c.id === 'stepPage' && v && hasPage(row)}<button class="{messages ? '' : 'text-accent'} max-w-full truncate align-bottom underline" type="button" tabindex="-1" title="Show {v}{messages ? ', which has messages' : ''}" onclick={() => openPage(row)}>{v}</button>
                 {:else}{v}{/if}
               </div>
             {/if}

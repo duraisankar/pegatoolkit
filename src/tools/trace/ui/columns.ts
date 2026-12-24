@@ -96,6 +96,8 @@ export const severity = (flags: number, typeIndex = 0): Severity =>
 export const INK = { bad: 'text-bad', warn: 'text-warn', alert: 'text-alert' }
 /** The status cell in a grid. A failure fills it, so that it stands out in a selected row too. */
 export const STATUS = { bad: 'bg-bad text-page font-semibold', warn: 'text-warn font-semibold', alert: 'text-alert font-semibold' }
+/** Messages of a page, and the step page cell of a page that has any. It has its own ink, as links and dimmed rows are hard to read on it. */
+export const MESSAGES = 'bg-message text-ink'
 export const ROW_TINT = { bad: 'bg-bad-row', warn: 'bg-warn-row', alert: 'bg-alert-row' }
 /** A coloured left edge, which stays visible when the row is selected. */
 export const EDGE = {

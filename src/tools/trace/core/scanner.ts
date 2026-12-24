@@ -1,4 +1,4 @@
-import { Flag } from './trace.ts'
+import { Flag, MESSAGE_TAGS } from './trace.ts'
 
 /**
  * Streaming event scanner. Finds each top-level <TraceEvent> and the byte
@@ -66,8 +66,7 @@ const nestedName = nameTable([
   ['ADPLoadPageName', F.ADPLoadPageName],
   ['BGTracerKey', F.BGTracerKey],
   ['pagedata', PAGEDATA],
-  ['PZ__ERROR', MESSAGES],
-  ['PZ__', MESSAGES],
+  ...MESSAGE_TAGS.map((tag): [string, number] => [tag, MESSAGES]),
 ])
 const attrName = nameTable(FIELDS.slice(F.inskey).map((f, i): [string, number] => [f, F.inskey + i]))
 const TRACE_EVENT = ascii('TraceEvent')

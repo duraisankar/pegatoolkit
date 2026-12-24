@@ -8,6 +8,9 @@ export type TextColumn = (typeof TEXT_COLUMNS)[number]
 /** Problems, and which pages an event has. */
 export const Flag = { warn: 1, fail: 2, exception: 4, messages: 8, corrupt: 16, unmatched: 32, primary: 64, param: 128, locals: 256 } as const
 
+/** Elements that hold the messages of the page they are in. */
+export const MESSAGE_TAGS = ['PZ__ERROR', 'PZ__']
+
 /** An immutable index of one trace file. Event bytes stay in `blob`. */
 export interface Trace extends Tree {
   fileName: string

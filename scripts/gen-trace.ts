@@ -20,7 +20,7 @@ let ms = Date.UTC(2026, 0, 5, 9)
 function event(type: string, name: string, interaction: number, fields: string, attrs = '') {
   const stamp = new Date((ms += Math.floor(rnd() * 3))).toISOString().replace(/[-:]/g, '').replace('Z', ' GMT')
   const n = Math.min(400, Math.floor((rnd() * 2 * Math.max(0, Number(avg) - 600)) / 190))
-  const page = `<PrimaryPageName>pyWorkPage</PrimaryPageName><PrimaryPageContent><pagedata><pxObjClass>Demo-Work</pxObjClass>${rnd() < 0.01 ? '<PZ__ERROR>bad</PZ__ERROR>' : ''}<pxResults REPEATINGTYPE="PageList">${rows.slice(0, n).join('')}</pxResults></pagedata></PrimaryPageContent>`
+  const page = `<PrimaryPageName>pyWorkPage</PrimaryPageName><PrimaryPageContent><pagedata><pxObjClass>Demo-Work</pxObjClass>${rnd() < 0.01 ? '<PZ__ERROR DATAFLD="pxObjClass">(Demo-Work)Class-Bad</PZ__ERROR>' : ''}<pxResults REPEATINGTYPE="PageList">${rows.slice(0, n).join('')}</pxResults></pagedata></PrimaryPageContent>`
   const s = `<TraceEvent sequence="${seq}" ${attrs}><Sequence>${seq++}</Sequence><DateTime>${stamp}</DateTime><EventType>${type}</EventType><EventName>${name}</EventName><Interaction>${interaction}</Interaction><ThreadName>STANDARD</ThreadName><RequestorID>HDEMO1</RequestorID>${fields}${page}</TraceEvent>`
   buf.push(s)
   bytes += s.length

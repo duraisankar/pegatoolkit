@@ -98,7 +98,7 @@ The graph above the waterfall shows how deep the trace nests over time, where th
 
 The details of the selected event dock to the bottom or the right, or open in a window of their own. Closing that window puts them back in the page. The buttons are at the top right of the details; `I` hides or shows them.
 
-Failures and exceptions are red, warnings amber and alerts pink in every view. A coloured arrow marks a collapsed row with a problem inside. Columns are under Display. The bar on the left switches between tools and between light and dark, lists the keyboard shortcuts, and links to the source on GitHub. To open another file, drop it on the page. The theme is light until you switch it; your choice is remembered. Beside the file name, the cross closes the file, after asking, and **Compare** opens another trace next to it.
+Failures and exceptions are red, warnings amber and alerts pink in every view. The step page is orange when that page has messages, and opening it lists the messages above its values, where the properties they are about come first. A coloured arrow marks a collapsed row with a problem inside. Columns are under Display. The bar on the left switches between tools and between light and dark, lists the keyboard shortcuts, and links to the source on GitHub. To open another file, drop it on the page. The theme is light until you switch it; your choice is remembered. Beside the file name, the cross closes the file, after asking, and **Compare** opens another trace next to it.
 
 ## Finding the cause
 
