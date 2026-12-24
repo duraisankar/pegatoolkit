@@ -26,7 +26,7 @@
             {/each}
           </ul>
           <p class="text-soft mt-auto">{t.card.opens}</p>
-          <a class="bg-accent text-on-accent mt-4 flex h-10 items-center justify-center gap-2 rounded px-5 font-semibold after:absolute after:inset-0 after:rounded-lg" href="/{t.id}/">Open the {t.name.toLowerCase()}</a>
+          <a class="bg-accent text-on-accent mt-4 flex h-10 items-center justify-center gap-2 rounded px-5 font-semibold after:absolute after:inset-0 after:rounded-lg" href="/{t.path}/">Open the {t.name.toLowerCase()}</a>
         </section>
       {/each}
     </div>

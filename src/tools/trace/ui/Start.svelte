@@ -62,7 +62,7 @@
   </section>
 
   <section class="mx-auto mt-16 max-w-3xl pb-16" aria-labelledby="questions-title">
-    <h2 id="questions-title" class="text-center text-xl font-semibold text-balance">Questions about the trace viewer</h2>
+    <h2 id="questions-title" class="text-center text-xl font-semibold text-balance">Questions about the tracer viewer</h2>
     <div class="mt-4 [&_a]:text-accent [&_a]:underline [&_p]:pb-4 [&_summary]:flex [&_summary]:list-none [&_summary]:items-center [&_summary]:justify-between [&_summary]:gap-4 [&_summary]:py-3 [&_summary]:text-base [&_summary]:font-semibold [&_summary::-webkit-details-marker]:hidden [&_[open]>summary]:pb-1">
       <details open class="border-line group border-b">
         <summary>How do I open a Pega Tracer file?<Icon name="chevron" class="group-open:rotate-180" /></summary>

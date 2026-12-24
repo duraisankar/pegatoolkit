@@ -2,8 +2,8 @@
 
 Browser tools for Pega developers. Files are opened on your computer and never uploaded.
 
-- **Trace viewer** (`/trace/`) opens Pega Tracer files: the `.zip` you save from Tracer, or the `.xml` inside it, up to 2 GB.
-- **Log viewer** (`/logs/`) opens PegaRULES logs: a `.zip` with the logs of one node or of many, or any number of log files, also gzipped, up to 1 GB unzipped.
+- **Tracer viewer** (`/tracer-viewer/`) opens Pega Tracer files: the `.zip` you save from Tracer, or the `.xml` inside it, up to 2 GB.
+- **Log viewer** (`/log-viewer/`) opens PegaRULES logs: a `.zip` with the logs of one node or of many, or any number of log files, also gzipped, up to 1 GB unzipped.
 
 Use it at **[pegatoolkit.web.app](https://pegatoolkit.web.app/)**.
 
@@ -84,7 +84,7 @@ Words are looked for anywhere in an entry, in any letter case, and all have to b
 
 This is a part of Splunk's language, not all of it: there is no `eval`, `join` or subsearch.
 
-# Trace viewer
+# Tracer viewer
 
 ## Views
 

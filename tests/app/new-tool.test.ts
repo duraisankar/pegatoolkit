@@ -20,7 +20,7 @@ const read = (path: string) => readFileSync(join(root, path), 'utf8')
 it('makes a tool with its own page, code, test and place in the list', () => {
   const files = addTool('zz-try', 'Zz try', root)
   expect(read('zz-try/index.html')).toContain('src="/src/tools/zz-try/main.ts"')
-  expect(read('src/tools/zz-try/tool.ts')).toContain("id: 'zz-try',\n  name: 'Zz try',")
+  expect(read('src/tools/zz-try/tool.ts')).toContain("id: 'zz-try',\n  path: 'zz-try',\n  name: 'Zz try',")
   expect(read('src/tools/zz-try/ui/App.svelte')).toContain('tool="zz-try"')
   expect(read('tests/zz-try/open.test.ts')).toContain("'#tools/zz-try/core/open.ts'")
   expect(read(LIST)).toContain("import { tool as zzTry } from '../tools/zz-try/tool.ts'\n")

@@ -3,6 +3,10 @@
     "site": "pegatoolkit",
     "public": "dist",
     "ignore": ["**/.*"],
+    "redirects": [
+      { "regex": "^/trace(/|/index\\.html)?$", "destination": "/tracer-viewer/", "type": 301 },
+      { "regex": "^/logs(/|/index\\.html)?$", "destination": "/log-viewer/", "type": 301 }
+    ],
     "headers": [
       {
         "source": "**",

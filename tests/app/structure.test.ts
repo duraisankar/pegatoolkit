@@ -93,9 +93,9 @@ it.each([
 it('every tool is listed, and has what the build and the site expect', () => {
   const folders = readdirSync(join(ROOT, 'src/tools'), { withFileTypes: true }).filter((f) => f.isDirectory()).map((f) => f.name) // prettier-ignore
   expect(TOOLS.map((t) => t.id).sort()).toEqual(folders.sort())
-  for (const { id, page } of TOOLS) {
-    for (const file of [`${id}/index.html`, `src/tools/${id}/main.ts`, `src/tools/${id}/ui/Start.svelte`, `tests/${id}`]) expect(existsSync(join(ROOT, file)), file).toBe(true)
-    expect(readFileSync(join(ROOT, id, 'index.html'), 'utf8')).toContain(`src="/src/tools/${id}/main.ts"`)
+  for (const { id, path, page } of TOOLS) {
+    for (const file of [`${path}/index.html`, `src/tools/${id}/main.ts`, `src/tools/${id}/ui/Start.svelte`, `tests/${id}`]) expect(existsSync(join(ROOT, file)), file).toBe(true)
+    expect(readFileSync(join(ROOT, path, 'index.html'), 'utf8')).toContain(`src="/src/tools/${id}/main.ts"`)
     for (const image of [page.share.image, page.app.screenshot]) if (image) expect(existsSync(join(ROOT, 'public', image)), image).toBe(true)
   }
 })

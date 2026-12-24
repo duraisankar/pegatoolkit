@@ -25,15 +25,15 @@ export const PAGES: Page[] = [
     start: '/src/app/home/Home.svelte',
     data: { '@type': 'WebSite', name: NAME, url: `${SITE}/` },
   },
-  ...TOOLS.map(({ id, page }) => ({
-    file: `${id}/index.html`,
-    url: `${SITE}/${id}/`,
+  ...TOOLS.map(({ id, path, page }) => ({
+    file: `${path}/index.html`,
+    url: `${SITE}/${path}/`,
     info: page,
     start: `/src/tools/${id}/ui/Start.svelte`,
     data: {
       '@type': 'WebApplication',
       name: page.app.name,
-      url: `${SITE}/${id}/`,
+      url: `${SITE}/${path}/`,
       description: page.app.description,
       applicationCategory: 'DeveloperApplication',
       operatingSystem: 'Any',

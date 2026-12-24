@@ -10,8 +10,10 @@ export interface PageInfo {
 
 /** A tool as the rest of the site knows it: src/tools/<id>/tool.ts. */
 export interface Tool {
-  /** Its folder in src/tools and its address: `trace` is at /trace/. */
+  /** Its folder in src/tools. */
   id: string
+  /** Its address, and the folder of its page: `log-viewer` is at /log-viewer/. */
+  path: string
   name: string
   icon: IconName
   /** Its card on the home page. */

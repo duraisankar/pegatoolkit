@@ -17,7 +17,7 @@
   let { tool, busy = false, help }: Props = $props()
   const LINKS: { id: string; href: string; name: string; icon: IconName }[] = [
     { id: 'home', href: '/', name: 'All tools', icon: 'home' },
-    ...TOOLS.map((t) => ({ ...t, href: `/${t.id}/` })),
+    ...TOOLS.map((t) => ({ ...t, href: `/${t.path}/` })),
   ]
   let about: About
 

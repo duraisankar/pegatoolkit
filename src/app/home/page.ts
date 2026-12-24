@@ -9,6 +9,6 @@ export const page: PageInfo = {
     title: 'Open Pega traces and logs in your browser',
     text: 'Find slow steps, failures and repeated errors in Pega Tracer files and PegaRULES logs. Free, and nothing is uploaded.',
     image: '/og.png',
-    imageAlt: 'A Pega trace open in the trace viewer',
+    imageAlt: 'A Pega trace open in the tracer viewer',
   },
 }

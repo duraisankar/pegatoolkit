@@ -14,7 +14,7 @@ import { COLUMNS, WATERFALL } from './columns.ts'
 import { REPORTS } from './overview/reports.ts'
 import { rulesetSlots } from './rulesets.ts'
 
-const PREFS = 'trace-viewer'
+const PREFS = 'tracer-viewer'
 /** In public/. firebase.json lets the page connect to this address and no other. */
 const DEMO = '/demo.zip'
 interface Prefs {

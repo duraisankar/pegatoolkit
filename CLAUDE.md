@@ -1,6 +1,6 @@
 # PegaToolKit
 
-Static site with browser tools for Pega files: a trace viewer (`/trace/`) and a log viewer (`/logs/`). Svelte 5, TypeScript, Tailwind 4, Vite. No server.
+Static site with browser tools for Pega files: a tracer viewer (`/tracer-viewer/`) and a log viewer (`/log-viewer/`). Svelte 5, TypeScript, Tailwind 4, Vite. No server.
 
 Where things go and why: @docs/ARCHITECTURE.md. Which file to edit for what: `CONTRIBUTING.md`.
 
@@ -27,7 +27,7 @@ Run check, test and build before calling a change done. For UI changes also look
 - **Real traces and logs are private.** Never commit or quote them. Use the generators. `public/demo.zip` is the one exception; leave it as it is.
 - **Stay light.** No runtime dependency but Svelte. Prefer native `dialog`, `popover` and `details` to new components, and the colours in `src/app/app.css` to new ones.
 - **Tools do not import each other.** What two tools need goes to `src/shared`. `core/` has no UI. `tests/app/structure.test.ts` enforces this; fix the code, not the test.
-- **Keep names that browsers have stored**: the `localStorage` keys `trace-viewer`, `log-viewer` and `color-scheme`, those in `src/tools/trace/core/bookmarks.ts`, and the site's address.
+- **Keep names that browsers have stored**: the `localStorage` keys `tracer-viewer`, `log-viewer` and `color-scheme`, those in `src/tools/trace/core/bookmarks.ts`, and the site's address.
 - `Start.svelte` and `Home.svelte` are also rendered at build time, so they must not touch `window` or `document` while rendering.
 
 ## Style

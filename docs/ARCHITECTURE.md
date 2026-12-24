@@ -5,7 +5,7 @@ PegaToolKit is one static site with a page for each tool. It has no server and n
 ## Parts
 
 ```
-<id>/index.html      The page of a tool: only a stub, the build fills in its head
+<path>/index.html    The page of a tool: only a stub, the build fills in its head
 build/pages.ts       Makes the heads, the prerendered start pages and the sitemap
 src/
   app/               The site around the tools
@@ -19,7 +19,7 @@ src/
     core/              Zip files, workers, strings, error messages
     ui/                Icon, Menu, dialogs, long lists, preferences, downloads
   tools/<id>/        One tool, complete
-    tool.ts            Its name, icon, home page card and page description
+    tool.ts            Its name, address, icon, home page card and page description
     main.ts            Starts its page
     core/              Reading and working out, without UI
     workers/           Runs core off the main thread
@@ -48,7 +48,7 @@ Inside a part, imports are relative. Between parts they start with `#app/`, `#sh
 
 ## How a page starts
 
-1. The build takes `<id>/index.html` and writes a `<head>` into it from the tool's `tool.ts`: title, description, link preview and structured data.
+1. The build takes `<path>/index.html` and writes a `<head>` into it from the tool's `tool.ts`: title, description, link preview and structured data.
 2. It also renders `ui/Start.svelte` into the page. Crawlers that run no scripts can read it, and people see it before the app has loaded. That is why a start page must not touch the browser while rendering.
 3. `main.ts` calls `start` in `src/app/mount.ts`, which replaces that copy with the app.
 
@@ -58,7 +58,7 @@ Tools are separate pages, not routes. Opening one loads none of the code of the 
 
 `ui/App.svelte` puts its content in `Shell`, and gives it the name of the open file and what to do with new ones. Without an open file it shows `ui/Start.svelte`.
 
-`ui/state.svelte.ts` holds what the whole page shares. A feature with its own state has its own `*.svelte.ts` file beside its component, such as `bookmarks.svelte.ts`. When a `ui` folder gets hard to scan, split it by feature, as the trace viewer does with `views`, `details` and `overview`.
+`ui/state.svelte.ts` holds what the whole page shares. A feature with its own state has its own `*.svelte.ts` file beside its component, such as `bookmarks.svelte.ts`. When a `ui` folder gets hard to scan, split it by feature, as the tracer viewer does with `views`, `details` and `overview`.
 
 Files are read in a worker, so the page stays usable. A worker passes its functions to `serve` in `src/shared/core/worker.ts`, and the page calls them through a `WorkerClient`:
 
@@ -77,7 +77,7 @@ An error that people should read is a `FileError`, with a message written for th
 
 The two tools hold their files differently:
 
-- **Trace viewer.** A trace is never held in memory. A worker reads it once in 8 MB chunks and keeps an index: where each event starts, plus the values shown in the grid. Opening an event reads just that event. Search re-reads the file in up to four workers. The index is handed to the page, so its workers do not use `serve`.
+- **Tracer viewer.** A trace is never held in memory. A worker reads it once in 8 MB chunks and keeps an index: where each event starts, plus the values shown in the grid. Opening an event reads just that event. Search re-reads the file in up to four workers. The index is handed to the page, so its workers do not use `serve`.
 - **Log viewer.** Logs are held in memory, in one worker, so that any search takes a moment only. Each different message and stack trace is kept once, as most of a log is the same traces again. The page asks the worker for the rows in view. Every part of a query keeps the entries it found, so changing one filter works out only that one.
 
 A zip can't be read from the middle, so a trace in one is unzipped into a `Blob`. The browser may keep a large one in its own temporary storage until the page closes.
@@ -92,4 +92,5 @@ Browser storage holds only how things are shown, and bookmarks with their notes.
 
 - **One package, not a monorepo.** One person or team releases everything together. The import rules give the separation without the setup.
 - **The list of tools is written out**, not found by scanning folders. It sets their order, and shows at a glance what is on the site.
-- **The address is pegatoolkit.web.app, and should stay.** Bookmarks and preferences belong to an address. The move from pegatracerviewer.web.app in December 2026 left those saved there behind, and another move would do the same. The names of the stored items, `trace-viewer` and `log-viewer`, stay so that nothing saved is lost.
+- **A tool's address is its `path`, not its `id`.** The id names its folders in the code. The tracer viewer moved from `/trace/` to `/tracer-viewer/` and the log viewer from `/logs/` to `/log-viewer/`; `firebase.json` redirects the old addresses, so keep those rules.
+- **The address is pegatoolkit.web.app, and should stay.** Bookmarks and preferences belong to an address. The move from pegatracerviewer.web.app in December 2026 left those saved there behind, and another move would do the same. The names of the stored items, `tracer-viewer` and `log-viewer`, stay so that nothing saved is lost.

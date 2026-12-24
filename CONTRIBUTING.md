@@ -28,7 +28,7 @@ This adds a tool that works: it opens a text file in a worker and counts its lin
 
 The page's address, title, description, structured data and place in the sitemap all follow from `tool.ts`.
 
-To remove a tool, delete `<id>/`, `src/tools/<id>/` and `tests/<id>/`, and its two lines in `src/app/tools.ts`.
+To remove a tool, delete `<path>/`, `src/tools/<id>/` and `tests/<id>/`, and its two lines in `src/app/tools.ts`.
 
 ## Share a component
 
@@ -39,11 +39,11 @@ Start inside the tool that needs it. Move it to `src/shared` when a second tool 
 | To add or change | Edit |
 |---|---|
 | **Any tool** | |
-| Its name, icon, home page card or search engine texts | `src/tools/<id>/tool.ts` |
+| Its name, address, icon, home page card or search engine texts | `src/tools/<id>/tool.ts` |
 | Its start page | `src/tools/<id>/ui/Start.svelte` |
 | An icon | `src/shared/ui/Icon.svelte` |
 | A colour | `src/app/app.css`, with a value for light and for dark |
-| **Trace viewer**, in `src/tools/trace` | |
+| **Tracer viewer**, in `src/tools/trace` | |
 | An event type | `core/event-types.ts` |
 | A grid column | `ui/columns.ts` |
 | A list of events in the overview | `ui/overview/reports.ts` |

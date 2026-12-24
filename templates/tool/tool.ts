@@ -2,6 +2,7 @@ import type { Tool } from '#app/tool.ts'
 
 export const tool: Tool = {
   id: 'sample',
+  path: 'sample',
   name: 'Sample viewer',
   icon: 'page', // a name from src/shared/ui/Icon.svelte
   card: {

@@ -2,6 +2,7 @@ import type { Tool } from '#app/tool.ts'
 
 export const tool: Tool = {
   id: 'logs',
+  path: 'log-viewer',
   name: 'Log viewer',
   icon: 'logs',
   card: {
