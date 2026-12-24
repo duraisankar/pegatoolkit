@@ -9,6 +9,7 @@ export const tool: Tool = {
     text: 'TODO: when to use this tool.',
     points: ['TODO: what it shows', 'TODO: what it finds', 'TODO: what else it does'],
     opens: 'TODO: which files it opens.',
+    picture: '/home-trace.svg', // TODO: its own drawing in public/, 520 by 260
   },
   page: {
     title: 'Sample viewer for Pega: TODO what it opens',

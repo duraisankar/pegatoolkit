@@ -17,7 +17,13 @@ export interface Tool {
   name: string
   icon: IconName
   /** Its card on the home page. */
-  card: { text: string; points: string[]; opens: string }
+  card: {
+    text: string
+    points: string[]
+    opens: string
+    /** A drawing of the tool at work, 520 by 260, in public/. Cropped from the right on narrow screens. */
+    picture: string
+  }
   page: PageInfo & {
     /** Structured data: what kind of app this is. */
     app: { name: string; description: string; features: string[]; screenshot?: string }

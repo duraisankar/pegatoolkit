@@ -40,6 +40,7 @@ Start inside the tool that needs it. Move it to `src/shared` when a second tool 
 |---|---|
 | **Any tool** | |
 | Its name, address, icon, home page card or search engine texts | `src/tools/<id>/tool.ts` |
+| Its drawing on the home page | the `card.picture` in its `tool.ts`, a file in `public/` |
 | Its start page | `src/tools/<id>/ui/Start.svelte` |
 | An icon | `src/shared/ui/Icon.svelte` |
 | A colour | `src/app/app.css`, with a value for light and for dark |

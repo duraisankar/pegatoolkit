@@ -9,6 +9,7 @@ export const tool: Tool = {
     text: 'For what happened on your nodes, from the PegaRULES logs.',
     points: ['All nodes merged in time order', 'Repeated errors grouped, with their root cause', 'Everything one requestor or user did'],
     opens: 'Opens a zip with the logs of one node or many, or single log files.',
+    picture: '/home-logs.svg',
   },
   page: {
     title: 'Log viewer for Pega: open PegaRULES logs in your browser',

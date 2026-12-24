@@ -1,8 +1,11 @@
 <!-- The start page. -->
 <script lang="ts">
+  import HowTo from '#app/HowTo.svelte'
   import { SOURCE } from '#app/project.ts'
+  import Question from '#app/Question.svelte'
+  import Questions from '#app/Questions.svelte'
   import StartPage from '#app/StartPage.svelte'
-  import Icon, { type IconName } from '#shared/ui/Icon.svelte'
+  import type { IconName } from '#shared/ui/Icon.svelte'
 
   let { pick, demo, error, chooser = $bindable() }: { pick?: () => void; demo?: () => void; error?: string; chooser?: HTMLButtonElement } = $props()
 
@@ -46,64 +49,18 @@
   {error}
   {picture}
 >
-  <section class="border-panel-edge bg-panel mx-auto mt-16 grid max-w-5xl overflow-hidden rounded-lg border-l-4 shadow-md lg:grid-cols-[1.2fr_1fr]" aria-labelledby="how-title">
-    <div class="p-6 sm:p-8">
-      <h2 id="how-title" class="text-xl font-semibold text-balance">How to open a Pega trace and find the problem</h2>
-      <ol class="mt-4 space-y-3">
-        {#each STEPS as step, i (step)}
-          <li class="flex gap-3"><span class="bg-pick grid size-6 shrink-0 place-items-center rounded-full font-semibold" aria-hidden="true">{i + 1}</span><span>{step}</span></li>
-        {/each}
-      </ol>
-    </div>
-    <!-- Cropped to the top left, where the text is still readable. -->
-    <div class="bg-panel-deep relative min-h-72 overflow-hidden">
-      <img class="absolute top-8 left-8 h-[calc(100%-2rem)] w-[calc(100%-2rem)] rounded-tl-md object-cover object-left-top shadow-lg" src="/screenshot.webp" width="1440" height="810" alt="A Pega trace open as a flame graph: activities, steps and database queries drawn against time, with one query selected." />
-    </div>
-  </section>
+  <HowTo title="How to open a Pega trace and find the problem" steps={STEPS} image="/screenshot.webp" alt="A Pega trace open as a flame graph: activities, steps and database queries drawn against time, with one query selected." />
 
-  <section class="mx-auto mt-16 max-w-3xl pb-16" aria-labelledby="questions-title">
-    <h2 id="questions-title" class="text-center text-xl font-semibold text-balance">Questions about the tracer viewer</h2>
-    <div class="mt-4 [&_a]:text-accent [&_a]:underline [&_p]:pb-4 [&_summary]:flex [&_summary]:list-none [&_summary]:items-center [&_summary]:justify-between [&_summary]:gap-4 [&_summary]:py-3 [&_summary]:text-base [&_summary]:font-semibold [&_summary::-webkit-details-marker]:hidden [&_[open]>summary]:pb-1">
-      <details open class="border-line group border-b">
-        <summary>How do I open a Pega Tracer file?<Icon name="chevron" class="group-open:rotate-180" /></summary>
-        <p>Save the trace from the Tracer window in Pega, then drop the saved zip or XML file on this page. You don't need Java, an account or access to the Pega system it came from.</p>
-      </details>
-      <details class="border-line group border-b">
-        <summary>Is my trace uploaded anywhere?<Icon name="chevron" class="group-open:rotate-180" /></summary>
-        <p>No. The file is read and unzipped on your computer. This site also tells the browser to block every network connection the page could make, except downloading a demo file from this site when you ask for it.</p>
-      </details>
-      <details class="border-line group border-b">
-        <summary>Is it safe to open my client's trace here?<Icon name="chevron" class="group-open:rotate-180" /></summary>
-        <p>The trace is read on your computer, and this site does not send it anywhere or keep a copy. Bookmarks you add, with their notes, stay in this browser. Traces from production can hold real customer data, so before opening one, check that your client's or employer's policy allows using a tool like this.</p>
-      </details>
-      <details class="border-line group border-b">
-        <summary>How do I find what is slow?<Icon name="chevron" class="group-open:rotate-180" /></summary>
-        <p>Open the Overview and look at Slowest, which ranks events by their own time, or at Hotspots, which adds that time up by rule, ruleset or query. In the tree, press H to follow the slowest events down from the selected one.</p>
-      </details>
-      <details class="border-line group border-b">
-        <summary>How do I find why something failed?<Icon name="chevron" class="group-open:rotate-180" /></summary>
-        <p>Press E to step through warnings, failures and exceptions. They are coloured in every view, and an arrow marks a collapsed row that has a problem inside.</p>
-      </details>
-      <details class="border-line group border-b">
-        <summary>Can I compare two traces?<Icon name="chevron" class="group-open:rotate-180" /></summary>
-        <p>Yes. Drop both files at once. The two runs show side by side, with gaps where only one of them has an event. This helps when a flow works in one environment and fails in another.</p>
-      </details>
-      <details class="border-line group border-b">
-        <summary>How large can a trace be?<Icon name="chevron" class="group-open:rotate-180" /></summary>
-        <p>Up to 2 GB of XML after unzipping. The page reads the file in pieces instead of loading it all into memory. A large zip needs free disk space for its unzipped contents.</p>
-      </details>
-      <details class="border-line group border-b">
-        <summary>What if the zip has several XML files?<Icon name="chevron" class="group-open:rotate-180" /></summary>
-        <p>The largest one opens. To see the others, unzip the file and open each XML by itself.</p>
-      </details>
-      <details class="border-line group border-b">
-        <summary>Is this the official Pega Tracer Viewer?<Icon name="chevron" class="group-open:rotate-180" /></summary>
-        <p>No. This is an unofficial web version of the offline viewer described in <a href="https://docs.pega.com/bundle/platform/page/platform/app-dev/offline-debugging-tracerviewer.html">Pega's documentation</a>. It is not affiliated with or endorsed by Pegasystems. Their desktop program, <a href="https://github.com/pegasystems/pega-tracerviewer">Pega-TracerViewer</a>, needs Java. This site runs in the browser, and its rules for reading traces are based on that program.</p>
-      </details>
-      <details class="border-line group border-b">
-        <summary>Is it open source?<Icon name="chevron" class="group-open:rotate-180" /></summary>
-        <p>Yes, under the Apache 2.0 licence. The <a href={SOURCE}>source is on GitHub</a>.</p>
-      </details>
-    </div>
-  </section>
+  <Questions title="Questions about the tracer viewer">
+    <Question title="How do I open a Pega Tracer file?" open>Save the trace from the Tracer window in Pega, then drop the saved zip or XML file on this page. You don't need Java, an account or access to the Pega system it came from.</Question>
+    <Question title="Is my trace uploaded anywhere?">No. The file is read and unzipped on your computer. This site also tells the browser to block every network connection the page could make, except downloading a demo file from this site when you ask for it.</Question>
+    <Question title="Is it safe to open my client's trace here?">The trace is read on your computer, and this site does not send it anywhere or keep a copy. Bookmarks you add, with their notes, stay in this browser. Traces from production can hold real customer data, so before opening one, check that your client's or employer's policy allows using a tool like this.</Question>
+    <Question title="How do I find what is slow?">Open the Overview and look at Slowest, which ranks events by their own time, or at Hotspots, which adds that time up by rule, ruleset or query. In the tree, press H to follow the slowest events down from the selected one.</Question>
+    <Question title="How do I find why something failed?">Press E to step through warnings, failures and exceptions. They are coloured in every view, and an arrow marks a collapsed row that has a problem inside.</Question>
+    <Question title="Can I compare two traces?">Yes. Drop both files at once. The two runs show side by side, with gaps where only one of them has an event. This helps when a flow works in one environment and fails in another.</Question>
+    <Question title="How large can a trace be?">Up to 2 GB of XML after unzipping. The page reads the file in pieces instead of loading it all into memory. A large zip needs free disk space for its unzipped contents.</Question>
+    <Question title="What if the zip has several XML files?">The largest one opens. To see the others, unzip the file and open each XML by itself.</Question>
+    <Question title="Is this the official Pega Tracer Viewer?">No. This is an unofficial web version of the offline viewer described in <a href="https://docs.pega.com/bundle/platform/page/platform/app-dev/offline-debugging-tracerviewer.html">Pega's documentation</a>. It is not affiliated with or endorsed by Pegasystems. Their desktop program, <a href="https://github.com/pegasystems/pega-tracerviewer">Pega-TracerViewer</a>, needs Java. This site runs in the browser, and its rules for reading traces are based on that program.</Question>
+    <Question title="Is it open source?">Yes, under the Apache 2.0 licence. The <a href={SOURCE}>source is on GitHub</a>.</Question>
+  </Questions>
 </StartPage>

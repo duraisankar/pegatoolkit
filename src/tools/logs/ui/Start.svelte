@@ -1,5 +1,9 @@
 <!-- The start page. -->
 <script lang="ts">
+  import HowTo from '#app/HowTo.svelte'
+  import { SOURCE } from '#app/project.ts'
+  import Question from '#app/Question.svelte'
+  import Questions from '#app/Questions.svelte'
   import StartPage from '#app/StartPage.svelte'
   import type { IconName } from '#shared/ui/Icon.svelte'
 
@@ -11,6 +15,12 @@
     ['filter', 'Filters with counts', 'Level, node, exception, application, logger, user, REST service, connector and the rules in a stack trace.'],
     ['groups', 'Error groups', 'The same error as one line, with its count, root cause, nodes and users.'],
     ['path', 'Follow a requestor', 'Everything one requestor, user or thread did, on every node.'],
+  ]
+  const STEPS = [
+    'Get the PegaRULES logs of your nodes, as one zip or as separate files.',
+    'Drop them anywhere on this page.',
+    'Open Groups to see which errors repeat, and their root cause.',
+    'Select an entry to read its stack trace, or to follow its requestor.',
   ]
 </script>
 
@@ -34,4 +44,20 @@
   {demo}
   {error}
   {picture}
-/>
+>
+  <HowTo title="How to open PegaRULES logs and find the error" steps={STEPS} image="/screenshot-logs.webp" alt="PegaRULES logs open in the log viewer: a chart of errors and warnings over time, filters, the list of entries, and the details of one error." zone="bg-drop-purple" />
+
+  <Questions title="Questions about the log viewer">
+    <Question title="How do I open PegaRULES logs?" open>Drop a zip with the logs, or the log files themselves, on this page. You don't need Java, an account or access to the Pega system they came from.</Question>
+    <Question title="Are my logs uploaded anywhere?">No. The files are read and unzipped on your computer. This site also tells the browser to block every network connection the page could make, except downloading a demo file from this site when you ask for it.</Question>
+    <Question title="Is it safe to open my client's logs here?">The logs are read on your computer, and this site does not send them anywhere or keep a copy. Logs from production can hold real customer data, so before opening them, check that your client's or employer's policy allows using a tool like this.</Question>
+    <Question title="Can I open the logs of several nodes at once?">Yes. Drop one zip with all of them, or all the files together. The entries are merged into one list in time order, and you can filter it by node.</Question>
+    <Question title="How do I find why something failed?">Press E to step through the errors, or open Groups to see each error once, with its count, root cause, nodes and users. The details of an entry name the Pega rules that were running.</Question>
+    <Question title="How do I see everything one user did?">Select an entry of that user and follow the user, or only its requestor. The list then shows what they did on every node, and Back returns to your search.</Question>
+    <Question title="How do I search the logs?">Type words, or fields such as level=ERROR. All words have to be in an entry. Much of Splunk's search language works too, such as stats, timechart and top after a |. Syntax, beside the search, has examples to run.</Question>
+    <Question title="Which time zone are the times in?">They are shown as they are in the file, until you choose a time zone above the chart. Logs do not name the zone they were written in, so check that too: it is UTC until you change it.</Question>
+    <Question title="How large can the logs be?">Up to 1 GB in all after unzipping. They are held in memory so that searches are quick. If yours are larger, open fewer files at a time.</Question>
+    <Question title="Is this an official Pega tool?">No. It is not affiliated with or endorsed by Pegasystems.</Question>
+    <Question title="Is it open source?">Yes, under the Apache 2.0 licence. The <a href={SOURCE}>source is on GitHub</a>.</Question>
+  </Questions>
+</StartPage>

@@ -13,6 +13,8 @@ src/
     tool.ts            What a tool tells about itself
     Shell.svelte       Frame of every tool: side bar, choosing and dropping files, progress
     StartPage.svelte   Start page of every tool
+    HowTo.svelte       Its optional sections: steps beside a screenshot,
+    Questions.svelte   and questions with answers
     home/              The home page
     app.css            Colours and shared styles
   shared/            Building blocks that know no tool

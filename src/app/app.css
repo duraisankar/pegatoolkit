@@ -14,14 +14,10 @@
   --color-accent: light-dark(#0055ff, #82adff);
   --color-on-accent: light-dark(#ffffff, #0c1424);
   --color-pick: light-dark(#ccddff, #2a4a85);
-  /* The start page: the drop zone and ticks, the same in both themes, and the panels. The blues share the accent's hue. */
+  /* The start pages: the drop zones, the same in both themes. The blue shares the accent's hue. */
   --color-drop: #0048d9;
   --color-drop-purple: #7562ea;
   --color-drop-ink: #1a1a1a;
-  --color-tick: #00d958;
-  --color-panel: light-dark(#fafcff, #1a1e26);
-  --color-panel-deep: light-dark(#e5eeff, #202b42);
-  --color-panel-edge: light-dark(#99bbff, #4a72bd);
   /* Problems: a strong ink for text and edges, a tint for the whole row. */
   --color-bad: light-dark(#b3261e, #ff9c93);
   --color-bad-row: light-dark(#fdebe9, #41201f);
