@@ -11,8 +11,8 @@ const xml = `<tracelog>${events.join('')}</tracelog>`
 
 describe('opening files', () => {
   it.each<[string, ZipOptions]>([['deflated', {}], ['stored', { store: true }], ['zip64', { zip64: true }]])('reads a %s zip', async (_, o) => {
-    const t = await indexTrace(zip({ 'notes.xml': '<a/>', 'dir/trace.xml': xml, '__MACOSX/._trace.xml': 'x'.repeat(5000) }, o), 'up.zip')
-    expect(t.fileName).toBe('trace.xml')
+    const t = await indexTrace(zip({ 'notes.xml': '<a/>', 'dir/trace.xml': xml, '__MACOSX/._trace.xml': 'x'.repeat(5000) }, o), 'up (2).zip')
+    expect(t.fileName).toBe('up (2).zip') // as opened, to tell copies apart
     expect(t.count).toBe(3)
     expect(await readEvent(t, 1)).toBe(events[1])
   })

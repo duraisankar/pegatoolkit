@@ -25,5 +25,5 @@ export async function save(t: Trace, row: number) {
     app.error = unreadable(t)
     return
   }
-  download(extract(t, row), `${t.fileName.replace(/\.xml$/i, '')}-${lineOf(t, row)}.xml`)
+  download(extract(t, row), `${t.fileName.replace(/\.(zip|xml)$/i, '')}-${lineOf(t, row)}.xml`)
 }
