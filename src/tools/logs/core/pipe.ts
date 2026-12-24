@@ -211,6 +211,8 @@ const SERIES = 7
 /** What the commands need to know about the log. */
 export interface Source {
   time: Float64Array
+  /** How far the clock that is shown is ahead of the log's, ms. */
+  ahead: number
   /** A field by the name in the query, or null. */
   column: (name: string) => Column | null
   /** Marks the entries that a search matches. */
@@ -444,12 +446,13 @@ export function runPipe(stages: Stage[], entries: Uint32Array, log: Source): { e
     if (rows.length === 0) return { columns: [{ name: '_time', type: 'time' }], rows: [], total: 0, span: s.span ?? 1 }
     const [from, to] = [log.time[rows[0]], log.time[rows[rows.length - 1]]]
     const span = s.span ?? log.span(from, to)
-    const start = Math.floor(from / span)
-    const bars = Math.floor(to / span) - start + 1
+    const barOf = (ms: number) => Math.floor((ms + log.ahead) / span)
+    const start = barOf(from)
+    const bars = barOf(to) - start + 1
     if (bars > MAX_ROWS) throw new QueryError(`That span gives ${bars.toLocaleString('en')} bars. Use a longer one.`)
-    const bucket = { bucket: (r: number) => Math.floor(log.time[r] / span) - start }
+    const bucket = { bucket: (r: number) => barOf(log.time[r]) - start }
     const empty = (a: Aggregate) => (a.does === 'count' || a.does === 'dc' || a.does === 'sum' ? 0 : null)
-    const out = Array.from({ length: bars }, (_, i): Cell[] => [(start + i) * span])
+    const out = Array.from({ length: bars }, (_, i): Cell[] => [(start + i) * span - log.ahead])
     const columns: TableColumn[] = [{ name: '_time', type: 'time' }]
     if (s.by === null) {
       const { at, group, ids } = split(rows, [bucket])

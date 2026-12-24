@@ -17,6 +17,8 @@ export interface Request {
   facets: { field: FieldId; find: string; limit: number }[]
   /** Bars in the histogram, about. */
   bars: number
+  /** How far the clock that is shown is ahead of the log's, ms. Bars start on its whole hours and days. */
+  ahead?: number
 }
 export interface FacetValue {
   value: string
@@ -120,12 +122,12 @@ export class Engine {
     const [lo, hi] = this.between(q.range)
     const pipe = splitPipe(q.query)[1]
     const stages = pipe === null ? [] : parsePipe(pipe)
-    const { entries: matched, table } = runPipe(stages, this.#all(marks, lo, hi), { ...this.#source, time: this.log.time })
+    const { entries: matched, table } = runPipe(stages, this.#all(marks, lo, hi), { ...this.#source, time: this.log.time, ahead: q.ahead ?? 0 })
     this.matched = matched
     const { time } = this.log
     return {
       count: matched.length,
-      histogram: this.histogram(matched, q.range ?? [time[0], time[time.length - 1]], q.bars),
+      histogram: this.histogram(matched, q.range ?? [time[0], time[time.length - 1]], q.bars, q.ahead),
       facets: q.facets.map((f) => {
         // A facet counts what its other values would add, so it leaves out its own part of the query.
         const others = marks.filter((_, i) => fieldOf(parts[i]) !== f.field)
@@ -137,7 +139,7 @@ export class Engine {
   }
 
   /** What the commands after a `|` can ask. */
-  #source: Omit<Source, 'time'> = {
+  #source: Omit<Source, 'time' | 'ahead'> = {
     column: (name) => this.#named(name),
     mark: (query) => {
       const node = parseQuery(query)
@@ -163,9 +165,9 @@ export class Engine {
     return c
   }
 
-  histogram(rows: Uint32Array, [from, to]: Range, bars: number): Histogram {
+  histogram(rows: Uint32Array, [from, to]: Range, bars: number, ahead = 0): Histogram {
     const step = stepFor(to - from, bars)
-    const start = Math.floor(from / step) * step
+    const start = Math.floor((from + ahead) / step) * step - ahead
     const counts = new Uint32Array((Math.floor((to - start) / step) + 1) * KINDS.length)
     const { time, kind } = this.log
     for (let i = 0; i < rows.length; i++) {

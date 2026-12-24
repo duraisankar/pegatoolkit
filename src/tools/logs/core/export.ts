@@ -1,6 +1,7 @@
 import { writeZip } from '#shared/core/zip.ts'
 import { FIELDS, type FieldId } from './fields.ts'
 import { type Log, valueOf } from './log.ts'
+import { toShown, type Zones } from './zone.ts'
 
 /** A cell of a CSV file. A spreadsheet would run a text that starts like a formula, so those get a quote in front. */
 export function cell(value: string): string {
@@ -13,16 +14,16 @@ export const stamp = (ms: number) => new Date(ms).toISOString().replace('T', ' '
 
 const PART = 5000 // entries turned into text at a time
 
-/** Entries as a table, with every field and the lines below. */
-export function toCsv(log: Log, rows: Uint32Array): Blob {
+/** Entries as a table, with every field and the lines below. Times are as they are shown. */
+export function toCsv(log: Log, rows: Uint32Array, zones: Zones): Blob {
   const fields = FIELDS.filter((f) => f.id !== 'group')
   const columns = fields.map((f) => log.columns[f.id as Exclude<FieldId, 'group'>])
   const line = (cells: string[]) => cells.map(cell).join(',') + '\r\n'
-  const parts: Blob[] = [new Blob(['\ufeff', line(['Time', ...fields.map((f) => f.label), 'Line', 'Message', 'Lines below'])])] // the mark makes Excel read it as UTF-8
+  const parts: Blob[] = [new Blob(['\ufeff', line([zones.shown ? `Time (${zones.shown})` : 'Time', ...fields.map((f) => f.label), 'Line', 'Message', 'Lines below'])])] // the mark makes Excel read it as UTF-8
   for (let from = 0; from < rows.length; from += PART) {
     let text = ''
     for (const r of rows.subarray(from, from + PART)) {
-      text += line([stamp(log.time[r]), ...columns.map((c) => valueOf(c, r)), String(log.line[r]), log.messages.get(log.message[r]), log.bodies.get(log.body[r])])
+      text += line([stamp(toShown(log.time[r], zones)), ...columns.map((c) => valueOf(c, r)), String(log.line[r]), log.messages.get(log.message[r]), log.bodies.get(log.body[r])])
     }
     parts.push(new Blob([text]))
   }

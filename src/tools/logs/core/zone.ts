@@ -1,0 +1,49 @@
+/**
+ * Showing times in another time zone. A log says what a clock showed and not
+ * where it was, so the zone it was written in is chosen too. Everywhere else a
+ * time is the log's own clock, read as UTC; it is changed only to be shown.
+ */
+export interface Zones {
+  /** The zone to show times in, or empty for times as the log has them. */
+  shown: string
+  /** The zone the log was written in. */
+  written: string
+}
+
+const DAY = 86_400_000
+const QUARTER = 900_000 // Clocks change at a quarter of an hour, so one answer holds for all of it.
+
+const zones = new Map<string, (ms: number) => number>()
+/** How far the clocks in a zone are ahead of UTC at a moment, ms. */
+function ahead(zone: string): (ms: number) => number {
+  let of = zones.get(zone)
+  if (of) return of
+  const format = new Intl.DateTimeFormat('en-US', { timeZone: zone, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' })
+  const known = new Map<number, number>()
+  of = (ms) => {
+    const at = Math.floor(ms / QUARTER) * QUARTER
+    let by = known.get(at)
+    if (by === undefined) {
+      const p = Object.fromEntries(format.formatToParts(at).map(({ type, value }) => [type, Number(value)]))
+      known.set(at, (by = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - at))
+    }
+    return by
+  }
+  zones.set(zone, of)
+  return of
+}
+
+/** What a clock in one zone shows when a clock in another shows `ms`. */
+function convert(ms: number, from: string, to: string): number {
+  if (from === to) return ms
+  // Clocks may change that day. An hour that comes twice is taken as the first one.
+  const of = ahead(from)
+  const [before, after] = [of(ms - DAY), of(ms + DAY)]
+  const utc = ms - (of(ms - before) !== before && of(ms - after) === after ? after : before)
+  return utc + ahead(to)(utc)
+}
+
+/** A time of the log as it is shown. */
+export const toShown = (ms: number, z: Zones) => (z.shown ? convert(ms, z.written, z.shown) : ms)
+/** A time that was read off the screen as the log has it. */
+export const toLogged = (ms: number, z: Zones) => (z.shown ? convert(ms, z.shown, z.written) : ms)

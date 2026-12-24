@@ -4,6 +4,7 @@
   import { BARS, duration, FILLS, KIND_LABELS, roundUp, short, tickLabel, timeTicks, when } from './format.ts'
   import { logs } from './state.svelte.ts'
   import TimeMenu from './TimeMenu.svelte'
+  import ZoneMenu from './ZoneMenu.svelte'
 
   const HEIGHT = 72
   const LEFT = 48 // room for the numbers
@@ -63,6 +64,7 @@
 <section class="border-line border-b px-3 pt-2 pb-1" aria-label="Entries over time">
   <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
     <TimeMenu />
+    <ZoneMenu />
     <span class="text-soft text-xs">{duration(logs.window[1] - logs.window[0])}, {duration(h.step)} for each bar</span>
     <ul class="ml-auto flex flex-wrap gap-x-4 text-xs">
       {#each KINDS as kind, k (kind)}

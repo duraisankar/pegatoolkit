@@ -48,6 +48,11 @@ describe('commands after a |', () => {
     expect(await table('| rex "took (?<ms>[\\d,]+)" | timechart span=1h max(ms)')).toEqual([['_time', 'max(ms)'], [at(9), 300], [at(10), null], [at(11), 1000]])
     expect((await table('zzz | timechart count')).length).toBe(1)
   })
+  it('charts days of the clock that is shown', async () => {
+    const ahead = -10 * 3_600_000 // the first three entries are still in the day before
+    const t = ask((await open({ a: FILE })).engine, '| timechart span=1d count', { ahead }).table!
+    expect(t.rows).toEqual([[at(-14), 3], [at(10), 2]])
+  })
   it('passes entries on to the list', async () => {
     const { engine } = await open({ a: FILE })
     const rows = (q: string) => (expect(ask(engine, q).table).toBeNull(), Array.from(engine.matched))

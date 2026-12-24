@@ -1,15 +1,19 @@
 import type { Kind } from '../core/fields.ts'
+import { toLogged, toShown } from '../core/zone.ts'
+import { logs } from './state.svelte.ts'
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const two = (n: number) => String(n).padStart(2, '0')
 
-/** Times are shown as the file has them, so everything here reads UTC and no zone is named. */
+/** What the clock shows at a time of the log, in the chosen zone. Read it as UTC. */
+export const shown = (ms: number) => toShown(ms, logs.prefs.zones)
+
 export function day(ms: number): string {
-  const d = new Date(ms)
+  const d = new Date(shown(ms))
   return `${MONTHS[d.getUTCMonth()]} ${two(d.getUTCDate())}`
 }
 export function clock(ms: number, step = 1): string {
-  const text = new Date(ms).toISOString().slice(11, 23)
+  const text = new Date(shown(ms)).toISOString().slice(11, 23)
   return step >= 60_000 ? text.slice(0, 5) : step >= 1000 ? text.slice(0, 8) : text
 }
 export const when = (ms: number, step = 1) => `${day(ms)} ${clock(ms, step)}`
@@ -42,17 +46,17 @@ export function roundUp(n: number): number {
   return [1, 2, 2.5, 5, 10].map((m) => m * unit).find((v) => v >= n && Number.isInteger(v)) ?? 10 * unit
 }
 
-/** Times worth a label along an axis, about `target` of them. */
+/** Times worth a label along an axis, about `target` of them: whole hours or days on the clock that is shown. */
 export function timeTicks(from: number, to: number, target: number): { step: number; at: number[] } {
   const s = 1000
   const steps = [1, 5, 10, 50, 100, 500, s, 5 * s, 10 * s, 30 * s, 60 * s, 300 * s, 600 * s, 1800 * s, 3600 * s, 7200 * s, 10800 * s, 21600 * s, 43200 * s, 86400 * s, 172800 * s, 604800 * s]
   const step = steps.find((x) => (to - from) / x <= Math.max(1, target)) ?? steps[steps.length - 1]
-  const at: number[] = []
-  for (let t = Math.ceil(from / step) * step; t <= to; t += step) at.push(t)
-  return { step, at }
+  const at = new Set<number>() // two are the same when clocks skip an hour
+  for (let t = Math.ceil(shown(from) / step) * step; t <= shown(to); t += step) at.add(toLogged(t, logs.prefs.zones))
+  return { step, at: [...at] }
 }
 /** The day at midnight, else the time. */
-export const tickLabel = (ms: number, step: number) => (ms % 86_400_000 === 0 ? day(ms) : clock(ms, step))
+export const tickLabel = (ms: number, step: number) => (shown(ms) % 86_400_000 === 0 ? day(ms) : clock(ms, step))
 
 export const FILLS: Record<Kind, string> = { error: 'fill-level-error', warn: 'fill-level-warn', info: 'fill-level-info', debug: 'fill-level-debug' }
 export const BARS: Record<Kind, string> = { error: 'bg-level-error', warn: 'bg-level-warn', info: 'bg-level-info', debug: 'bg-level-debug' }

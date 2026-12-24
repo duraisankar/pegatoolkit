@@ -91,6 +91,11 @@ describe('searching', () => {
     const { engine } = await open(FILES)
     for (const bars of [1, 3, 100, 5000]) expect(ask(engine, '', { bars }).histogram.counts.reduce((a, b) => a + b)).toBe(7)
   })
+  it('starts bars on whole hours of the clock that is shown', async () => {
+    const { engine } = await open({ a: [line('00:10:00,000', 'a'), line('23:50:00,000', 'b')].join('\n') })
+    const { from, step } = ask(engine, '', { bars: 24, ahead: 5.5 * 3_600_000 }).histogram
+    expect([step, (from + 5.5 * 3_600_000) % step]).toEqual([3_600_000, 0])
+  })
   it('gives rows, details and places', async () => {
     const { engine } = await open(FILES)
     ask(engine, 'order')
@@ -136,9 +141,12 @@ describe('exporting', () => {
   })
   it('writes a table', async () => {
     const { log } = await open(FILES)
-    const csv = await toCsv(log, Uint32Array.of(2, 3)).text()
+    const csv = await toCsv(log, Uint32Array.of(2, 3), { shown: '', written: 'UTC' }).text()
     expect(csv).toMatch(/^\ufeff?Time,Level,Node/)
     expect(csv).toContain('"2026-01-05 09:00:02,000",ERROR,web-0,')
+    const moved = await toCsv(log, Uint32Array.of(2, 3), { shown: 'Asia/Kolkata', written: 'UTC' }).text()
+    expect(moved).toMatch(/^\ufeff?Time \(Asia\/Kolkata\),Level,Node/)
+    expect(moved).toContain('"2026-01-05 14:30:02,000",ERROR,web-0,')
   })
   it('writes logs that open again with the same entries', async () => {
     const { log, engine } = await open(FILES)

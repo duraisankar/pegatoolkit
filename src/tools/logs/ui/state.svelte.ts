@@ -5,6 +5,7 @@ import { loadPrefs, savePrefs } from '#shared/ui/prefs.ts'
 import type { Facet, Range, Result, Row } from '../core/engine.ts'
 import { FIELD, FIELDS, type Field, type FieldId } from '../core/fields.ts'
 import { picked, quote, setField, splitPipe } from '../core/query.ts'
+import { toShown, type Zones } from '../core/zone.ts'
 import type { Calls, LogInfo, Progress } from '../workers/log.worker.ts'
 import LogWorker from '../workers/log.worker.ts?worker'
 import { COLUMNS } from './columns.ts'
@@ -19,10 +20,11 @@ interface Prefs {
   facets: Partial<Record<FieldId, boolean>>
   showFacets: boolean
   newestFirst: boolean
+  zones: Zones
   /** Width of the details. */
   panel: number
 }
-const DEFAULTS: Prefs = { columns: {}, widths: {}, facets: {}, showFacets: true, newestFirst: false, panel: 520 }
+const DEFAULTS: Prefs = { columns: {}, widths: {}, facets: {}, showFacets: true, newestFirst: false, zones: { shown: '', written: 'UTC' }, panel: 520 }
 
 export type View = 'list' | 'table' | 'groups' | 'health'
 /** Everything that decides what is shown, to go back to. */
@@ -168,8 +170,8 @@ class LogState {
     return p.only.length + p.not.length > 0
   }
 
-  /** Runs the query, and keeps the selected entry in view when it is still there. */
-  async search() {
+  /** Runs the query, and keeps the selected entry in view when it is still there. With `stay` the list is not scrolled. */
+  async search(stay = false) {
     const { client } = this
     if (!client) return
     const late = setTimeout(() => (this.busy = true), 200)
@@ -181,6 +183,7 @@ class LogState {
         range: range && [...range],
         facets: this.prefs.showFacets ? this.facetFields.filter((f) => this.isOpen(f.id)).map((f) => ({ field: f.id, find: this.finds[f.id] ?? '', limit: this.limits[f.id] ?? FACET_PAGE })) : [],
         bars: BARS,
+        ahead: toShown(this.window[0], this.prefs.zones) - this.window[0],
       })
       const near = this.selected >= 0 ? await client.ask('placeOf', this.selected) : 0
       const start = Math.max(0, (this.prefs.newestFirst && this.selected < 0 ? result.count - 1 : near) - PAGE / 2)
@@ -193,7 +196,7 @@ class LogState {
       this.result = result
       this.place = this.rows.get(near)?.row === this.selected ? near : -1
       this.version++
-      this.target = { place: this.place >= 0 ? this.place : this.prefs.newestFirst ? result.count - 1 : 0 }
+      if (!stay) this.target = { place: this.place >= 0 ? this.place : this.prefs.newestFirst ? result.count - 1 : 0 }
       if (result.table) {
         if (this.view === 'list' || this.view === 'groups') this.view = 'table'
       } else if (hadTable && this.view === 'table') this.view = 'list'
@@ -228,6 +231,13 @@ class LogState {
     const [from, to] = this.window
     const [half, middle] = [((to - from) / 2) * zoom, (from + to) / 2 + by * (to - from)]
     return this.setRange([middle - half, middle + half])
+  }
+
+  /** Changes how times are shown. The search runs again as bars then start at other times. */
+  setZones(zones: Zones) {
+    this.prefs.zones = zones
+    this.savePrefs()
+    return this.search(true)
   }
 
   /** Asks for the rows at some places that are not here yet. */

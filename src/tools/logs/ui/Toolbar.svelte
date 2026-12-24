@@ -21,7 +21,7 @@
     saving = true
     const name = logs.name.replace(/\.(zip|gz|log|txt)$/i, '')
     try {
-      if (as === 'csv') download(await logs.client!.ask('csv'), `${name}-filtered.csv`)
+      if (as === 'csv') download(await logs.client!.ask('csv', { ...logs.prefs.zones }), `${name}-filtered.csv`)
       else {
         const { blob, zip } = await logs.client!.ask('logs')
         download(blob, `${name}-filtered.${zip ? 'zip' : 'log'}`)

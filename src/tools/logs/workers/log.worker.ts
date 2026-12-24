@@ -5,6 +5,7 @@ import type { FieldId } from '../core/fields.ts'
 import { nodeHealth } from '../core/health.ts'
 import type { LogFile } from '../core/log.ts'
 import { type Input, openLogs, type Skipped } from '../core/open.ts'
+import type { Zones } from '../core/zone.ts'
 import { Readers } from './readers.ts'
 
 /** What the page knows about the open logs. The entries themselves stay here. */
@@ -55,7 +56,7 @@ const calls = {
   values: (field: FieldId, find: string, limit: number) => engine.facet(field, everything(), find, limit),
   groups: (errorsOnly: boolean, limit: number) => engine.groups(errorsOnly, limit),
   health: () => nodeHealth(engine.log),
-  csv: () => toCsv(engine.log, engine.matched),
+  csv: (zones: Zones) => toCsv(engine.log, engine.matched, zones),
   logs: () => toLogs(engine.log, engine.matched),
 }
 export type Calls = typeof calls

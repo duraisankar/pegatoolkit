@@ -66,7 +66,9 @@ All files are merged into one list in time order. Lines below an entry, such as 
 
 `E` and `Shift+E` step through errors and `/` goes to the search. Press `?` for all keyboard shortcuts.
 
-Times are shown as they are in the file. Pega cuts long logger, thread and application names on the left; the viewer shows what is left of them.
+Times are shown as they are in the file, until you choose a time zone above the chart. Logs do not name the zone they were written in, so check that too: it is UTC until you change it. All times then follow, also those in CSV files; times inside messages, and exported log text, stay as they are. Your choice is remembered.
+
+Pega cuts long logger, thread and application names on the left; the viewer shows what is left of them.
 
 ## Searching logs
 
