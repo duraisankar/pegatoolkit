@@ -42,6 +42,11 @@
     picker.value = '' // so choosing the same file again still fires
     if (files.length) chosen(files)
   }
+  /** Text and links can be dragged too, also by accident. Only files can be opened. */
+  function ondragover(e: DragEvent) {
+    e.preventDefault()
+    dragging = e.dataTransfer?.types.includes('Files') ?? false
+  }
   function ondrop(e: DragEvent) {
     e.preventDefault()
     dragging = false
@@ -49,7 +54,7 @@
   }
 </script>
 
-<svelte:window ondragover={(e) => (e.preventDefault(), (dragging = true))} ondragleave={(e) => !e.relatedTarget && (dragging = false)} {ondrop} />
+<svelte:window {ondragover} ondragleave={(e) => !e.relatedTarget && (dragging = false)} {ondrop} />
 <svelte:head><title>{file === null ? TITLE : `${file} | ${name}`}</title></svelte:head>
 
 <input bind:this={picker} type="file" {accept} hidden onchange={choose} />

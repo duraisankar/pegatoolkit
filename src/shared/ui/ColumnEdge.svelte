@@ -32,6 +32,11 @@
       if (moved) done()
     }
   }
+  /** Keeps the browser from selecting text, or dragging text that is selected, instead. */
+  function hold(e: MouseEvent) {
+    e.preventDefault()
+    ;(e.currentTarget as HTMLElement).focus({ preventScroll: true })
+  }
   function nudge(e: KeyboardEvent) {
     const by = e.key === 'ArrowRight' ? 16 : e.key === 'ArrowLeft' ? -16 : 0
     if (by === 0) return
@@ -51,6 +56,7 @@
   aria-valuenow={width}
   title="Drag to resize, double-click to reset"
   onpointerdown={drag}
+  onmousedown={hold}
   onkeydown={nudge}
   ondblclick={reset}
 >
