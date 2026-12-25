@@ -1,13 +1,12 @@
 import { downloadDemo } from '#shared/core/demo.ts'
 import { explain } from '#shared/core/failure.ts'
 import { loadPrefs, savePrefs } from '#shared/ui/prefs.ts'
-import { BEGIN } from '../core/event-types.ts'
 import { type Filters, isRow, matchRows, type Mode, PROBLEM, problemsInside, rowFlags, rowOf, scopeOf, valueCounts, visibleRows, withAncestors } from '../core/filter.ts'
 import { coverOf, during } from '../core/cover.ts'
 import { NO_ROOM } from '../core/source.ts'
 import { clampRange, extentOf, type Range, spanOf } from '../core/timeline.ts'
 import { hotPath, repeatedQueries } from '../core/totals.ts'
-import { Flag, type TextColumn, type Trace } from '../core/trace.ts'
+import type { TextColumn, Trace } from '../core/trace.ts'
 import type { IndexMessage } from '../workers/index.worker.ts'
 import IndexWorker from '../workers/index.worker.ts?worker'
 import { startSearch } from '../workers/search-pool.ts'
@@ -129,13 +128,6 @@ class AppState {
     const t = this.trace
     if (t) for (let i = 0; i < t.count; i++) if ((!this.scope || this.scope[i]) && isRow(t, this.mode, i) && rowFlags(t, this.mode, i) & PROBLEM) out.push(i)
     return out
-  })
-  /** How many begin events never ended. */
-  openEnded = $derived.by(() => {
-    const t = this.trace
-    let n = 0
-    if (t) for (let i = 0; i < t.count; i++) if (t.kind[i] === BEGIN && t.flags[i] & Flag.unmatched) n++
-    return n
   })
   /** The event whose details are shown, or -1. */
   shown = $derived(this.trace ? this.partOf(this.trace, this.selected) : this.selected)

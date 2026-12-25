@@ -53,15 +53,17 @@
 
 <!-- Two halves that share a row, or fill one each when there is no room. The first takes nearly all the space left over. -->
 <header class="bg-chrome border-line flex flex-wrap items-center gap-x-3 gap-y-2 border-b px-3 py-2">
-  <div class="flex min-w-0 grow-999 items-center gap-3">
-    <div class="mr-auto min-w-0">
-      <div class="flex items-center gap-1">
-        <h1 class="max-w-96 truncate font-semibold" title={t.fileName}>{t.fileName}</h1>
-        <button class="text-soft hover:text-ink hover:bg-pick -my-0.5 grid size-6 shrink-0 place-items-center rounded" type="button" aria-label="Close file" title="Close file" onclick={() => confirmClose?.show()}><Icon name="close" /></button>
-        <!-- Named apart from the Compare view, which is listed while two traces are open. -->
-        <button class="btn ml-1 h-6 shrink-0" type="button" title="Compare with another trace" onclick={() => pick(true)}><Icon name="compare" />{compare.left ? 'Compare another' : 'Compare'}</button>
+  <div class="flex min-w-0 grow-999 items-center gap-x-3 gap-y-2 max-sm:flex-wrap">
+    <div class="mr-auto flex min-w-0 items-center gap-3">
+      <div class="min-w-0">
+        <div class="flex items-center gap-1">
+          <h1 class="max-w-96 truncate font-semibold" title={t.fileName}>{t.fileName}</h1>
+          <button class="text-soft hover:text-ink hover:bg-pick -my-0.5 grid size-6 shrink-0 place-items-center rounded" type="button" aria-label="Close file" title="Close file" onclick={() => confirmClose?.show()}><Icon name="close" /></button>
+        </div>
+        <p class="text-soft mt-0.5 truncate text-xs">{t.count.toLocaleString()} events, {bytes(t.blob.size)}</p>
       </div>
-      <p class="text-soft text-xs">{t.count.toLocaleString()} events, {bytes(t.blob.size)}{#if app.openEnded > 0}, <button class="text-warn hover:underline" title="{app.openEnded.toLocaleString()} {app.openEnded === 1 ? 'event has' : 'events have'} no end in this file. Show them." onclick={() => ((app.list = 'unmatched'), app.setView('overview'))}>incomplete trace</button>{/if}</p>
+      <!-- Named apart from the Compare view, which is listed while two traces are open. -->
+      <button class="btn shrink-0" type="button" title="Compare with another trace" onclick={() => pick(true)}><Icon name="compare" />{compare.left ? 'Compare another' : 'Compare'}</button>
     </div>
 
     <div class="flex shrink-0 items-center gap-1">

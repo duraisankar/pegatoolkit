@@ -113,7 +113,7 @@ In the overview:
 - **Repeated queries** lists queries that ran five times or more directly inside one event, which often means a loop could be one query. It goes by the query's name, as traces show it, so queries without one are left out.
 - **Slowest** and **Largest** list the top 100 events by own time and by size.
 - **Page messages** lists events whose primary page has messages.
-- **Unmatched** lists begins without an end and ends without a begin. A trace with begins that never end is marked **incomplete trace** under its name.
+- **Unmatched** lists begins without an end and ends without a begin.
 
 **Go to line** (`G`) selects an event by its line number.
 
