@@ -1,7 +1,7 @@
 <!-- The home page. The build also renders it into index.html, so it must not touch the browser while rendering. -->
 <script lang="ts">
   import Icon from '#shared/ui/Icon.svelte'
-  import { BROWSERS, NAME, SOURCE } from '../project.ts'
+  import { NAME, SOURCE } from '../project.ts'
   import Promises from '../Promises.svelte'
   import { TOOLS } from '../tools.ts'
   import CardArt from './CardArt.svelte'
@@ -9,12 +9,14 @@
   let { dropped = false }: { dropped?: boolean } = $props()
 </script>
 
-<!-- The tools come first, and only they and the link have a colour. -->
+<!-- Only the tools and the link have a colour, so that they stand out below the promises. -->
 <main class="min-w-0 flex-1 overflow-y-auto px-4 text-sm leading-6 sm:px-8">
   <div class="mx-auto max-w-5xl pt-12 pb-16 sm:pt-20">
     <h1 class="text-3xl font-bold text-balance sm:text-4xl">Everyday tools for Pega developers <span aria-hidden="true">💪</span></h1>
-    <p class="text-soft mt-3 text-base text-pretty">{NAME} is free, privacy-friendly and <a class="text-accent whitespace-nowrap underline" href={SOURCE} target="_blank" rel="noopener noreferrer">open source<span class="sr-only"> (opens in a new tab)</span><Icon name="newTab" class="ml-1 inline size-3.5 align-[-0.125em]" /></a>. It works in {BROWSERS}. Not affiliated with or endorsed by Pegasystems.</p>
+    <p class="text-soft mt-3 text-base text-pretty">{NAME} is free, privacy-friendly and <a class="text-accent whitespace-nowrap underline" href={SOURCE} target="_blank" rel="noopener noreferrer">open source<span class="sr-only"> (opens in a new tab)</span><Icon name="newTab" class="ml-1 inline size-3.5 align-[-0.125em]" /></a>. Not affiliated with or endorsed by Pegasystems.</p>
     {#if dropped}<p class="text-bad bg-bad-row mt-6 rounded px-4 py-3" role="alert">Choose a tool first, then drop your file there.</p>{/if}
+
+    <div class="mt-8"><Promises class="gap-x-6 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5" /></div>
 
     <div class="mt-10 grid gap-4 md:grid-cols-2 md:gap-6">
       {#each TOOLS as t (t.id)}
@@ -29,7 +31,5 @@
         </article>
       {/each}
     </div>
-
-    <div class="mt-12"><Promises class="gap-x-10 md:grid-cols-3" /></div>
   </div>
 </main>

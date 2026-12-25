@@ -53,6 +53,8 @@
     cloudOff: 'M4.5 12.5a3 3 0 0 1-.3-6a4 4 0 0 1 7.6 0a3 3 0 0 1-.3 6zM2 2l12 12',
     storageOff: 'M13 4a5 2 0 1 1-10 0a5 2 0 0 1 10 0M3 4v8a5 2 0 0 0 10 0V4M1.5 2.5l13 11',
     computer: 'M3 3h10v7.5H3zM1.5 13h13',
+    cookieOff: 'M8 2a6 6 0 1 0 6 6a2.6 2.6 0 0 1-3.2-2.8A2.6 2.6 0 0 1 8 2M5 7.8v.01M7.5 11v.01M10.8 8.8v.01M2 2l12 12',
+    globeOff: 'M14 8a6 6 0 1 1-12 0a6 6 0 0 1 12 0M2 8h12M8 2c-3.2 3.5-3.2 8.5 0 12c3.2-3.5 3.2-8.5 0-12M2 2l12 12',
   }
   export type IconName = keyof typeof PATHS
 </script>
