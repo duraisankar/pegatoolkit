@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { highlights, matcher, parseQuery, picked, quote, setField, splitPipe, suggestFields, valueAt } from '#tools/logs/core/query.ts'
+import { addText, highlights, matcher, parseQuery, picked, quote, setField, splitPipe, suggestFields, valueAt } from '#tools/logs/core/query.ts'
 
 const bare = (q: string) => JSON.parse(JSON.stringify(parseQuery(q), (k, v) => (['from', 'to', 'wrapped'].includes(k) ? undefined : v)))
 const text = (t: string, place = 'any') => ({ type: 'text', text: t, place })
@@ -92,6 +92,14 @@ describe('changing a query from the facets', () => {
       expect(matcher('cause', (parseQuery(q) as any).parts[1].values)(v), q).toBe(true)
       expect(quote(v)).toBeTruthy()
     }
+  })
+  it('adds a text, once, and keeps the rest', () => {
+    expect(addText('', 'JNDI')).toBe('"JNDI"')
+    expect(addText('level=ERROR | top user', 'a b', true)).toBe('level=ERROR NOT "a b" | top user')
+    expect(addText('a OR b', 'c')).toBe('(a OR b) "c"')
+    expect(addText('x "', 'c')).toBe('"c"')
+    expect([addText('x jndi', 'JNDI'), addText('NOT x', 'X', true), addText('x', 'x', true)]).toEqual(['x jndi', 'NOT x', 'x NOT "x"'])
+    for (const t of ['level=ERROR', 'OR', '-x', 'say "hi" c:\\d', 'a|b', '/x/', 'st*r', '(']) expect(bare(addText('', t)), t).toEqual(text(t))
   })
   it('tells what is picked', () => {
     expect(picked('level:a,b -level:c level!=e (level:d OR x) | top level', 'level')).toEqual({ only: ['a', 'b'], not: ['c', 'e'] })

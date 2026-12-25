@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte'
   import Icon from '#shared/ui/Icon.svelte'
+  import { below, isMenuKey } from '#shared/ui/context-menu.svelte.ts'
   import { HEAD, ROW, Scroller } from '#shared/ui/scroller.svelte.ts'
   import { Side } from '../../core/compare.ts'
   import { EVENT_TYPES } from '../../core/event-types.ts'
@@ -8,7 +9,7 @@
   import type { Trace } from '../../core/trace.ts'
   import { bytes, type Column, COLUMNS, day, EDGE, flagNote, ROW_TINT, severity, STATUS, TONE } from '../columns.ts'
   import { dock } from '../details/dock.svelte.ts'
-  import { below, eventMenu, isMenuKey } from '../event-menu.svelte.ts'
+  import { eventMenu } from '../event-menu.ts'
   import { app } from '../state.svelte.ts'
   import { compare } from './compare.svelte.ts'
 
@@ -88,7 +89,7 @@
       if (!(rows[at] >= 0)) return
       list.show(at)
       const i = rows[at]
-      return eventMenu.openAt(e, ...eventAt(i, false), () => below(`c${i}`, list.box))
+      return eventMenu.openAt(e, eventAt(i, false), () => below(`c${i}`, list.box))
     }
     const to = list.goal(e.key, at)
     if (to !== undefined) {
@@ -236,7 +237,7 @@
               oncontextmenu={(e) => {
                 select(at)
                 list.box.focus({ preventScroll: true })
-                eventMenu.open(e, ...eventAt(i, e.currentTarget.lastElementChild!.contains(e.target as Node)))
+                eventMenu.open(e, eventAt(i, e.currentTarget.lastElementChild!.contains(e.target as Node)))
               }}
             >
               {@render side(left, result!.left[i], i, picked)}

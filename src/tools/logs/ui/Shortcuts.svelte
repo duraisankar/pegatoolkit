@@ -17,6 +17,7 @@
       [['↑', '↓'], 'Previous or next entry'],
       [['E', 'Shift+E'], 'Next or previous error'],
       [['Escape'], 'Close the details'],
+      [['Right-click', 'Shift+F10'], 'Entry options'],
     ]],
     ['Views', [
       [['1', '2', '3'], 'The views, from the left'],

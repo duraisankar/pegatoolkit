@@ -1,8 +1,10 @@
 <script lang="ts">
   import { untrack } from 'svelte'
+  import { matcher } from '#shared/core/query.ts'
   import ColumnEdge from '#shared/ui/ColumnEdge.svelte'
+  import ColumnFilter from '#shared/ui/ColumnFilter.svelte'
   import Icon from '#shared/ui/Icon.svelte'
-  import Menu from '#shared/ui/Menu.svelte'
+  import { below, isMenuKey } from '#shared/ui/context-menu.svelte.ts'
   import { HEAD, ROW, Scroller } from '#shared/ui/scroller.svelte.ts'
   import { EVENT_TYPES } from '../../core/event-types.ts'
   import { rowFlags } from '../../core/filter.ts'
@@ -11,8 +13,7 @@
   import Arrow from '../Arrow.svelte'
   import { EDGE, FILL, flagNote, INK, MESSAGES, ROW_TINT, severity, STATUS, TIMELINE, TONE } from '../columns.ts'
   import { dock } from '../details/dock.svelte.ts'
-  import { below, eventMenu, isMenuKey } from '../event-menu.svelte.ts'
-  import FilterMenu from '../FilterMenu.svelte'
+  import { eventMenu } from '../event-menu.ts'
   import { bookmarks } from '../overview/bookmarks.svelte.ts'
   import { app } from '../state.svelte.ts'
   import { TYPE_COLOURS } from '../type-colours.ts'
@@ -130,7 +131,7 @@
     if (isMenuKey(e)) {
       if (at < 0) return
       list.show(at)
-      return eventMenu.openAt(e, t, row, () => below(`r${row}`, list.box))
+      return eventMenu.openAt(e, [t, row], () => below(`r${row}`, list.box))
     }
     const to = list.goal(e.key, at)
     if (to !== undefined) {
@@ -188,14 +189,9 @@
           <span class="sr-only">{c.label}</span>
           <div class="absolute inset-0" bind:clientWidth={barWidth}><Ruler width={barWidth} /></div>
         {:else}<span class="truncate">{c.label}</span>{/if}
-        {#if c.text}
-          {const on = $derived(app.isAsked(c.text))}
-          <Menu label="Filter by {c.label.toLowerCase()}" class="hover:text-ink rounded p-1 {on ? 'text-accent' : 'opacity-60 hover:opacity-100'}">
-            {#snippet button()}
-              <svg width="12" height="12" viewBox="0 0 12 12" fill={on ? 'currentColor' : 'none'} stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" aria-hidden="true"><path d="M1 2h10L7.2 6.6V10L4.8 11V6.6z" /></svg>
-            {/snippet}
-            <FilterMenu col={c.text!} label={c.label} />
-          </Menu>
+        {#if c.text && !app.layout.showFilters}
+          {const col = $derived(c.text)}
+          <ColumnFilter label={c.label} asked={app.isAsked(col)} picked={app.asked(col)} pick={({ only, not }) => app.setFilter(col, only, not)} {matcher} load={(find, limit) => app.facet(col, find, limit)} />
         {/if}
         {#if c.id !== TIMELINE}
           <ColumnEdge label={c.label} {width} last={c === cols.at(-1)} set={(to) => setWidth(c.id, to)} reset={() => resetWidth(c.id)} />
@@ -235,7 +231,7 @@
           oncontextmenu={(e) => {
             app.selected = row
             list.box.focus({ preventScroll: true })
-            eventMenu.open(e, t, row)
+            eventMenu.open(e, [t, row])
           }}
         >
           {#each cols as c (c.id)}

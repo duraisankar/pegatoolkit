@@ -1,12 +1,11 @@
 <script lang="ts">
   import FilterPanel from '#shared/ui/FilterPanel.svelte'
-  import { type FieldId, KINDS, kindOf } from '../core/fields.ts'
+  import { type FieldId, kindOf } from '../core/fields.ts'
   import { matcher, picked } from '../core/query.ts'
-  import { brief } from './columns.ts'
+  import { brief, sorted } from './columns.ts'
   import { BARS } from './format.ts'
   import { logs } from './state.svelte.ts'
 
-  const rank = (level: string) => KINDS.indexOf(kindOf(level))
   let timer: ReturnType<typeof setTimeout>
   function search(id: FieldId, text: string) {
     logs.finds[id] = text
@@ -27,7 +26,7 @@
   isAsked={logs.isPicked}
   pick={(id, { only, not }) => logs.pick(id, only, not)}
   matcher={(id) => (wanted) => matcher(id, wanted)}
-  sort={(id, values) => (id === 'level' ? values.sort((a, b) => rank(a.value) - rank(b.value)) : values)}
+  sort={sorted}
   {brief}
 >
   {#snippet mark(id, value)}

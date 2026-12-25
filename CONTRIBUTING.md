@@ -67,6 +67,7 @@ Start inside the tool that needs it. Move it to `src/shared` when a second tool 
 | A search command | `core/pipe.ts` |
 | What makes errors the same | `core/groups.ts` |
 | A keyboard shortcut | `ui/Shortcuts.svelte` |
+| An option when right-clicking an entry | `ui/entry-actions.ts` |
 
 Keep the answers on the start pages true when features change.
 

@@ -1,6 +1,6 @@
 import { type ColumnChoices, columnChoices, inOrder, isShown } from '#shared/core/columns.ts'
 import { downloadDemo } from '#shared/core/demo.ts'
-import { excluded } from '#shared/core/facets.ts'
+import { allPicked, excluded, toggledAll } from '#shared/core/facets.ts'
 import { explain } from '#shared/core/failure.ts'
 import { highlighter } from '#shared/core/query.ts'
 import { each, flag, group, isFlag, one, size } from '#shared/core/settings.ts'
@@ -8,8 +8,8 @@ import { Dropped, WorkerClient } from '#shared/core/worker.ts'
 import { Opening, type Told } from '#shared/ui/opening.svelte.ts'
 import { Settings } from '#shared/ui/settings.svelte.ts'
 import type { Facet, Range, Result, Row } from '../core/engine.ts'
-import { FIELD, FIELDS, type Field, type FieldId } from '../core/fields.ts'
-import { highlights, picked, quote, setField, splitPipe } from '../core/query.ts'
+import { FIELD, FIELDS, type Field, type FieldId, type Kind, kindOf } from '../core/fields.ts'
+import { addText, highlights, matcher, picked, quote, setField, splitPipe } from '../core/query.ts'
 import { isZone, toShown, type Zones } from '../core/zone.ts'
 import type { Calls, LogInfo, Progress } from '../workers/log.worker.ts'
 import LogWorker from '../workers/log.worker.ts?worker'
@@ -50,6 +50,7 @@ const FAILURES = {
   full: 'The browser ran out of memory for these logs. Close other tabs or open fewer files, then try again.',
   what: 'The logs',
 }
+const levelMatcher = (wanted: string[]) => matcher('level', wanted)
 type LogClient = WorkerClient<Calls, Progress>
 
 class LogState {
@@ -286,9 +287,33 @@ class LogState {
     return this.setQuery(setField(this.query, f, only, not))
   }
 
+  /** The values to offer in the filter of a column. */
+  async choices(f: FieldId, find: string, limit: number): Promise<Omit<Facet, 'field'>> {
+    try {
+      // Picking a value replaces a query that can't be run.
+      return await this.client!.ask('choices', this.queryError ? '' : this.searchPart, this.range && [...this.range], f, find, limit)
+    } catch (e) {
+      this.error = explain(e as Error, FAILURES)
+      return { values: [], total: 0 }
+    }
+  }
+
   exclude(f: FieldId, value: string) {
     const { only, not } = excluded(picked(this.query, f), value)
     return this.pick(f, only, not)
+  }
+
+  /** Searches for a text as well, or leaves out the entries that have it. */
+  addText(text: string, not = false) {
+    return this.setQuery(addText(this.query, text, not))
+  }
+
+  /** The levels of the log that are drawn as one kind, such as ERROR and FATAL. */
+  levelsOf = (kind: Kind) => this.info?.levels.filter((l) => kindOf(l) === kind) ?? []
+  isKindPicked = (kind: Kind) => allPicked(this.levelsOf(kind), picked(this.query, 'level'), levelMatcher)
+  toggleKind(kind: Kind) {
+    const { only, not } = toggledAll(picked(this.query, 'level'), this.levelsOf(kind), levelMatcher)
+    return this.pick('level', only, not)
   }
 
   // Selecting.
@@ -321,6 +346,24 @@ class LogState {
     }
   }
 
+  /** Does something that asks the worker first, and says so when that fails. */
+  async doing(job: () => Promise<unknown>) {
+    try {
+      await job()
+    } catch (e) {
+      this.error = explain(e as Error, FAILURES)
+    }
+  }
+  /** Copies text, which may still have to be looked up. False when that failed. */
+  async copy(text: string | Promise<string>): Promise<boolean> {
+    let done = false
+    await this.doing(async () => {
+      const found = await text
+      await navigator.clipboard.writeText(found).then(() => (done = true), () => (this.error = 'The browser did not allow copying.')) // prettier-ignore
+    })
+    return done
+  }
+
   // Going somewhere, with a way back.
 
   #remember() {
@@ -345,6 +388,20 @@ class LogState {
   surroundings(row: number, file: string) {
     this.selected = row
     return this.follow('file', file)
+  }
+  /** Shows what all nodes logged shortly before and after an entry. */
+  nearby(row: number, time: number, by: number) {
+    this.selected = row
+    this.#remember()
+    this.query = ''
+    this.view = 'list'
+    return this.setRange([time - by, time + by])
+  }
+  /** Counts the entries that the search finds for each value of a field. */
+  countBy(f: FieldId) {
+    this.#remember()
+    this.view = 'table'
+    return this.setQuery(`${this.searchPart} | stats count by ${f} | sort -count`)
   }
   /** Shows the entries of a group, or what a line of a table stands for. */
   drill(query: string, range = this.range) {

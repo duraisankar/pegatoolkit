@@ -2,16 +2,13 @@ import { writeZip } from '#shared/core/zip.ts'
 import { FIELDS, type FieldId } from './fields.ts'
 import { type Log, valueOf } from './log.ts'
 import { readAgain, type Source } from './open.ts'
-import { toShown, type Zones } from './zone.ts'
+import { stamp, toShown, type Zones } from './zone.ts'
 
 /** A cell of a CSV file. A spreadsheet would run a text that starts like a formula, so those get a quote in front. */
 export function cell(value: string): string {
   const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value
   return /[",\r\n]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe
 }
-
-/** A time as the log writes it. */
-export const stamp = (ms: number) => new Date(ms).toISOString().replace('T', ' ').replace('.', ',').slice(0, 23)
 
 const PART = 5000 // entries turned into text at a time
 

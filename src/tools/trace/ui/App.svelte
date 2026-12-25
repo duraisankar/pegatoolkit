@@ -2,11 +2,13 @@
   import { flushSync, mount, tick, unmount, untrack } from 'svelte'
   import Shell from '#app/Shell.svelte'
   import { release } from '#shared/core/release.ts'
+  import ContextMenu from '#shared/ui/ContextMenu.svelte'
   import ErrorBar from '#shared/ui/ErrorBar.svelte'
   import { arraysOf, type Trace } from '../core/trace.ts'
   import { dock } from './details/dock.svelte.ts'
   import Panel from './details/Panel.svelte'
-  import EventMenu from './EventMenu.svelte'
+  import { actionsFor } from './event-actions.ts'
+  import { eventMenu } from './event-menu.ts'
   import Filters from './Filters.svelte'
   import Overview from './overview/Overview.svelte'
   import PathBar from './PathBar.svelte'
@@ -106,7 +108,7 @@
     <div class="flex min-w-0 flex-1 flex-col">
       {#key app.trace}<Toolbar {close} {pick} />{/key}
       <Shortcuts bind:this={shortcuts} />
-      <EventMenu />
+      <ContextMenu menu={eventMenu} label="Event options" actions={([t, row]) => actionsFor(t, row)} />
       <ErrorBar bind:message={app.error} />
       <div class="flex min-h-0 flex-1">
         {#if app.listing && app.layout.showFilters}{#key app.trace}<Filters />{/key}{/if}

@@ -86,6 +86,21 @@ describe('searching', () => {
     const cut = (await ask(engine, '', { facets: [{ field: 'level', find: 'r', limit: 1 }] })).facets[0]
     expect(cut).toEqual({ field: 'level', values: [{ value: 'ERROR', count: 2 }], total: 2 })
   })
+  it('offers the values that the rest of a query leaves, and keeps the last search', async () => {
+    const { engine } = await open(FILES)
+    await ask(engine, 'level:error user:ann')
+    expect(await engine.choices('level:error user:ann', null, 'user', '', 1)).toEqual({ field: 'user', values: [{ value: 'Ann', count: 1 }], total: 2 })
+    expect((await engine.choices('level:error', null, 'level', 'warn', 9)).values).toEqual([{ value: 'WARN', count: 1 }])
+    const at = (s: number) => Date.UTC(2026, 0, 5, 9, 0, s)
+    expect((await engine.choices('', [at(3), at(4)], 'level', '', 9)).values.map((v) => v.value)).toEqual(['ERROR', 'WARN'])
+    expect(Array.from(engine.matched)).toEqual([2])
+  })
+  it('tells the levels of the log, and a blank one only when an entry has none', async () => {
+    expect((await open(FILES)).engine.levels().sort()).toEqual(['DEBUG', 'ERROR', 'INFO', 'WARN'])
+    const { engine } = await open({ a: ['the end of an older entry', line('09:00:00,000', 'a'), line('09:00:01,000', 'b', { level: 'WARN' })].join('\n') })
+    expect(engine.levels()).toEqual(['INFO', 'WARN', ''])
+    expect(await found(engine, 'level IN (INFO, "")')).toEqual([0, 1])
+  })
   it('puts every entry in the histogram once', async () => {
     const { engine } = await open(FILES)
     for (const bars of [1, 3, 100, 5000]) expect((await ask(engine, '', { bars })).histogram.counts.reduce((a, b) => a + b)).toBe(7)

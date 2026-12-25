@@ -91,6 +91,12 @@ export class Engine {
     return this.log.columns[field]!
   }
 
+  /** The different levels in the log, with a blank one when entries have none. */
+  levels(): string[] {
+    const { strings, key } = this.log.columns.level
+    return [...strings.slice(BLANK + 1), ...(key.includes(BLANK) ? [''] : [])]
+  }
+
   /** The entries in a stretch of time: from (inclusive) and to (exclusive). */
   between(range: Range | null): [number, number] {
     const { time, count } = this.log
@@ -131,6 +137,13 @@ export class Engine {
       extent: matched.length ? [time[matched[0]], time[matched[matched.length - 1]]] : null,
       table,
     }
+  }
+
+  /** The values to offer for a field: those of the entries that the rest of a query finds. The last search stays as it is. */
+  async choices(query: string, range: Range | null, field: FieldId, find: string, limit: number): Promise<Facet> {
+    const marks: Uint8Array[] = []
+    for (const p of clauses(parseQuery(query))) if (fieldOf(p) !== field) marks.push(await this.#mark(p))
+    return this.facet(field, this.#all(marks, ...this.between(range)), find, limit)
   }
 
   /** What the commands after a `|` can ask. What has to be unpacked for them is read first, as they run in one go. */

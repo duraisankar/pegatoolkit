@@ -1,4 +1,4 @@
-<!-- Entries over time, stacked by level. Drag across it to choose a time. -->
+<!-- Entries over time, stacked by level. Drag across it to choose a time, or press a level to search for it. -->
 <script lang="ts">
   import { drag } from '#shared/ui/drag.ts'
   import { KINDS } from '../core/fields.ts'
@@ -62,9 +62,21 @@
     <TimeMenu />
     <ZoneMenu />
     <span class="text-soft text-xs">{duration(logs.window[1] - logs.window[0])}, {duration(h.step)} for each bar</span>
-    <ul class="ml-auto flex flex-wrap gap-x-4 text-xs">
+    <ul class="ml-auto flex flex-wrap gap-x-1 text-xs" aria-label="Filter by level">
       {#each KINDS as kind, k (kind)}
-        <li class="flex items-center gap-1.5"><span class="size-2.5 rounded-xs {BARS[kind]}" aria-hidden="true"></span>{KIND_LABELS[kind]} <span class="text-soft">{short(sums[k])}</span></li>
+        {const none = $derived(logs.levelsOf(kind).length === 0)}
+        {const on = $derived(logs.isKindPicked(kind))}
+        <li>
+          <button
+            class="enabled:hover:border-soft flex h-6 items-center gap-1.5 rounded border px-1.5 disabled:cursor-default {on ? 'bg-pick border-accent' : 'border-transparent'}"
+            disabled={none}
+            aria-pressed={on}
+            title={none ? 'None in this log' : on ? 'Remove from the search' : 'Add to the search'}
+            onclick={() => logs.toggleKind(kind)}
+          >
+            <span class="size-2.5 rounded-xs {BARS[kind]}" aria-hidden="true"></span>{KIND_LABELS[kind]} <span class="text-soft">{short(sums[k])}</span>
+          </button>
+        </li>
       {/each}
     </ul>
   </div>

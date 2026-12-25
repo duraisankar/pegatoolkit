@@ -1,8 +1,8 @@
 <!-- Filters beside a list: the values of each field with their counts, to pick or to exclude. -->
 <script lang="ts" generics="F extends string">
   import type { Snippet } from 'svelte'
-  import { excluded, type Facet, listed, type Matcher, type Picked, toggled } from '../core/facets.ts'
-  import { short } from '../core/number.ts'
+  import type { Facet, listed, Matcher, Picked } from '../core/facets.ts'
+  import FilterValues from './FilterValues.svelte'
   import Icon from './Icon.svelte'
 
   type Values = ReturnType<typeof listed>
@@ -29,19 +29,13 @@
     /** Drawn before a value. */
     mark?: Snippet<[F, string]>
   }
-  let { fields, isOpen, toggle, facet, finds, search, more, picked, isAsked, pick, matcher, sort = (_, values) => values, brief = (_, value) => value, mark }: Props = $props()
+  let { fields, isOpen, toggle, facet, finds, search, more, picked, isAsked, pick, matcher, sort = (_, values) => values, brief = (_, value) => value, mark: marked }: Props = $props()
 
   let find = $state('')
   const shown = $derived.by(() => {
     const q = find.trim().toLowerCase()
     return fields.filter((f) => f.label.toLowerCase().includes(q) || f.id.toLowerCase().includes(q))
   })
-  function list(id: F, { values }: Facet) {
-    const all = sort(id, listed(values, picked(id), matcher(id)))
-    // Different values can have the same short name. Those are shown whole.
-    const names = all.map((v) => brief(id, v.value))
-    return all.map((v, i) => ({ ...v, name: names.indexOf(names[i]) === names.lastIndexOf(names[i]) ? names[i] : v.value }))
-  }
 </script>
 
 <aside class="border-line flex w-64 shrink-0 flex-col border-r" aria-label="Filters">
@@ -65,24 +59,9 @@
             <div class="px-2 pb-1"><input class="field h-6 w-full text-xs" type="search" placeholder="Find a value" aria-label="Find a value of {label}" value={finds[id] ?? ''} oninput={(e) => search(id, e.currentTarget.value)} /></div>
           {/if}
           {#if found}
-            <ul class="pb-2">
-              {#each list(id, found) as v (v.value)}
-                <li class="group hover:bg-hover relative flex items-center">
-                  <label class="flex min-w-0 flex-1 items-center gap-2 py-0.5 pr-2 pl-3" title={v.value}>
-                    <input type="checkbox" checked={v.on} indeterminate={v.off} onchange={() => pick(id, toggled(picked(id), v.value, matcher(id)))} />
-                    {@render mark?.(id, v.value)}
-                    <span class="min-w-0 flex-1 truncate {v.off ? 'text-soft line-through' : ''}">{v.name || '(blank)'}</span>
-                    {#if v.count !== null}<span class="text-soft text-xs">{short(v.count)}</span>{/if}
-                  </label>
-                  <span class="bg-hover absolute right-1 hidden gap-1 pl-1 group-focus-within:flex group-hover:flex">
-                    <button class="btn h-5 px-1 text-xs" aria-label="Only {v.value || '(blank)'}" onclick={() => pick(id, { only: [v.value], not: [] })}>Only</button>
-                    <button class="btn h-5 px-1 text-xs" aria-label="Exclude {v.value || '(blank)'}" onclick={() => pick(id, excluded(picked(id), v.value))}>Exclude</button>
-                  </span>
-                </li>
-              {:else}
-                <li class="text-soft px-3 py-0.5">{finds[id] ? 'No values match.' : 'None in this list.'}</li>
-              {/each}
-            </ul>
+            <FilterValues facet={found} find={finds[id] ?? ''} picked={picked(id)} pick={(p) => pick(id, p)} matcher={matcher(id)} sort={(values) => sort(id, values)} brief={(value) => brief(id, value)}>
+              {#snippet mark(value)}{@render marked?.(id, value)}{/snippet}
+            </FilterValues>
             {#if found.total > found.values.length}
               <button class="text-accent mb-2 ml-3 text-xs hover:underline" onclick={() => more(id)}>Show more ({(found.total - found.values.length).toLocaleString('en')} left)</button>
             {/if}

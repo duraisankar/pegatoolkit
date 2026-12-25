@@ -1,5 +1,6 @@
-import { cell, stamp } from '../core/export.ts'
+import { cell } from '../core/export.ts'
 import type { Table } from '../core/pipe.ts'
+import { stamp } from '../core/zone.ts'
 import { shown } from './format.ts'
 
 /** A result table as CSV, with times as they are shown. */

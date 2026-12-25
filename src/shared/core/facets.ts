@@ -22,15 +22,15 @@ export type Matcher = (wanted: string[]) => (value: string) => boolean
 const raw = (v: string) => (v.includes('*') ? v : quote(v))
 const testOf = (matcher: Matcher, values: string[]) => matcher(values.map(raw))
 
-/** The values to list, with those in the query even when nothing has them now. */
-export function listed(values: FacetValue[], { only, not }: Picked, matcher: Matcher) {
+/** The values to list, with those in the query even when they are not among them. `missing` is the count of those. */
+export function listed(values: FacetValue[], { only, not }: Picked, matcher: Matcher, missing: number | null = 0) {
   const on = testOf(matcher, only)
   const off = testOf(matcher, not)
   const found = values.map((v) => ({ ...v, on: on(v.value), off: off(v.value) }))
-  const missing = [...new Set([...only, ...not])] // a query can name a value twice
+  const added = [...new Set([...only, ...not])] // a query can name a value twice
     .filter((v) => !values.some((x) => testOf(matcher, [v])(x.value)))
-    .map((value) => ({ value, count: 0, on: only.includes(value), off: not.includes(value) }))
-  return [...missing, ...found]
+    .map((value) => ({ value, count: missing, on: only.includes(value), off: not.includes(value) }))
+  return [...added, ...found]
 }
 
 /** The first values that hold a text, and those that are picked wherever they stand. */
@@ -48,6 +48,15 @@ export function toggled(picked: Picked, value: string, matcher: Matcher): Picked
   const not = without(picked.not)
   if (only.length === picked.only.length && not.length === picked.not.length) only.push(value)
   return { only, not }
+}
+
+/** Whether a query asks for each of some values. */
+export const allPicked = (values: string[], { only }: Picked, matcher: Matcher) => values.length > 0 && values.every(testOf(matcher, only))
+
+/** Picks several values as one, or lets go of them when all are picked. */
+export function toggledAll(picked: Picked, values: string[], matcher: Matcher): Picked {
+  const without = (list: string[]) => list.filter((v) => !values.includes(v) && !values.some(testOf(matcher, [v])))
+  return { only: [...without(picked.only), ...(allPicked(values, picked, matcher) ? [] : values)], not: without(picked.not) }
 }
 
 /** Leaves a value out. */

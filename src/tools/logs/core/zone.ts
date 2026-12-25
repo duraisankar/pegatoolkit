@@ -10,6 +10,9 @@ export interface Zones {
   written: string
 }
 
+/** A time as the log writes it. */
+export const stamp = (ms: number) => new Date(ms).toISOString().replace('T', ' ').replace('.', ',').slice(0, 23)
+
 /** Whether this browser knows a zone. */
 export function isZone(zone: unknown): zone is string {
   try {

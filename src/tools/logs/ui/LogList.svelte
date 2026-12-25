@@ -1,10 +1,16 @@
 <script lang="ts">
   import { untrack } from 'svelte'
   import ColumnEdge from '#shared/ui/ColumnEdge.svelte'
+  import ColumnFilter from '#shared/ui/ColumnFilter.svelte'
+  import { below, ContextMenu, isMenuKey } from '#shared/ui/context-menu.svelte.ts'
+  import Options from '#shared/ui/ContextMenu.svelte'
   import Icon from '#shared/ui/Icon.svelte'
   import { HEAD, ROW, Scroller } from '#shared/ui/scroller.svelte.ts'
-  import { KINDS } from '../core/fields.ts'
-  import { brief, type LogColumn, TIME_WIDTH } from './columns.ts'
+  import { wordAt } from '../core/entry.ts'
+  import { KINDS, kindOf } from '../core/fields.ts'
+  import { matcher, picked } from '../core/query.ts'
+  import { brief, type LogColumn, sorted, TIME_WIDTH } from './columns.ts'
+  import { actionsFor, fieldsFor, type Target } from './entry-actions.ts'
   import { BARS, INKS, ROW_TINTS, when } from './format.ts'
   import Marks from './Marks.svelte'
   import { logs } from './state.svelte.ts'
@@ -85,14 +91,48 @@
     await logs.selectPlace(placeAt(line))
     list.show(line)
   }
+  const menu = new ContextMenu<Target>()
+  /** Looks up what the menu needs to know of an entry. Null when another search is shown by then. */
+  async function target(place: number, column: Target['column'], text = ''): Promise<Target | null> {
+    const { version } = logs
+    let row
+    await logs.doing(async () => ([row] = await logs.client!.ask('rows', [place], fieldsFor(column), false)))
+    return row && version === logs.version ? { row, place, column, text } : null
+  }
+  /** What is selected in a message, or else the word at the pointer. */
+  function textAt(e: MouseEvent, message: Element): string {
+    const selection = getSelection()
+    const range = selection && !selection.isCollapsed ? selection.getRangeAt(0) : null
+    // The range has the text as it is in the log. The selection would join its spaces.
+    if (range && message.contains(range.commonAncestorContainer)) return range.toString().trim()
+    const caret = document.caretPositionFromPoint(e.clientX, e.clientY)
+    const node = caret?.offsetNode
+    return node instanceof Text && message.contains(node) ? wordAt(node.data, caret!.offset) : ''
+  }
+  function options(e: MouseEvent & { currentTarget: HTMLElement }, place: number) {
+    const cell = (e.target as Element).closest('[role=gridcell]')
+    const at = cell ? [...e.currentTarget.children].indexOf(cell) : -1
+    const column = at === 0 ? 'time' : (logs.columns[at - 1]?.id ?? null)
+    const text = column === 'message' ? textAt(e, cell!.querySelector('[data-message] > span')!) : ''
+    list.box.focus({ preventScroll: true }) // where the keyboard goes when the menu closes
+    menu.open(e, target(place, column, text))
+  }
   function onkeydown(e: KeyboardEvent) {
-    if (e.metaKey || e.ctrlKey || e.altKey) return
+    if (e.metaKey || e.ctrlKey || e.altKey || (e.target as HTMLElement).closest('[popover]')) return
+    if (isMenuKey(e)) {
+      if (logs.place < 0) return
+      const { place } = logs
+      list.show(placeAt(place))
+      return menu.openAt(e, target(place, null), () => below(`entry-${place}`, list.box))
+    }
     const to = list.goal(e.key, logs.place >= 0 ? placeAt(logs.place) : list.first - 1)
     if (to === undefined || total === 0) return
     e.preventDefault()
     go(to)
   }
 </script>
+
+<Options {menu} label="Entry options" actions={actionsFor} />
 
 <div
   bind:this={list.box}
@@ -114,10 +154,17 @@
       {#if filler}<ColumnEdge label="Time" width={logs.display.columns.widths.time ?? TIME_WIDTH} start={hold} set={(to) => setWidth('time', to)} done={sized} reset={() => resetWidth('time')} />{/if}
     </div>
     {#each logs.columns as c (c.id)}
-      <div class="relative flex min-w-0 items-center px-2" role="columnheader">
+      <div class="relative flex min-w-0 items-center gap-1 px-2" role="columnheader">
         <span class="truncate">{c.label}</span>
         {#if c.id === 'message'}
-          <button class="ml-1 grid size-5 shrink-0 place-items-center rounded {full ? 'hover:text-ink' : 'text-accent bg-pick'}" type="button" aria-label="Cut messages to fit" aria-pressed={!full} title={full ? 'Messages are shown in full. Cut them to fit.' : 'Messages are cut to fit. Show them in full.'} onclick={toggleFit}><Icon name="wrap" class="size-3.5" /></button>
+          <button class="grid size-5 shrink-0 place-items-center rounded {full ? 'hover:text-ink' : 'text-accent bg-pick'}" type="button" aria-label="Cut messages to fit" aria-pressed={!full} title={full ? 'Messages are shown in full. Cut them to fit.' : 'Messages are cut to fit. Show them in full.'} onclick={toggleFit}><Icon name="wrap" class="size-3.5" /></button>
+        {:else if !logs.layout.showFacets}
+          {const id = $derived(c.id)}
+          <ColumnFilter label={c.label} asked={logs.isPicked(id)} picked={picked(logs.query, id)} pick={({ only, not }) => logs.pick(id, only, not)} matcher={(wanted) => matcher(id, wanted)} load={(find, limit) => logs.choices(id, find, limit)} sort={(values) => sorted(id, values)} brief={(value) => brief(id, value)}>
+            {#snippet mark(value)}
+              {#if id === 'level'}<span class="h-3.5 w-1 shrink-0 rounded-xs {BARS[kindOf(value)]}" aria-hidden="true"></span>{/if}
+            {/snippet}
+          </ColumnFilter>
         {/if}
         <!-- The last column ends where the list does. The edge before it sizes it. -->
         {#if !isLast(c)}
@@ -136,13 +183,14 @@
         <!-- svelte-ignore a11y_interactive_supports_focus -->
         <div
           id="entry-{place}"
-          class="border-line/60 grid cursor-pointer items-center border-b font-mono text-xs whitespace-nowrap {place === logs.place ? 'bg-pick' : `${row ? ROW_TINTS[row.kind] : ''} hover:bg-hover`}"
+          class="border-line/60 grid cursor-pointer items-center border-b font-mono text-xs whitespace-nowrap {place === logs.place ? 'bg-pick' : `${row ? ROW_TINTS[row.kind] : ''} hover:bg-hover`} {place === menu.at?.on.place ? 'outline-accent -outline-offset-1 outline' : ''}"
           style:grid-template-columns={template}
           style:height="{ROW}px"
           role="row"
           aria-rowindex={line + 2}
           aria-selected={place === logs.place}
           onclick={() => logs.select(place)}
+          oncontextmenu={(e) => options(e, place)}
         >
           {#if row}
             <div class="flex h-full min-w-0 items-center gap-2 pl-1.5" role="gridcell"><span class="h-4.5 w-1 shrink-0 rounded-xs {BARS[KINDS[row.kind]]}" aria-hidden="true"></span><span class="truncate">{when(row.time)}</span></div>

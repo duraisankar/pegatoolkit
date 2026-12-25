@@ -1,4 +1,4 @@
-import type { IconName } from '#shared/ui/Icon.svelte'
+import type { Action } from '#shared/ui/context-menu.svelte.ts'
 import { END } from '../core/event-types.ts'
 import { lineOf, pathText } from '../core/extract.ts'
 import { rowOf } from '../core/filter.ts'
@@ -11,14 +11,6 @@ import { copy, save } from './files.ts'
 import { bookmarks } from './overview/bookmarks.svelte.ts'
 import { app } from './state.svelte.ts'
 
-export interface Action {
-  label: string
-  icon: IconName
-  run: () => void
-  /** The shortcut that does the same. */
-  key?: string
-  disabled?: boolean
-}
 const nameOf = COLUMNS.find((c) => c.id === 'name')!.value
 const when = (test: boolean, action: () => Action): Action[] => (test ? [action()] : [])
 

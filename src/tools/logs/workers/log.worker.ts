@@ -15,6 +15,8 @@ export interface LogInfo {
   files: LogFile[]
   skipped: Skipped[]
   extent: Range
+  /** The different levels, as written. */
+  levels: string[]
 }
 
 export interface Progress {
@@ -57,6 +59,7 @@ const calls = {
       files: log.files,
       skipped,
       extent: [log.time[0], log.time[log.count - 1]],
+      levels: engine.levels(),
     }
   },
   /** One answer with all that the page needs, so that it never shows the rows of one search with the counts of another. */
@@ -71,6 +74,7 @@ const calls = {
   nextError: (place: number, step: 1 | -1) => engine.nextError(place, step),
   /** Values of a field in all entries, for suggestions. */
   values: (field: FieldId, find: string, limit: number) => engine.facet(field, null, find, limit),
+  choices: (query: string, range: Range | null, field: FieldId, find: string, limit: number) => engine.choices(query, range, field, find, limit),
   groups: (errorsOnly: boolean, limit: number) => engine.groups(errorsOnly, limit),
   csv: (zones: Zones) => toCsv(engine.log, engine.matched, zones),
   logs: () => toLogs(engine.log, logSources, engine.matched),

@@ -287,35 +287,46 @@ export function queryLanguage<F extends string, P extends string>(vocabulary: Vo
     return out
   }
 
-  /** Replaces what a query asks of a field. */
-  function setField(query: string, field: F, only: string[], not: string[] = []): string {
-    let q = ''
+  /** A query as something can be added to it: `a OR b` has to be in brackets before. One that can't be run is left out. */
+  function opened(query: string): { q: string; node: Part | null; pipe: string } {
     let pipe = ''
     try {
       const [search, rest] = splitPipe(query)
-      q = search
       if (rest !== null) pipe = `| ${rest.trim()}`
-      const node = parseQuery(q)
-      // `a OR b` has to be in brackets before anything is added to it.
-      if (node?.type === 'or' && !node.wrapped) q = `(${q.trim()})`
-      else {
-        const kept: string[] = []
-        let at = 0
-        for (const c of clauses(node)) {
-          if (fieldOf(c) !== field) continue
-          kept.push(q.slice(at, c.from))
-          at = c.to
-        }
-        kept.push(q.slice(at))
-        q = kept.map((s) => s.trim()).filter(Boolean).join(' ')
-      }
+      const node = parseQuery(search)
+      return { q: node?.type === 'or' && !node.wrapped ? `(${search.trim()})` : search, node, pipe }
     } catch {
-      q = '' // it could not be run either
+      return { q: '', node: null, pipe }
+    }
+  }
+
+  /** Replaces what a query asks of a field. */
+  function setField(query: string, field: F, only: string[], not: string[] = []): string {
+    let { q, node, pipe } = opened(query)
+    if (node?.type !== 'or' || node.wrapped) {
+      const kept: string[] = []
+      let at = 0
+      for (const c of clauses(node)) {
+        if (fieldOf(c) !== field) continue
+        kept.push(q.slice(at, c.from))
+        at = c.to
+      }
+      kept.push(q.slice(at))
+      q = kept.map((s) => s.trim()).filter(Boolean).join(' ')
     }
     // An AND may be left without one of its sides.
     q = q.replace(/^AND(?:\s+|$)|(?:^|\s+)AND$/g, '').replace(/ AND AND /g, ' AND ')
     const list = (values: string[]) => (values.length === 1 ? `${field}=${quote(values[0])}` : `${field} IN (${values.map(quote).join(', ')})`)
     return [q, only.length ? list(only) : '', not.length ? `NOT ${list(not)}` : '', pipe].filter(Boolean).join(' ')
+  }
+
+  /** Asks for a text as well, or leaves out what has it. */
+  function addText(query: string, text: string, not = false): string {
+    const { q, node, pipe } = opened(query)
+    const is = (n: Part) => n.type === 'text' && n.place === anywhere && n.text.toLowerCase() === text.toLowerCase()
+    if (clauses(node).some((c) => (not ? c.type === 'not' && is(c.part) : is(c)))) return query
+    // Always in quotes, as a text from a file can look like a part of a query.
+    return [q.trim(), `${not ? 'NOT ' : ''}"${text.replace(/["\\]/g, '\\$&')}"`, pipe].filter(Boolean).join(' ')
   }
 
   /** What can be highlighted in a text: the plain words and patterns that must match. */
@@ -345,7 +356,7 @@ export function queryLanguage<F extends string, P extends string>(vocabulary: Vo
     return field ? { field, typed: m![2].replace(/"/g, ''), from: cursor - m![2].length } : null
   }
 
-  return { parseQuery, picked, setField, highlights, valueAt }
+  return { parseQuery, picked, setField, addText, highlights, valueAt }
 }
 
 /** Splits a query at its first `|`. The second part is null without one. */

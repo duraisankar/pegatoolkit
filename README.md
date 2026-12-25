@@ -56,11 +56,12 @@ Then run `npm run deploy`. The free Spark plan is enough: these are static files
 All files are merged into one list in time order. Lines below an entry, such as a stack trace, belong to it. The line Pega adds with an exception's hash is folded into the exception, unless other threads wrote in between.
 
 - **Search** takes Splunk-like queries; see below.
-- **Filters** list the values of a field with their counts. Selecting one changes the query, which always says what is shown.
-- **The chart** shows entries over time by level. Drag across it to choose a time; press `0` for all time.
+- **Filters** list the values of a field with their counts. Selecting one changes the query, which always says what is shown. `F` hides or shows them. While they are hidden, the head of each column has the same list.
+- **The chart** shows entries over time by level. Drag across it to choose a time; press `0` for all time. Select a level above it to search for that level.
 - **Messages** are cut to fit the list. The button beside the Message heading shows them in full, and the list then scrolls sideways.
 - **Details** show all fields of an entry and its stack trace, with Pega's own frames folded. **Rules in the stack** names the activities, data transforms and other rules that were running.
 - **Follow requestor** shows everything one requestor did, on every node. Users, threads and request IDs can be followed too. **Surrounding lines** shows what the file has around an entry. **Back** returns.
+- **Right-click an entry** for what fits the place you click. A value can be shown only, excluded, searched for on its own or counted; a word or selected text in a message can be searched for or excluded; a time can start or end what is shown. Every entry also has entries with the same message, its surrounding lines, what all nodes logged within 10 seconds, whom to follow, and copying as text or JSON. `Shift+F10` opens the menu for the selected entry.
 - **Groups** shows errors that say the same as one line, leaving out numbers and IDs, with their root cause, nodes and users.
 - **Export** saves what was found as CSV, or as log text that opens here again.
 
@@ -137,7 +138,7 @@ The language is that of the [log viewer](#searching-logs), without its commands.
 - **Any other name is a property**, on any page and at any depth. Letter case does not matter. More of the way makes it narrower: `Address.City`, `pxResults(2).pyLabel`, or `pyWorkPage.pyStatusWork` with the name of the page.
 - **`primary.`, `param.`, `local.`, `target.` and `source.`** look at the top of that page of the event, and `page.` at the top of any. `*` stands for any levels: `primary.*.pyLabel`, or `param.*=O-1` for any parameter with that value.
 - A dot before a name makes it a property when a field has the same name: `.status=Open`.
-- **Filters**, at the left, list the values of each column with their counts, as in the log viewer; `L` hides or shows them. The head of a column has the same list. Selecting a value changes the query, and so does **Problems**, which is `is=problem`.
+- **Filters**, at the left, list the values of each column with their counts, as in the log viewer; `L` hides or shows them. While they are hidden, the head of each column has the same list. Selecting a value changes the query, and so does **Problems**, which is `is=problem`.
 - **Words** are looked for in all data of an event, and all have to be there. Put text with spaces, `=` or `|` in quotes.
 
 In the tree a row stands for a begin and its end, so it matches when either does, and `NOT` leaves it out when either does. Suggestions for properties come from the selected event.

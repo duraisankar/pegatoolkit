@@ -8,7 +8,7 @@ export { clauses, fieldOf, QueryError, quote, splitPipe, unquote } from '#shared
 export type Place = 'any' | 'message' | 'stack'
 export type Node = language.Node<FieldId, Place>
 
-export const { parseQuery, picked, setField, highlights, valueAt } = language.queryLanguage<FieldId, Place>({
+export const { parseQuery, picked, setField, addText, highlights, valueAt } = language.queryLanguage<FieldId, Place>({
   fieldNamed,
   places: { message: 'message', msg: 'message', stack: 'stack', trace: 'stack', _raw: 'any' },
   anywhere: 'any',

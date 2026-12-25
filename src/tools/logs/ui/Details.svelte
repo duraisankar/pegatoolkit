@@ -3,6 +3,7 @@
   import { drag } from '#shared/ui/drag.ts'
   import Icon from '#shared/ui/Icon.svelte'
   import type { Details } from '../core/engine.ts'
+  import { entryText } from '../core/entry.ts'
   import { FIELD, FIELDS, type Field, type FieldId, KINDS } from '../core/fields.ts'
   import { BARS, clock, day } from './format.ts'
   import Marks from './Marks.svelte'
@@ -36,17 +37,12 @@
       return null
     }
   })
-  const raw = $derived(d ? [d.message, d.body].filter(Boolean).join('\n') : '')
 
   let copied = $state('')
   async function copy(id: string, text: string) {
-    try {
-      await navigator.clipboard.writeText(text)
-      copied = id
-      setTimeout(() => copied === id && (copied = ''), 1500)
-    } catch {
-      logs.error = 'The browser did not allow copying.'
-    }
+    if (!(await logs.copy(text))) return
+    copied = id
+    setTimeout(() => copied === id && (copied = ''), 1500)
   }
 
   const clamp = (w: number) => Math.max(320, Math.min(innerWidth - 480, w))
@@ -104,7 +100,7 @@
         <button class="btn" title="Show what the file has before and after this entry" onclick={() => logs.surroundings(d!.row, d!.fields.file)}><Icon name="lines" />Surrounding lines</button>
         {#if d.fields.requestor}<button class="btn" title="Show all this requestor did, on every node" onclick={() => logs.follow('requestor', d!.fields.requestor)}><Icon name="path" />Follow requestor</button>{/if}
         <button class="btn" title="Show entries that say the same" onclick={() => logs.drill(`group=${d!.fields.group}`)}><Icon name="groups" />Same message</button>
-        <button class="btn" onclick={() => copy('all', raw)}><Icon name={copied === 'all' ? 'check' : 'copy'} />{copied === 'all' ? 'Copied' : 'Copy text'}</button>
+        <button class="btn" onclick={() => copy('all', entryText(d!))}><Icon name={copied === 'all' ? 'check' : 'copy'} />{copied === 'all' ? 'Copied' : 'Copy text'}</button>
       </div>
       <section class="px-4 pt-3" aria-label="Message">
         {#if json}{#if json.before}<p class="font-mono text-xs">{json.before}</p>{/if}<pre class="font-mono text-xs leading-5 wrap-anywhere whitespace-pre-wrap"><Marks text={json.text} /></pre>
