@@ -4,7 +4,13 @@ export const tool: Tool = {
   id: 'trace',
   path: 'tracer-viewer',
   name: 'Tracer viewer',
-  icon: 'waterfall',
+  icon: [
+    ['bar', 'M6.5 12h8'],
+    ['problem', 'M9.5 15.5h8'],
+    ['faint', 'M11.5 19h3'],
+    ['shape', 'M26 20.5a5.25 5.25 0 1 1-10.5 0a5.25 5.25 0 0 1 10.5 0'],
+    ['line', 'M20.75 17.75v2.75l1.75 1.25'],
+  ],
   zone: 'bg-drop-teal',
   tint: 'bg-tool-teal/10 text-tool-teal',
   card: {

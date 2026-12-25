@@ -4,7 +4,7 @@ export const tool: Tool = {
   id: 'sample',
   path: 'sample',
   name: 'Sample viewer',
-  icon: 'page', // a name from src/shared/ui/Icon.svelte
+  icon: [['faint', 'M6.5 12h12M6.5 15.5h8M6.5 19h10']], // TODO: its card's picture, simplified, drawn as in the other tools
   zone: 'bg-drop', // or another of the drop colours in src/app/app.css
   tint: 'bg-hover text-accent', // or the tool colour that goes with it, as in the other tools
   card: {

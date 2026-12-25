@@ -4,7 +4,14 @@ export const tool: Tool = {
   id: 'logs',
   path: 'log-viewer',
   name: 'Log viewer',
-  icon: 'logs',
+  icon: [
+    ['bar', 'M6.5 12v.01M6.5 19v.01'],
+    ['faint', 'M10 12h9M10 19h5'],
+    ['problem', 'M6.5 15.5v.01M10 15.5h7'],
+    ['bar', 'M23.5 23l2.5 2.5'],
+    ['shape', 'M25 19.25a5.25 5.25 0 1 1-10.5 0a5.25 5.25 0 0 1 10.5 0'],
+    ['problem', 'M19.75 16.75v2.25M19.75 21.75v.01'],
+  ],
   zone: 'bg-drop-purple',
   tint: 'bg-tool-purple/10 text-tool-purple',
   card: {

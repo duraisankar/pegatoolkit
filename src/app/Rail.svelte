@@ -4,6 +4,7 @@
   import GitHubLogo from './GitHubLogo.svelte'
   import { NAME, SOURCE } from './project.ts'
   import { theme } from './theme.svelte.ts'
+  import ToolIcon from './ToolIcon.svelte'
   import { TOOLS } from './tools.ts'
 
   interface Props {
@@ -56,17 +57,18 @@
     {@render tip('app', HOME)}
   </div>
   <nav class="flex flex-col gap-1" aria-label="Tools">
-    {#each TOOLS as { id, path, name, icon } (id)}
+    {#each TOOLS as t (t.id)}
+      {const { id, path, name } = $derived(t)}
       {const key = $derived(`tool-${id}`)}
       <div class="relative" role="presentation" onpointerenter={() => (shown = key)} onpointerleave={hide}>
         <a
-          class="hover:text-ink hover:bg-pick grid size-11 place-items-center rounded {id === tool ? 'bg-pick text-ink' : 'text-soft'}"
+          class="hover:bg-pick grid size-11 place-items-center rounded {id === tool ? 'bg-pick' : ''}"
           href="/{path}/"
           target={busy ? '_blank' : undefined}
           aria-label={busy ? `${name} (opens in a new tab)` : name}
           aria-current={id === tool ? 'page' : undefined}
           onfocus={(e) => e.currentTarget.matches(':focus-visible') && (shown = key)}
-          onblur={hide}><Icon name={icon} class="size-6" /></a
+          onblur={hide}><ToolIcon tool={t} /></a
         >
         {@render tip(key, name)}
       </div>
