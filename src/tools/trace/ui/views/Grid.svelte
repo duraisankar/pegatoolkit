@@ -217,7 +217,7 @@
         <!-- svelte-ignore a11y_click_events_have_key_events -->
         <div
           id="r{row}"
-          class="grid cursor-default items-center {level ? EDGE[level] : ''} {row === app.selected ? 'bg-pick' : level ? ROW_TINT[level] : slot >= 0 ? 'ruleset-row' : 'hover:bg-hover'} {slot === OTHER ? 'ruleset-other' : COLOURS[slot]?.deep ? 'ruleset-deep' : ''} {app.isContext(row) ? 'text-soft' : ''}"
+          class="border-ink/5 grid cursor-default items-center border-b {level ? EDGE[level] : ''} {row === app.selected ? 'bg-pick' : level ? ROW_TINT[level] : slot >= 0 ? 'ruleset-row' : 'hover:bg-hover'} {slot === OTHER ? 'ruleset-other' : COLOURS[slot]?.deep ? 'ruleset-deep' : ''} {app.isContext(row) ? 'text-soft' : ''}"
           role="row"
           tabindex="-1"
           aria-rowindex={list.first + k + 2}

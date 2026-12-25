@@ -40,14 +40,16 @@ const FAILURES = {
 
 export type View = 'tree' | 'table' | 'waterfall' | 'overview' | 'compare'
 /** The views of one trace. Their order gives the number keys. */
-export const VIEWS: [View, string][] = [['tree', 'Tree'], ['table', 'Table'], ['waterfall', 'Waterfall'], ['overview', 'Overview']] // prettier-ignore
+export const VIEWS: [View, string][] = [['table', 'Table'], ['tree', 'Tree'], ['waterfall', 'Waterfall'], ['overview', 'Overview']] // prettier-ignore
+/** The view a trace opens in. */
+export const FIRST = VIEWS[0][0]
 
 class AppState {
   trace = $state.raw<Trace | null>(null)
   /** The file being opened. The demo is downloaded first; its size is 0 when the server gave none. */
   loading = $state.raw<{ name: string; read: number; size: number; events: number; downloading?: boolean } | null>(null)
   error = $state('')
-  view = $state<View>('tree')
+  view = $state(FIRST)
   /** Only the table lists begins and ends apart. */
   mode: Mode = $derived(this.view === 'table' ? 'table' : 'tree')
   filters = $state.raw<Filters>({})
@@ -61,8 +63,8 @@ class AppState {
   /** Whether the view shows the events themselves, which filters act on. */
   listing = $derived(this.view !== 'overview' && this.view !== 'compare')
   /** The last view that listed events, and the last one that was not the overview. */
-  #last: View = 'tree'
-  #before: View = 'tree'
+  #last = FIRST
+  #before = FIRST
   /** Whether the details show the end of a begin and end pair. */
   showEnd = $state(false)
   prefs = $state(loadPrefs(PREFS, DEFAULTS))
@@ -207,7 +209,7 @@ class AppState {
     this.clearSearch()
     this.filters = {}
     this.problems = false
-    this.view = 'tree'
+    this.view = FIRST
     this.panel = 'event'
     const marks = new Uint8Array(t.count)
     for (let i = 0; i < t.count; i++) if (t.depth[i] === 0) marks[i] = 1

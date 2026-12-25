@@ -89,8 +89,8 @@ This is a part of Splunk's language, not all of it: there is no `eval`, `join` o
 
 ## Views
 
+- **Table** lists every event in file order, begin and end separately. A trace opens in this view.
 - **Tree** nests events and colours rows by ruleset, in blues and purples. The six colours go to your own rulesets first, then to the most used `Pega-*` ones; the rest are grey.
-- **Table** lists every event in file order, begin and end separately.
 - **Waterfall** shows the tree against time.
 - **Overview** has lists about the whole trace: failures, exceptions, alerts, the slowest and largest events, hotspots, repeated queries and bookmarks. Select an event there to see its details; any other view then shows it in place.
 

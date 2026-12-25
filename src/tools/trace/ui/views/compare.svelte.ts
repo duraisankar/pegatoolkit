@@ -3,7 +3,7 @@ import { rowOf } from '../../core/filter.ts'
 import type { Trace } from '../../core/trace.ts'
 import type { CompareMessage } from '../../workers/compare.worker.ts'
 import CompareWorker from '../../workers/compare.worker.ts?worker'
-import { app } from '../state.svelte.ts'
+import { app, FIRST } from '../state.svelte.ts'
 
 /** The open trace (left) next to a second one (right). */
 class Compare {
@@ -81,7 +81,7 @@ class Compare {
     this.at = -1
     this.folded = false
     this.#opened = new Set()
-    if (app.view === 'compare') app.setView('tree')
+    if (app.view === 'compare') app.setView(FIRST)
   }
 
   /** Makes the right trace the open one, so the other views show it. */

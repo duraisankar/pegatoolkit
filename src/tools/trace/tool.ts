@@ -9,7 +9,7 @@ export const tool: Tool = {
   tint: 'bg-tool-teal/10 text-tool-teal',
   card: {
     opens: 'Opens the zip you save from the Tracer window in Pega, or the XML file inside it.',
-    points: ['Tree, table and waterfall', 'Slowest events, hotspots and repeated queries', 'Two traces side by side'],
+    points: ['Table, tree and waterfall', 'Slowest events, hotspots and repeated queries', 'Two traces side by side'],
   },
   page: {
     title: 'Tracer viewer for Pega: open Tracer files in your browser',
@@ -25,7 +25,7 @@ export const tool: Tool = {
       description: 'Opens Pega Tracer zip and XML files in the browser, without uploading them.',
       screenshot: '/screenshot.webp',
       features: [
-        'Tree, table and waterfall views',
+        'Table, tree and waterfall views',
         'Lists of failures, exceptions, alerts, slowest events and repeated queries',
         'Side-by-side comparison of two traces',
         'Search, filters and bookmarks',

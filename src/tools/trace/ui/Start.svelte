@@ -11,8 +11,8 @@
   let { pick, demo, error, chooser = $bindable() }: { pick?: () => void; demo?: () => void; error?: string; chooser?: HTMLButtonElement } = $props()
 
   const VIEWS: [IconName, string, string][] = [
-    ['tree', 'Tree', 'Activities, steps, rules and queries nested as they ran, coloured by ruleset.'],
     ['table', 'Table', 'Every event in file order, begin and end separately.'],
+    ['tree', 'Tree', 'Activities, steps, rules and queries nested as they ran, coloured by ruleset.'],
     ['waterfall', 'Waterfall', 'The tree against time, so gaps and slow steps stand out.'],
     ['overview', 'Overview', 'Failures, exceptions, alerts, the slowest and largest events, hotspots and repeated queries.'],
     ['compare', 'Compare', 'Two traces side by side, with gaps where only one of them has an event.'],
