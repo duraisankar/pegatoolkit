@@ -1,4 +1,4 @@
-import { cell } from '../core/export.ts'
+import { cell } from '../core/csv.ts'
 import type { Table } from '../core/pipe.ts'
 import { stamp } from '../core/zone.ts'
 import { shown } from './format.ts'

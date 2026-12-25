@@ -1,35 +1,7 @@
-import { FileError, writeZip } from '#shared/core/zip.ts'
-import { FIELDS, type FieldId } from './fields.ts'
-import { type Log, valueOf } from './log.ts'
+import { checkCopy } from '#shared/core/copying.ts'
+import { writeZip } from '#shared/core/zip.ts'
+import type { Log } from './log.ts'
 import { readAgain, type Source } from './open.ts'
-import { stamp, toShown, type Zones } from './zone.ts'
-
-/** A cell of a CSV file. A spreadsheet would run a text that starts like a formula, so those get a quote in front. */
-export function cell(value: string): string {
-  const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value
-  return /[",\r\n]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe
-}
-
-const PART = 5000 // entries turned into text at a time
-
-/** Entries as a table, with every field and the lines below. Times are as they are shown. */
-export async function toCsv(log: Log, rows: Uint32Array, zones: Zones): Promise<Blob> {
-  const fields = FIELDS.filter((f) => f.id !== 'group')
-  const columns = fields.map((f) => log.columns[f.id as Exclude<FieldId, 'group'>])
-  const line = (cells: string[]) => cells.map(cell).join(',') + '\r\n'
-  const parts: Blob[] = [new Blob(['\ufeff', line([zones.shown ? `Time (${zones.shown})` : 'Time', ...fields.map((f) => f.label), 'Line', 'Message', 'Lines below'])])] // the mark makes Excel read it as UTF-8
-  for (let from = 0; from < rows.length; from += PART) {
-    let text = ''
-    const some = rows.subarray(from, from + PART)
-    const messages = await log.messages.read(some.map((r) => log.message[r]))
-    const bodies = await log.bodies.read(some.map((r) => log.body[r]))
-    some.forEach((r, i) => {
-      text += line([stamp(toShown(log.time[r], zones)), ...columns.map((c) => valueOf(c, r)), String(log.line[r]), messages[i], bodies[i]])
-    })
-    parts.push(new Blob([text]))
-  }
-  return new Blob(parts, { type: 'text/csv' })
-}
 
 /** Entries as they are in the files. One file gives a text; more give a zip with a text for each. Both open here again, with the same nodes. */
 export async function toLogs(log: Log, sources: Source[], rows: Uint32Array): Promise<{ blob: Blob; zip: boolean }> {
@@ -39,13 +11,9 @@ export async function toLogs(log: Log, sources: Source[], rows: Uint32Array): Pr
   return { blob: await writeZip(files.map(({ name, blob }) => ({ name: name.replace(/\.gz$/i, '').replace(/\.(log|txt)$/i, '') + '.txt', blob }))), zip: true }
 }
 
-/** More would freeze the page it is pasted into, and is far more than an AI assistant reads. */
-const MAX_COPY = 10e6
-
 /** The same as one text to paste. Entries of several files are under the name of theirs, as lines do not name their node. */
-export async function toText(log: Log, sources: Source[], rows: Uint32Array, max = MAX_COPY): Promise<string> {
-  const size = rows.reduce((n, r) => n + log.end[r] - log.start[r], 0)
-  if (size > max) throw new FileError(`This is ${(size / 1e6).toFixed(1)} MB of text, and up to ${max / 1e6} MB can be copied. Narrow the search, or export a text file instead.`)
+export async function toText(log: Log, sources: Source[], rows: Uint32Array, max?: number): Promise<string> {
+  checkCopy(rows.reduce((n, r) => n + log.end[r] - log.start[r], 0), max)
   const texts = await Promise.all((await readEntries(log, sources, rows)).map(async ({ name, blob }) => ({ name, text: (await blob.text()).trimEnd() })))
   return texts.length <= 1 ? (texts[0]?.text ?? '') : texts.map(({ name, text }) => `==> ${name} <==\n${text}`).join('\n\n')
 }

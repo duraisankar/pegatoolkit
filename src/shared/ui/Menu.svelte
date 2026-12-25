@@ -3,10 +3,11 @@
   interface Props {
     label: string
     class?: string
+    disabled?: boolean
     button: Snippet
     children: Snippet<[() => void]>
   }
-  let { label, class: cls = 'btn', button, children }: Props = $props()
+  let { label, class: cls = 'btn', disabled = false, button, children }: Props = $props()
   const id = $props.id()
   let trigger: HTMLButtonElement
   let panel: HTMLDivElement
@@ -39,7 +40,7 @@
   })
 </script>
 
-<button bind:this={trigger} class={cls} popovertarget={id} aria-label={label} title={label}>{@render button()}</button>
+<button bind:this={trigger} class={cls} {disabled} popovertarget={id} aria-label={label} title={label}>{@render button()}</button>
 <!-- A list that the menu is in must not scroll with it. -->
 <div bind:this={panel} bind:offsetHeight={height} {id} popover="auto" ontoggle={place} onwheel={(e) => e.stopPropagation()}>
   {#if open}{@render children(close)}{/if}

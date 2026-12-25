@@ -37,7 +37,7 @@ export const tool: Tool = {
         'Search language with facets and a histogram',
         'Repeated errors grouped with their root cause',
         'Everything one requestor, user or thread did',
-        'Export as CSV or text, or copy to the clipboard',
+        'Export as text, or copy to the clipboard',
       ],
     },
   },

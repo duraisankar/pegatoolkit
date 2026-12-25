@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { cell, toCsv, toLogs, toText } from '#tools/logs/core/export.ts'
+import { cell } from '#tools/logs/core/csv.ts'
+import { toLogs, toText } from '#tools/logs/core/export.ts'
 import { template } from '#tools/logs/core/groups.ts'
 import { openLogs } from '#tools/logs/core/open.ts'
 import { ask, found, HASH, line, open, REQ, STACK } from './helpers.ts'
@@ -153,15 +154,6 @@ describe('groups', () => {
 describe('exporting', () => {
   it('writes cells that a spreadsheet shows and does not run', () => {
     expect([cell('a'), cell('a,"b"'), cell('=1+1'), cell('-x\ny')]).toEqual(['a', '"a,""b"""', "'=1+1", '"\'-x\ny"'])
-  })
-  it('writes a table', async () => {
-    const { log } = await open(FILES)
-    const csv = await (await toCsv(log, Uint32Array.of(2, 3), { shown: '', written: 'UTC' })).text()
-    expect(csv).toMatch(/^\ufeff?Time,Level,Node/)
-    expect(csv).toContain('"2026-01-05 09:00:02,000",ERROR,web-0,')
-    const moved = await (await toCsv(log, Uint32Array.of(2, 3), { shown: 'Asia/Kolkata', written: 'UTC' })).text()
-    expect(moved).toMatch(/^\ufeff?Time \(Asia\/Kolkata\),Level,Node/)
-    expect(moved).toContain('"2026-01-05 14:30:02,000",ERROR,web-0,')
   })
   it('writes logs that open again with the same entries', async () => {
     const { log, sources, engine } = await open(FILES)

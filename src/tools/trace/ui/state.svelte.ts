@@ -9,6 +9,7 @@ import { Opening, type Told } from '#shared/ui/opening.svelte.ts'
 import { Settings } from '#shared/ui/settings.svelte.ts'
 import { isRow, type Mode, PROBLEM, problemsInside, rowFlags, rowOf, scopeOf, valueCounts, visibleRows, withAncestors } from '../core/filter.ts'
 import { coverOf, during } from '../core/cover.ts'
+import { listedEvents } from '../core/extract.ts'
 import { fieldFor } from '../core/fields.ts'
 import { highlights, picked, pickTest, setField } from '../core/query.ts'
 import { hitRows, leftBy, OPEN } from '../core/search.ts'
@@ -39,7 +40,7 @@ interface Layout {
 
 /** Why event data could not be read back after a trace was opened. */
 export const UNREADABLE = 'The file moved or changed on disk since you opened it. Open it again.'
-const FAILURES = {
+export const FAILURES = {
   moved: UNREADABLE,
   full: 'The browser ran out of memory for this trace. Close other tabs, then try again.',
   what: 'The trace',
@@ -121,6 +122,8 @@ class AppState {
     return this.trace && this.match ? withAncestors(this.trace, this.match) : this.inTime
   })
   rows = $derived(this.trace ? visibleRows(this.trace, this.mode, this.#expanded.marks, this.keep, this.focus) : new Int32Array(0))
+  /** Marks the events that the view lists, also those in collapsed rows. */
+  listed = $derived(this.trace ? listedEvents(this.trace, this.mode, this.keep, this.scope) : new Uint8Array(0))
   /** Marks the rows that the search found, or null without one. */
   #hits = $derived(this.trace && this.#search.plan && hitRows(this.trace, this.#search.plan, this.mode))
   /** The same with begins and ends apart, as in the table. */

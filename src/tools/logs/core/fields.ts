@@ -1,6 +1,6 @@
 /**
  * What is known about an entry besides its time and text. One list for the
- * query language, the facets, the columns, the details and the CSV.
+ * query language, the facets, the columns and the details.
  */
 export interface Field {
   id: string

@@ -63,11 +63,11 @@ All files are merged into one list in time order. Lines below an entry, such as 
 - **Follow requestor** shows everything one requestor did, on every node. Users, threads and request IDs can be followed too. **Surrounding lines** shows what the file has around an entry. **Back** returns.
 - **Right-click an entry** for what fits the place you click. A value can be shown only, excluded, searched for on its own or counted; a word or selected text in a message can be searched for or excluded; a time can start or end what is shown. Every entry also has entries with the same message, its surrounding lines, what all nodes logged within 10 seconds, whom to follow, and copying as text or JSON. `Shift+F10` opens the menu for the selected entry.
 - **Groups** shows errors that say the same as one line, leaving out numbers and IDs, with their root cause, nodes and users.
-- **Export** saves what was found as CSV, or as a text file that opens here again: a `.txt`, or a zip of them when the entries are from several files. **Copy text** puts the same text on the clipboard, up to 10 MB, to paste in an AI assistant or elsewhere. Check it for customer data first.
+- **Export** saves what was found as a text file that opens here again: a `.txt`, or a zip of them when the entries are from several files. **Copy text** puts the same text on the clipboard, up to 10 MB, to paste in an AI assistant or elsewhere. Check it for customer data first.
 
 `E` and `Shift+E` step through errors and `/` goes to the search. Press `?` for all keyboard shortcuts.
 
-Times are shown as they are in the file, until you choose a time zone above the chart. Logs do not name the zone they were written in, so check that too: it is UTC until you change it. All times then follow, also those in CSV files; times inside messages, and exported log text, stay as they are. Your choice is remembered.
+Times are shown as they are in the file, until you choose a time zone above the chart. Logs do not name the zone they were written in, so check that too: it is UTC until you change it. All times then follow, also those in a table saved as CSV; times inside messages, and exported log text, stay as they are. Your choice is remembered.
 
 Pega cuts long logger, thread and application names on the left; the viewer shows what is left of them.
 
@@ -152,6 +152,8 @@ Press `?` for all keyboard shortcuts.
 
 - **Bookmarks** (`B`) mark events and can have a note. They stay in this browser and come back when you open the same trace again, zipped or not. Only event positions and your notes are stored, for the 50 traces used last.
 - **Copy path** copies what contains an event as text, such as `A --> B[Step-2]`.
+- **Export** saves the events that the view lists as a `.txt` file for an AI assistant: all of them, or what a search, the focus or the time chosen in the waterfall leaves. In the tree and the waterfall, the events that contain what was found are listed too. The text is in [TOON](https://toonformat.dev). It starts with an overview, one line for each event with its depth, type, name, status and times. Then follows all that the file holds of each event, also its pages, messages and SQL. Nothing is left out; it is shorter than the XML as names in a list are written once, and a page that did not change since an earlier event only names the line that has it. **Copy for AI** puts the same text on the clipboard, up to 10 MB. It holds the customer data that is in the trace, so check that you may share it.
+- **Copy XML**, also under Export, copies those events as they are in the file, up to 10 MB.
 - **Save with contents as XML** saves an event and everything inside it as a trace that opens here and in Pega-TracerViewer.
 
 ## Compare two events
@@ -169,7 +171,7 @@ Choose or drop two traces at once (no more than two), or open one and choose **C
 
 # Good to know
 
-Files are read in pieces and only what is needed of them stays in memory, compressed. Keep the file where it is while it is open: an unzipped trace is read from it when you open an event, and logs when you export them as logs.
+Files are read in pieces and only what is needed of them stays in memory, compressed. Keep the file where it is while it is open: an unzipped trace is read from it when you open an event or export, and logs when you export them.
 
 `firebase.json` limits what the page may connect to: only the two demo files, which a start page downloads when someone chooses **Try with a demo trace file** or **Try with a demo log file**. The browser blocks everything else.
 

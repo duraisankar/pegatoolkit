@@ -2,9 +2,11 @@
   import ColumnList from '#shared/ui/ColumnList.svelte'
   import ConfirmClose from '#shared/ui/ConfirmClose.svelte'
   import DisplayMenu from '#shared/ui/DisplayMenu.svelte'
+  import ExportMenu from '#shared/ui/ExportMenu.svelte'
   import Icon from '#shared/ui/Icon.svelte'
   import Menu from '#shared/ui/Menu.svelte'
   import { bytes, COLUMNS } from './columns.ts'
+  import { copyForAi, copyListed, saveForAi } from './files.ts'
   import GoToLine from './GoToLine.svelte'
   import SearchBar from './SearchBar.svelte'
   import { app, VIEWS } from './state.svelte.ts'
@@ -16,6 +18,16 @@
   let confirmClose: ConfirmClose | undefined = $state()
   const comparing = $derived(app.view === 'compare')
   const nested = $derived(app.view === 'tree' || app.view === 'waterfall')
+
+  /** What an export would hold. */
+  const listed = $derived.by(() => {
+    if (app.match) {
+      const found = app.match.reduce((n, is) => n + is, 0)
+      return `The ${found.toLocaleString()} ${found === 1 ? 'event' : 'events'} found${nested ? ', and what contains them' : ''}`
+    }
+    if (app.inTime) return 'The events in the chosen time'
+    return app.scope ? 'The event in focus and its contents' : 'All events'
+  })
 
   function onkeydown(e: KeyboardEvent) {
     if (e.key.toLowerCase() === 'g' && !e.metaKey && !e.ctrlKey && !e.altKey && !(e.target as HTMLElement).closest('input, textarea, select, dialog, [popover]')) {
@@ -73,6 +85,19 @@
       {#if !comparing}<button class="btn" disabled={!app.listing} aria-pressed={app.listing && app.layout.showFilters} title="Show or hide the filters (L)" aria-keyshortcuts="l" onclick={() => app.toggleFilters()}><Icon name="filter" />Filters</button>{/if}
       {#if !comparing}<button class="btn" disabled={!app.listing} aria-pressed={app.listing && app.problems} title="Show only warnings, failures and exceptions" onclick={() => app.toggleProblems()}><Icon name="problem" />Problems</button>{/if}
       <button class="btn" aria-pressed={app.view === 'overview'} title="Overview ({VIEWS.length})" aria-keyshortcuts={String(VIEWS.length)} onclick={() => app.toggleOverview()}><Icon name="overview" />Overview</button>
+      {#if !comparing}
+        <ExportMenu
+          label="Export the events listed"
+          what={listed}
+          empty={!app.listed.includes(1)}
+          disabled={!app.listing || app.searching !== null}
+          file={{ name: 'Text file (TXT)', hint: 'All data, for AI: shorter than XML (TOON)', save: () => saveForAi(t) }}
+          texts={[
+            { name: 'Copy for AI', hint: 'The same text, to paste', copy: () => copyForAi(t) },
+            { name: 'Copy XML', hint: 'All data, as in the file', copy: () => copyListed(t) },
+          ]}
+        />
+      {/if}
       <DisplayMenu settings={app.settings} saves="the columns with their order and widths, and the colours">
         <label class="border-line flex items-center gap-2 border-b px-3 py-2">
           <input type="checkbox" bind:checked={app.display.types} />

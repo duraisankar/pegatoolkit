@@ -1,10 +1,9 @@
 import { report, serve } from '#shared/core/worker.ts'
 import { Engine, type Range, type Request, type Result, type Row } from '../core/engine.ts'
-import { toCsv, toLogs, toText } from '../core/export.ts'
+import { toLogs, toText } from '../core/export.ts'
 import type { FieldId } from '../core/fields.ts'
 import type { LogFile } from '../core/log.ts'
 import { type Input, openLogs, type Skipped, type Source } from '../core/open.ts'
-import type { Zones } from '../core/zone.ts'
 import { readersFor } from './readers.ts'
 
 /** What the page knows about the open logs. The entries themselves stay here. */
@@ -76,7 +75,6 @@ const calls = {
   values: (field: FieldId, find: string, limit: number) => engine.facet(field, null, find, limit),
   choices: (query: string, range: Range | null, field: FieldId, find: string, limit: number) => engine.choices(query, range, field, find, limit),
   groups: (errorsOnly: boolean, limit: number) => engine.groups(errorsOnly, limit),
-  csv: (zones: Zones) => toCsv(engine.log, engine.matched, zones),
   logs: () => toLogs(engine.log, logSources, engine.matched),
   text: () => toText(engine.log, logSources, engine.matched),
 }

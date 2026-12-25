@@ -39,6 +39,7 @@ export const tool: Tool = {
         'Lists of failures, exceptions, alerts, slowest events and repeated queries',
         'Side-by-side comparison of two traces',
         'Search by field and by the values on pages, with filters and bookmarks',
+        'Export what a search finds as text for an AI assistant, or copy it as XML',
       ],
     },
   },

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { eventAtLine, extract, lineRange, pathText } from '#tools/trace/core/extract.ts'
+import { StoreWriter } from '#shared/core/packed.ts'
+import { eventAtLine, extract, lineRange, listedEvents, pathText, toTrace, toXml } from '#tools/trace/core/extract.ts'
+import { withAncestors } from '#tools/trace/core/filter.ts'
 import { indexTrace } from '#tools/trace/core/source.ts'
 import { ev, step } from './helpers.ts'
 
@@ -44,5 +46,45 @@ describe('extract', () => {
     const latin = await indexTrace(new Blob([bytes]), 'latin.xml')
     const again = await indexTrace(await extract(latin, 0), 'again.xml')
     expect(name(again, 0)).toBe('é')
+  })
+})
+
+describe('exporting what is listed', () => {
+  const only = (...rows: number[]) => Uint8Array.from({ length: t.count }, (_, i) => Number(rows.includes(i)))
+  const places = (marks: Uint8Array) => [...marks].flatMap((is, i) => (is ? [i] : []))
+
+  it('takes everything when nothing is filtered', () => expect(places(listedEvents(t, 'tree', null, null))).toHaveLength(t.count))
+  it('takes begins and ends apart in the table', () => expect(places(listedEvents(t, 'table', only(4), null))).toEqual([4]))
+  it('takes the end of each row of the tree, also of those around what was found', () => {
+    expect(places(listedEvents(t, 'tree', withAncestors(t, only(2)), null))).toEqual([0, 1, 2, 4, 5])
+  })
+  it('leaves out what is not in focus', () => {
+    const focus = Uint8Array.from([0, 1, 1, 0, 1, 0, 0])
+    expect(places(listedEvents(t, 'tree', withAncestors(t, only(2)), focus))).toEqual([1, 2, 4])
+  })
+  it('saves events that are apart as a trace that opens again', async () => {
+    const part = await open(await (await toTrace(t, only(0, 2, 3, 6))).text())
+    expect([...part.line]).toEqual([0, 2, 3, 6].map((i) => t.line[i]))
+  })
+  it('copies the events as they are in the file', async () => {
+    expect(await toXml(t, only(2, 6))).toBe(`<tracelog>\n${source[2]}\n${source[6]}\n</tracelog>\n`)
+  })
+  it('does not copy more than can be pasted', async () => {
+    await expect(toXml(t, only(2), 10)).rejects.toThrow('Narrow the search')
+  })
+  it('saves events far apart in a large packed trace', async () => {
+    const xml = Array.from({ length: 60 }, (_, i) => ev('Flow', `n${i}`, { Data: String(i).padEnd(200_000, 'x') }))
+    const text = `<tracelog>${xml.join('\n')}</tracelog>`
+    const large = await open(text)
+    const writer = new StoreWriter()
+    await writer.add(new TextEncoder().encode(text))
+    const packed = { ...large, store: await writer.finish() }
+    const some = [0, 1, 3, 20, 21, 45, 59]
+    const marks = Uint8Array.from(xml, (_, i) => Number(some.includes(i)))
+    for (const from of [large, packed]) {
+      const saved = await (await toTrace(from, marks)).text()
+      expect(some.every((i) => saved.includes(xml[i]))).toBe(true)
+      expect((await open(saved)).count).toBe(some.length)
+    }
   })
 })
