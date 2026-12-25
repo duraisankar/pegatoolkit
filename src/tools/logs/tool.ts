@@ -5,10 +5,10 @@ export const tool: Tool = {
   path: 'log-viewer',
   name: 'Log viewer',
   icon: 'logs',
+  zone: 'bg-drop-purple',
   card: {
-    text: 'For what happened on your nodes, from the PegaRULES logs.',
+    opens: 'Opens the zip of logs you download from Pega Studio or Pega Cloud, or single log files.',
     points: ['All nodes merged in time order', 'Repeated errors grouped, with their root cause', 'Everything one requestor or user did'],
-    opens: 'Opens a zip with the logs of one node or many, or single log files.',
   },
   page: {
     title: 'Log viewer for Pega: open PegaRULES logs in your browser',

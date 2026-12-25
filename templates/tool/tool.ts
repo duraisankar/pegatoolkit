@@ -5,10 +5,10 @@ export const tool: Tool = {
   path: 'sample',
   name: 'Sample viewer',
   icon: 'page', // a name from src/shared/ui/Icon.svelte
+  zone: 'bg-drop', // or another of the drop colours in src/app/app.css
   card: {
-    text: 'TODO: when to use this tool.',
+    opens: 'TODO: which files it opens, and where people get them.',
     points: ['TODO: what it shows', 'TODO: what it finds', 'TODO: what else it does'],
-    opens: 'TODO: which files it opens.',
   },
   page: {
     title: 'Sample viewer for Pega: TODO what it opens',

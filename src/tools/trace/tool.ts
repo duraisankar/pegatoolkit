@@ -5,10 +5,10 @@ export const tool: Tool = {
   path: 'tracer-viewer',
   name: 'Tracer viewer',
   icon: 'waterfall',
+  zone: 'bg-drop',
   card: {
-    text: 'For one flow that is slow or fails, recorded with Pega Tracer.',
+    opens: 'Opens the zip you save from the Tracer window in Pega, or the XML file inside it.',
     points: ['Tree, table and waterfall', 'Slowest events, hotspots and repeated queries', 'Two traces side by side'],
-    opens: 'Opens the zip saved from Tracer, or the XML inside it.',
   },
   page: {
     title: 'Tracer viewer for Pega: open Tracer files in your browser',

@@ -6,6 +6,7 @@
   import Questions from '#app/Questions.svelte'
   import StartPage from '#app/StartPage.svelte'
   import type { IconName } from '#shared/ui/Icon.svelte'
+  import { tool } from '../tool.ts'
 
   let { pick, demo, error, chooser = $bindable() }: { pick?: () => void; demo?: () => void; error?: string; chooser?: HTMLButtonElement } = $props()
 
@@ -41,6 +42,7 @@
   limit="Up to 2 GB each, unzipped"
   intro="Drop the zip you saved from Tracer anywhere on this page. An unzipped XML file works too. Open one trace, or two to compare them."
   parts={{ title: 'Four views of one trace, and a comparison of two', items: VIEWS }}
+  zone={tool.zone}
   demoLabel="Try with a demo trace file"
   bind:chooser
   {pick}
@@ -48,7 +50,7 @@
   {error}
   {picture}
 >
-  <HowTo title="How to open a Pega trace and find the problem" steps={STEPS} image="/screenshot.webp" alt="A Pega trace open as a waterfall: activities, steps and database queries nested as they ran, each with a bar against time." />
+  <HowTo title="How to open a Pega trace and find the problem" steps={STEPS} image="/screenshot.webp" alt="A Pega trace open as a waterfall: activities, steps and database queries nested as they ran, each with a bar against time." zone={tool.zone} />
 
   <Questions title="Questions about the tracer viewer">
     <Question title="How do I open a Pega Tracer file?" open>Save the trace from the Tracer window in Pega, then drop the saved zip or XML file on this page. You don't need Java, an account or access to the Pega system it came from.</Question>

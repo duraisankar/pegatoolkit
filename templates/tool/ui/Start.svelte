@@ -2,6 +2,7 @@
 <script lang="ts">
   import StartPage from '#app/StartPage.svelte'
   import type { IconName } from '#shared/ui/Icon.svelte'
+  import { tool } from '../tool.ts'
 
   let { pick, error, chooser = $bindable() }: { pick?: () => void; error?: string; chooser?: HTMLButtonElement } = $props()
 
@@ -11,4 +12,4 @@
   ]
 </script>
 
-<StartPage title="TODO: what this page opens" hint="or drop one here" formats={['.txt', '.log']} limit="TODO: how large they can be" intro="TODO: which files can be opened." parts={{ title: 'TODO: what it does for you', items: PARTS }} bind:chooser {pick} {error} />
+<StartPage title="TODO: what this page opens" hint="or drop one here" formats={['.txt', '.log']} limit="TODO: how large they can be" intro="TODO: which files can be opened." parts={{ title: 'TODO: what it does for you', items: PARTS }} zone={tool.zone} bind:chooser {pick} {error} />

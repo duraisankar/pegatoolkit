@@ -6,16 +6,16 @@
   let { class: cls = '' }: { class?: string } = $props()
 
   const PROMISES: [IconName, string, string][] = [
-    ['cloudOff', 'Nothing is sent to a server.', 'The browser blocks the page from connecting to anything but its demo files.'],
+    ['cloudOff', 'Nothing is sent to a server.', 'This app has no backend. Its code runs only on your computer.'],
     ['storageOff', 'Your file is not stored.', 'This site keeps no copy of it.'],
     ['computer', 'All processing is client-side.', 'Unzipping, reading and searching happen in your browser.'],
   ]
 </script>
 
-<ul class="grid gap-y-3 {cls}">
+<ul class="grid gap-y-5 {cls}">
   {#each PROMISES as [icon, claim, detail] (claim)}
-    <li class="flex gap-3">
-      <Icon name={icon} class="text-accent size-6" />
+    <li class="flex gap-4">
+      <span class="bg-hover text-accent grid size-12 shrink-0 place-items-center rounded-md"><Icon name={icon} class="size-8 stroke-[1.2]" /></span>
       <p class="text-soft text-pretty"><strong class="text-ink block font-semibold">{claim}</strong> {detail}</p>
     </li>
   {/each}

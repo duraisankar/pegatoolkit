@@ -16,11 +16,13 @@ export interface Tool {
   path: string
   name: string
   icon: IconName
+  /** Its colour, as a class: of its drop zone, and of its icon on the home page. */
+  zone: string
   /** Its card on the home page. */
   card: {
-    text: string
-    points: string[]
+    /** Which files it opens, and where people get them. */
     opens: string
+    points: string[]
   }
   page: PageInfo & {
     /** Structured data: what kind of app this is. */

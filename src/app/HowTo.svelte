@@ -6,10 +6,10 @@
     /** A screenshot in public/, 1440 by 810, of synthetic data. */
     image: string
     alt: string
-    /** The colour behind the screenshot, as a class. The same as the drop zone's. */
-    zone?: string
+    /** The tool's colour, as a class. */
+    zone: string
   }
-  let { title, steps, image, alt, zone = 'bg-drop' }: Props = $props()
+  let { title, steps, image, alt, zone }: Props = $props()
   const id = $props.id()
 </script>
 

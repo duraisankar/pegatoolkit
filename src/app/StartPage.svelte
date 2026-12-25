@@ -20,8 +20,8 @@
     limit: string
     /** Which files can be opened, in a sentence or two. */
     intro: string
-    /** The colour of the drop zone, as a class. */
-    zone?: string
+    /** The tool's colour, as a class. */
+    zone: string
     /** Drawn above the button. */
     picture?: Snippet
     /** The button that opens the tool's demo file. Without it there is none. */
@@ -32,7 +32,7 @@
     /** More sections, below the parts. */
     children?: Snippet
   }
-  let { title, error = '', pick, chooser = $bindable(), hint, formats, limit, intro, zone = 'bg-drop', picture, demoLabel, demo, parts, children }: Props = $props()
+  let { title, error = '', pick, chooser = $bindable(), hint, formats, limit, intro, zone, picture, demoLabel, demo, parts, children }: Props = $props()
 </script>
 
 <!-- Four text sizes: 3xl for the title, xl for section headings, base for what is under them, sm for the rest. Headings are semibold, as in the app. -->

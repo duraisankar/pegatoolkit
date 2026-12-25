@@ -1,5 +1,6 @@
 <!-- The home page. The build also renders it into index.html, so it must not touch the browser while rendering. -->
 <script lang="ts">
+  import Icon from '#shared/ui/Icon.svelte'
   import { NAME, SOURCE } from '../project.ts'
   import Promises from '../Promises.svelte'
   import { TOOLS } from '../tools.ts'
@@ -17,15 +18,17 @@
 
     <div class="mt-10 grid gap-6 md:grid-cols-2">
       {#each TOOLS as t (t.id)}
-        <!-- The link's ::after covers the card, so a click anywhere in it opens the tool. -->
-        <section class="border-line hover:border-soft relative flex flex-col items-start rounded-md border p-6">
-          <h2 class="text-xl font-semibold">{t.name}</h2>
-          <p class="mt-1 text-base">{t.card.text}</p>
-          <ul class="text-soft mt-3 mb-5">
+        <!-- The link's ::after covers the card, so a click anywhere in it opens the tool. It also shows the focus. -->
+        <section class="border-line hover:border-soft group relative flex flex-col rounded-md border p-6">
+          <div class="flex items-center gap-4">
+            <span class="{t.zone} grid size-12 shrink-0 place-items-center rounded-md text-white"><Icon name={t.icon} class="size-8 stroke-[1.2]" /></span>
+            <h2 class="flex-1 text-xl font-semibold"><a class="after:outline-accent after:absolute after:inset-0 after:rounded-md focus-visible:outline-none focus-visible:after:outline-2" href="/{t.path}/">{t.name}</a></h2>
+            <Icon name="next" class="text-soft group-hover:text-ink size-6" />
+          </div>
+          <p class="mt-4 text-base">{t.card.opens}</p>
+          <ul class="text-soft mt-3">
             {#each t.card.points as point (point)}<li>{point}</li>{/each}
           </ul>
-          <p class="mt-auto">{t.card.opens}</p>
-          <a class="bg-accent text-on-accent mt-4 flex h-10 items-center rounded px-5 font-semibold after:absolute after:inset-0 focus-visible:outline-offset-2" href="/{t.path}/">Open the {t.name.toLowerCase()}</a>
         </section>
       {/each}
     </div>
