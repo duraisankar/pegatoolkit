@@ -1,4 +1,5 @@
-/** Opens a .zip or .xml as a stream of byte chunks plus a random-access Blob. */
+/** Opens a .zip or .xml as a stream of byte chunks, plus a store to read any event from later. */
+import { type Store, storeOf, StoreWriter } from '#shared/core/packed.ts'
 import { FileError, inflate, listEntries, packedEntry, readBlob } from '#shared/core/zip.ts'
 
 const MAX_XML = 2 ** 32 - 1 // offsets are Uint32
@@ -7,8 +8,7 @@ export interface Source {
   size: number
   chunks: AsyncGenerator<Uint8Array<ArrayBuffer>>
   /** Complete only after `chunks` is drained. */
-  blob: () => Blob
-  unzipped: boolean
+  store: () => Promise<Store>
 }
 
 export async function openSource(file: Blob): Promise<Source> {
@@ -20,15 +20,14 @@ export async function openSource(file: Blob): Promise<Source> {
     throw new FileError('This file is UTF-16. Save it as UTF-8 and open it again.')
   }
   checkSize(file.size)
-  return { size: file.size, chunks: readBlob(file), blob: () => file, unzipped: false }
+  return onDisk(file)
 }
+
+const onDisk = (file: Blob): Source => ({ size: file.size, chunks: readBlob(file), store: async () => storeOf(file) })
 
 function checkSize(size: number) {
   if (size > MAX_XML) throw new FileError('This trace is over 4 GB, which is more than the viewer can index.')
 }
-
-export const NO_ROOM =
-  'The browser has no room for the unzipped trace. Private windows hold a little under 2 GB; other windows need that much free disk space. You can also unzip the file yourself and open the XML, which needs no extra space.'
 
 async function openZip(file: Blob): Promise<Source> {
   const entries = (await listEntries(file)).filter((e) => /\.xml$/i.test(e.name) && !e.name.startsWith('__MACOSX/'))
@@ -37,24 +36,17 @@ async function openZip(file: Blob): Promise<Source> {
   const entry = entries.reduce((a, b) => (b.size > a.size ? b : a))
   checkSize(entry.size)
   const packed = await packedEntry(file, entry)
-  if (entry.method === 0) return { size: packed.size, chunks: readBlob(packed), blob: () => packed, unzipped: false }
+  if (entry.method === 0) return onDisk(packed)
 
-  // Deflate has no random access, so keep the unzipped bytes as a Blob. The
-  // browser moves large blobs to its own temp storage and deletes them later.
-  const parts: Blob[] = []
+  // Deflate has no random access, so keep what is unzipped, packed again in blocks that have.
+  const writer = new StoreWriter()
   async function* unzip() {
     for await (const chunk of inflate(packed, entry.size)) {
-      parts.push(new Blob([chunk]))
       yield chunk
-    }
-    // A browser short of space drops blobs silently. Find out now, not mid-search.
-    for (const part of parts) {
-      await part.slice(-1).arrayBuffer().catch(() => {
-        throw new FileError(NO_ROOM)
-      })
+      await writer.add(chunk)
     }
   }
-  return { size: entry.size, chunks: unzip(), blob: () => new Blob(parts), unzipped: true }
+  return { size: entry.size, chunks: unzip(), store: () => writer.finish() }
 }
 
 /** Encoding from the XML declaration; UTF-8 when there is none. */
@@ -82,5 +74,5 @@ export async function indexTrace(file: Blob, fileName: string, onProgress?: (rea
   }
   const index = indexer?.finish()
   if (!index?.count) throw new FileError('No trace events found. Is this a Pega Tracer file?')
-  return { ...index, blob: source.blob(), unzipped: source.unzipped, fileName, encoding }
+  return { ...index, store: await source.store(), fileName, encoding }
 }

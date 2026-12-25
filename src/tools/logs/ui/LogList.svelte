@@ -79,10 +79,6 @@
     if (target.place === 0 && line === 0) list.scrollTo(0)
     else list.jump(line)
   })
-  const wheel = (node: HTMLElement) => {
-    node.addEventListener('wheel', list.onwheel, { passive: false })
-    return () => node.removeEventListener('wheel', list.onwheel)
-  }
 
   async function go(line: number) {
     line = Math.max(0, Math.min(total - 1, line))
@@ -91,8 +87,7 @@
   }
   function onkeydown(e: KeyboardEvent) {
     if (e.metaKey || e.ctrlKey || e.altKey) return
-    const now = logs.place >= 0 ? placeAt(logs.place) : list.first - 1
-    const to = { ArrowDown: now + 1, ArrowUp: now - 1, PageDown: now + list.page, PageUp: now - list.page, Home: 0, End: total - 1 }[e.key]
+    const to = list.goal(e.key, logs.place >= 0 ? placeAt(logs.place) : list.first - 1)
     if (to === undefined || total === 0) return
     e.preventDefault()
     go(to)
@@ -102,7 +97,7 @@
 <div
   bind:this={list.box}
   bind:clientHeight={list.height}
-  {@attach wheel}
+  {@attach list.wheel()}
   class="min-h-0 flex-1 overflow-auto"
   role="grid"
   aria-label="Log entries"

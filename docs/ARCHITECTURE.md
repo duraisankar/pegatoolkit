@@ -20,7 +20,7 @@ src/
     fonts/             Source Sans 3, served from the site itself
   shared/            Building blocks that know no tool
     core/              Zip files, workers, strings, error messages, the query language
-    ui/                Icon, Menu, dialogs, the query field, filters, long lists, display settings, downloads
+    ui/                Icon, Menu, dialogs, the query field, filters, long lists, dragging, opening files, display settings, downloads
   tools/<id>/        One tool, complete
     tool.ts            Its name, address, icon, home page card and page description
     main.ts            Starts its page
@@ -72,22 +72,38 @@ export type Calls = typeof calls
 serve(calls)
 
 // ui/state.svelte.ts
-const client = new WorkerClient<Calls>(new OpenWorker())
-const summary = await client.ask('open', file)
+const summary = await this.opening.run([file.name], async (told, signal) => {
+  const client = new WorkerClient<Calls, Progress>(new OpenWorker(), told, signal)
+  return await client.ask('open', file)
+})
 ```
+
+`Opening` in `src/shared/ui/opening.svelte.ts` runs one job at a time, holds how far it is for the page, and stops it when the user cancels or opens something else. Once a job has its answer it is over, so cancelling can't end a worker that the page goes on using. A worker that dies fails every question, also later ones. A worker that is closed answers none, so what waits for it does not go on.
+
+State where only some combinations make sense is one value, not several flags: `null`, or an object with an `is` that says which case it is. `ui/search.svelte.ts` of the tracer viewer is an example.
 
 An error that people should read is a `FileError`, with a message written for them. `explain` in `src/shared/core/failure.ts` puts the others into words.
 
 The two tools hold their files differently:
 
-- **Tracer viewer.** A trace is never held in memory. A worker reads it once in 8 MB chunks and keeps an index: where each event starts, plus the values shown in the grid. Opening an event reads just that event. Search answers what it can from the index, and re-reads only the events that this leaves open, in up to four workers. The index is handed to the page, so its workers do not use `serve`.
-- **Log viewer.** Logs are held in memory, in one worker, so that any search takes a moment only. That worker lets up to four others read the files, or the logs in a zip, at the same time. Each makes a `Part` of one file, and `joinParts` puts them together. Each different message and stack trace is kept once, as most of a log is the same traces again. The page asks the worker for the rows in view. Every part of a query keeps the entries it found, so changing one filter works out only that one.
+- **Tracer viewer.** A trace is never held in memory. A worker reads it once in chunks and keeps an index: where each event starts, plus the values shown in the grid. Opening an event reads just that event. Search answers what it can from the index, and re-reads only the events that this leaves open, in up to four workers. The index is handed to the page, which gives it to the workers that search or compare.
+- **Log viewer.** One worker holds what is kept of the files: for each entry its time, its place in the file and a number for each field, and each different value, message and stack trace once. Most of a log is the same texts again, so this is a small part of it. Files are read by a `LogWriter` (`core/writer.ts`), about 1 MB at a time. It hands on batches of entries with only the values and texts it did not see before, and a `LogBuilder` (`core/log.ts`) puts these together, each text once. Several files that make up 200 MB or more are read by up to four workers, each with its own `LogWriter`. Fewer are read in the worker that holds the log, by the same code. Files in a zip count one by one. The worker that holds the log asks for each batch, so none pile up. A text search unpacks the texts block by block. Saving entries as a log reads the files again. The answer to a search has the first rows to show with it, and the page asks for others as they come into view. The entries that parts of a query found are kept for the next query, up to 8 MB, so changing one filter works out only that one.
 
 Both search with the language in `src/shared/core/query.ts`. It reads the text of a query and knows no fields. Each tool passes its own names to `queryLanguage` in its `core/query.ts`, and finds what matches in its own way. So new syntax works in every tool, and a new field takes a line in one `core/fields.ts`.
 
 In a trace, a name that is no field is a property of the event or its pages. Properties are not in the index, as there are millions of values; `core/properties.ts` finds them in the XML. `core/search.ts` keeps for each part of a query what is known of each event: no, yes, or not read yet. That tells which events have to be read, and gives right results for `NOT` while a search still runs. The column filters and Problems have no state of their own: they change the text of the query. What one search read is handed to the next, so that this does not read the file again.
 
-A zip can't be read from the middle, so a trace in one is unzipped into a `Blob`. The browser may keep a large one in its own temporary storage until the page closes.
+A zip can't be read from the middle, so a trace in one is packed again in blocks of 1 MB that can, by `src/shared/core/packed.ts`. The log viewer keeps its texts in such blocks too.
+
+### Memory
+
+People open large files on laptops, beside other programs, so memory counts more than the last bit of speed.
+
+- Never hold a whole file, or a second copy of anything that grows with it. Read in chunks, and keep what repeats once.
+- A buffer that is no longer needed goes to `release` in `src/shared/core/release.ts`. The browser alone collects late, and lets tens of MB pile up. Chunks from `zip.ts` are released once the next one is asked for.
+- A number for each entry goes in an `IdList`, which uses one or two bytes where that is enough. Texts go through an `Interner`, as each small text from a `TextDecoder` costs Chrome some 200 bytes.
+- What ends has to end its workers. A trace that nothing shows any more is released in `ui/App.svelte`.
+- Measure the browser's processes, not the JavaScript heap, which leaves out most of it.
 
 ## Security and privacy
 
@@ -99,6 +115,8 @@ Each tool keeps its settings in one item, through `Settings` in `src/shared/ui/s
 
 ## Decisions
 
+- **Chrome and Edge on a PC or laptop**, in current versions. There are no workarounds for other browsers, and no layouts for phones.
+- **Large sets of logs are read by up to four workers.** 400 MB in four files open in under 2 s, not over 3 s, with a peak of about 340 MB, not 250 MB. For a single file or less than 200 MB, one more worker saves only some tenths of a second, so there the worker that holds the log reads them itself.
 - **One package, not a monorepo.** One person or team releases everything together. The import rules give the separation without the setup.
 - **The list of tools is written out**, not found by scanning folders. It sets their order, and shows at a glance what is on the site.
 - **A tool's address is its `path`, not its `id`.** The id names its folders in the code.

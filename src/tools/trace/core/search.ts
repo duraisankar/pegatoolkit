@@ -6,6 +6,8 @@
  * Every part of a query keeps what is known of each event: NO, OPEN or YES. In
  * that order AND is the lowest, OR the highest, and NOT turns them around.
  */
+import { readStore } from '#shared/core/packed.ts'
+import { release } from '#shared/core/release.ts'
 import { clauses, fieldOf, isExact, unquote } from '#shared/core/query.ts'
 import { type FieldId, knownField } from './fields.ts'
 import { FROM_END, isRow, type Mode } from './filter.ts'
@@ -143,9 +145,9 @@ function openEvents(t: Trace, plan: Plan): Uint32Array<ArrayBuffer> {
 }
 
 /** Where the events to read are, for the workers. */
-export type SearchInput = Pick<Trace, 'blob' | 'encoding' | 'offset' | 'length'>
+export type SearchInput = Pick<Trace, 'store' | 'encoding' | 'offset' | 'length'>
 export function inputOf(t: Trace, { events }: Plan): SearchInput {
-  return { blob: t.blob, encoding: t.encoding, offset: events.map((i) => t.offset[i]), length: events.map((i) => t.length[i]) }
+  return { store: t.store, encoding: t.encoding, offset: events.map((i) => t.offset[i]), length: events.map((i) => t.length[i]) }
 }
 
 /** What was found in a run of the events to read: for each leaf, the places in that list where it holds. */
@@ -162,7 +164,7 @@ export function addFound(plan: Plan, { from, to, hits }: Found) {
   })
 }
 
-const BATCH = 4 << 20
+const BATCH = 2 << 20
 /** Reading on is faster than starting again for a gap up to this size. */
 const GAP = 256 << 10
 
@@ -182,7 +184,7 @@ export async function searchEvents(t: SearchInput, leaves: Leaf[], worker: numbe
     let end = start + t.length[from]
     for (; to < count && t.offset[to] - end <= GAP && t.offset[to] + t.length[to] - start <= BATCH; to++) end = t.offset[to] + t.length[to]
     if (batch % workers === worker) {
-      const bytes = new Uint8Array(await t.blob.slice(start, end).arrayBuffer())
+      const bytes = await readStore(t.store, start, end)
       const hits: number[][] = leaves.map(() => [])
       const text = decoder.decode(bytes)
       const low = text.toLowerCase()
@@ -202,6 +204,7 @@ export async function searchEvents(t: SearchInput, leaves: Leaf[], worker: numbe
         }
         if (properties.length > 0) for (const k of findProperties(xml, properties, tests as PropertyTest[])) hits[k].push(i)
       }
+      release(bytes)
       onBatch({ from, to, hits })
     }
     from = to

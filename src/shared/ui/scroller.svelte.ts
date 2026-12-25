@@ -1,7 +1,8 @@
 export const ROW = 26
 export const HEAD = 30
-// Browsers cap element height (Firefox lowest, near 17M px). Past this the
-// scrollbar covers the list proportionally and the wheel moves by real pixels.
+// Chrome and Edge cap element height near 33M px, or a quarter of that on a sharp
+// screen that is zoomed in. Past this the scrollbar covers the list
+// proportionally, and the wheel moves by real pixels.
 const MAX = 8_000_000
 
 /** Scrolling for a list of fixed-height rows of which only a few are drawn. */
@@ -56,6 +57,17 @@ export class Scroller {
   /** A shorter list can leave the offset past its end. */
   settle() {
     if (this.top > Math.max(0, this.full - this.view)) this.scrollTo(this.full - this.view)
+  }
+  /** The row that a key goes to from the one at `at`, which is -1 for none. Undefined for other keys. */
+  goal(key: string, at: number): number | undefined {
+    const end = this.#count() - 1
+    const to = { ArrowDown: at + 1, ArrowUp: at - 1, PageDown: at + this.page, PageUp: at - this.page, Home: 0, End: end }[key]
+    return to === undefined ? undefined : Math.max(0, Math.min(end, to))
+  }
+  /** Listens to the wheel on an element, in a way that may keep the browser from scrolling. */
+  wheel = (handle: (e: WheelEvent) => void = this.onwheel) => (node: HTMLElement) => {
+    node.addEventListener('wheel', handle, { passive: false })
+    return () => node.removeEventListener('wheel', handle)
   }
   onwheel = (e: WheelEvent) => {
     if (this.ratio === 1 || e.ctrlKey || e.shiftKey || e.deltaY === 0) return

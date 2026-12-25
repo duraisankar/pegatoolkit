@@ -1,5 +1,11 @@
-/** Reading zip files: what is inside, and each file's contents as chunks. */
-export const CHUNK = 8 << 20
+/**
+ * Reading zip files: what is inside, and each file's contents as chunks. A
+ * chunk is gone once the next one is asked for, so copy what is kept of it.
+ */
+import { release } from './release.ts'
+
+/** Bytes read at a time. Larger chunks are no faster, and take more memory. */
+export const CHUNK = 2 << 20
 
 /** A problem with the file itself, with a message meant for the user. */
 export class FileError extends Error {
@@ -33,7 +39,7 @@ export async function packedEntry(file: Blob, entry: Entry): Promise<Blob> {
 /** Unpacks deflated bytes into full chunks. A size other than the one given means damage. */
 export async function* inflate(packed: Blob, size: number) {
   const reader = packed.stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader()
-  let buf = new Uint8Array(CHUNK)
+  const buf = new Uint8Array(CHUNK)
   let used = 0
   let total = 0
   try {
@@ -49,10 +55,10 @@ export async function* inflate(packed: Blob, size: number) {
         at += take
         if (used === CHUNK) {
           yield buf
-          buf = new Uint8Array(CHUNK)
           used = 0
         }
       }
+      release(value)
     }
   } catch (e) {
     if (e instanceof TypeError) throw new FileError(DAMAGED)
@@ -72,7 +78,9 @@ export async function* readBlob(file: Blob) {
     const buf: ArrayBuffer = await next
     next = read(at)
     next?.catch(() => {}) // surfaced by the await above on the next turn
-    yield new Uint8Array(buf)
+    const chunk = new Uint8Array(buf)
+    yield chunk
+    release(chunk)
   }
 }
 

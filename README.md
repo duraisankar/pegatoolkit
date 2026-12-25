@@ -5,7 +5,7 @@ Browser tools for Pega developers. Files are opened on your computer and never u
 - **Tracer viewer** (`/tracer-viewer/`) opens Pega Tracer files: the `.zip` you save from Tracer, or the `.xml` inside it, up to 2 GB.
 - **Log viewer** (`/log-viewer/`) opens PegaRULES logs: a `.zip` with the logs of one node or of many, or any number of log files, also gzipped, up to 1 GB unzipped.
 
-Use it at **[pegatoolkit.web.app](https://pegatoolkit.web.app/)**.
+Use it at **[pegatoolkit.web.app](https://pegatoolkit.web.app/)**, in a current Chrome or Edge on a PC or laptop.
 
 ## Run it
 
@@ -168,7 +168,7 @@ Choose or drop two traces at once (no more than two), or open one and choose **C
 
 # Good to know
 
-A zip is unzipped into the browser's own temporary storage, so allow free disk space for the unzipped size of a trace. Private windows hold a little under 2 GB; for a bigger trace there, unzip it yourself and open the XML.
+Files are read in pieces and only what is needed of them stays in memory, compressed. Keep the file where it is while it is open: an unzipped trace is read from it when you open an event, and logs when you export them as logs.
 
 `firebase.json` limits what the page may connect to: only the two demo files, which a start page downloads when someone chooses **Try with a demo trace file** or **Try with a demo log file**. The browser blocks everything else.
 

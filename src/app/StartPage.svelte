@@ -3,7 +3,7 @@
   import type { Snippet } from 'svelte'
   import Icon, { type IconName } from '#shared/ui/Icon.svelte'
   import FileTypes from './FileTypes.svelte'
-  import { SOURCE } from './project.ts'
+  import { BROWSERS, SOURCE } from './project.ts'
   import Promises from './Promises.svelte'
 
   interface Props {
@@ -58,7 +58,7 @@
     <div class="mt-6 grid gap-x-16 gap-y-6 md:grid-cols-2">
       <div>
         <p>{intro}</p>
-        <p class="mt-2">Free and <a class="text-accent underline" href={SOURCE}>open source</a>.</p>
+        <p class="mt-2">Works in <strong class="font-semibold">{BROWSERS}</strong>. Free and <a class="text-accent underline" href={SOURCE}>open source</a>.</p>
       </div>
       <div><Promises {tint} /></div>
     </div>

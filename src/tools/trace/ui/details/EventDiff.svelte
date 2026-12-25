@@ -4,7 +4,7 @@
   import { lineOf } from '../../core/extract.ts'
   import { readEvent } from '../../core/trace.ts'
   import { titleOf } from '../columns.ts'
-  import { app, unreadable } from '../state.svelte.ts'
+  import { app, UNREADABLE } from '../state.svelte.ts'
   import DiffNode from './DiffNode.svelte'
   import { pair } from './pair.svelte.ts'
   import PartSwitch from './PartSwitch.svelte'
@@ -35,7 +35,7 @@
         diff = compare(xml)
         if (!diff) failed = 'One of these events is not valid XML, so they can’t be compared.'
       },
-      () => !stale && ((diff = null), (failed = unreadable(t))),
+      () => !stale && ((diff = null), (failed = UNREADABLE)),
     )
     return () => (stale = true)
   })

@@ -10,6 +10,12 @@ export interface Context {
 
 const IP = /^(?:\d{1,3}(?:\.\d{1,3}){3}|[\da-f]*:[\da-f:.]+)$/i
 const ID = /^[A-Z\d]{30,40}$/
+/** The same for bytes. */
+export function isId(b: Uint8Array, from: number, to: number): boolean {
+  if (to - from < 30 || to - from > 40) return false
+  for (let i = from; i < to; i++) if (!((b[i] >= 48 && b[i] <= 57) || (b[i] >= 65 && b[i] <= 90))) return false
+  return true
+}
 
 /**
  * Reads the part of a line that says where a request came from, such as

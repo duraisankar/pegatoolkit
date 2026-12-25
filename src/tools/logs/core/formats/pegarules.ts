@@ -7,7 +7,7 @@
  * are padded to a fixed width, and cut on the left when longer. Context,
  * requestor and user may each be empty, but their spaces stay.
  */
-import type { LogWriter } from '../log.ts'
+import type { LogWriter } from '../writer.ts'
 import type { LogFormat } from './format.ts'
 
 const [NEWLINE, RETURN, SPACE, DASH, COLON, OPEN, CLOSE, PAREN, PAREN_END] = [10, 13, 32, 45, 58, 91, 93, 40, 41]
@@ -89,7 +89,7 @@ function parse(b: Uint8Array, out: LogWriter) {
       out.message(Math.min(context, end), end)
       return true
     }
-    out.set('context', context, requestor - 1)
+    out.context(context, requestor - 1)
     out.set('requestor', requestor, user - 1)
     out.set('user', user, dash - 1)
     const message = Math.min(dash + 2, end)
@@ -99,7 +99,7 @@ function parse(b: Uint8Array, out: LogWriter) {
   }
 
   const size = b.length
-  let line = 1
+  let line = out.line
   let i = b[0] === 0xef && b[1] === 0xbb ? 3 : 0 // byte order mark
   /** Where the lines below the current entry start, or -1 outside an entry. */
   let below = -1
@@ -135,6 +135,10 @@ export const pegarules: LogFormat = {
       i = next < 0 ? -1 : next + 1
     }
     return false
+  },
+  cut(b) {
+    for (let i = b.lastIndexOf(NEWLINE); i > 0; i = b.lastIndexOf(NEWLINE, i - 1)) if (stamped(b, i + 1)) return i + 1
+    return 0
   },
   parse,
 }

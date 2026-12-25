@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { drag } from '#shared/ui/drag.ts'
   import { subjects, tabs as allTabs } from '../panels.ts'
   import { app } from '../state.svelte.ts'
   import Tabs from '../Tabs.svelte'
@@ -25,16 +26,10 @@
 
   const pick = (id: string) => (app.panel = id)
 
-  function drag(e: PointerEvent) {
-    const bar = e.currentTarget as HTMLElement
+  function pull(e: PointerEvent) {
     const at = (p: PointerEvent) => (right ? p.clientX : p.clientY)
-    const from = bar.parentElement![right ? 'offsetWidth' : 'offsetHeight'] + at(e)
-    bar.setPointerCapture(e.pointerId)
-    bar.onpointermove = (m) => resize(from - at(m))
-    bar.onpointerup = bar.onpointercancel = () => {
-      bar.onpointermove = null
-      app.settings.saveLayout()
-    }
+    const from = (e.currentTarget as HTMLElement).parentElement![right ? 'offsetWidth' : 'offsetHeight'] + at(e)
+    drag(e, (m) => resize(from - at(m)), () => app.settings.saveLayout()) // prettier-ignore
   }
   function nudge(e: KeyboardEvent) {
     const by = e.key === (right ? 'ArrowLeft' : 'ArrowUp') ? 24 : e.key === (right ? 'ArrowRight' : 'ArrowDown') ? -24 : 0
@@ -61,7 +56,7 @@
 >
   {#if !dock.window}
     <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
-    <div class="bg-line hover:bg-accent shrink-0 touch-none {right ? 'w-1 cursor-col-resize' : 'h-1 cursor-row-resize'}" role="separator" tabindex="0" aria-orientation={right ? 'vertical' : 'horizontal'} aria-label="Resize details" aria-valuenow={size} onpointerdown={drag} onkeydown={nudge}></div>
+    <div class="bg-line hover:bg-accent shrink-0 touch-none {right ? 'w-1 cursor-col-resize' : 'h-1 cursor-row-resize'}" role="separator" tabindex="0" aria-orientation={right ? 'vertical' : 'horizontal'} aria-label="Resize details" aria-valuenow={size} onpointerdown={pull} onkeydown={nudge}></div>
   {/if}
   <div class="flex min-h-0 min-w-0 flex-1 flex-col">
     <div class="bg-chrome border-line flex shrink-0 items-start gap-2 border-b px-1">

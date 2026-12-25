@@ -34,7 +34,7 @@ export class Indexer {
     this.#scanner.push(chunk)
   }
 
-  finish(): Omit<Trace, 'blob' | 'unzipped' | 'fileName' | 'encoding'> {
+  finish(): Omit<Trace, 'store' | 'fileName' | 'encoding'> {
     this.#scanner.finish()
     const n = this.count
     const cut = <T extends Record<string, { slice(a: number, b: number): unknown }>>(o: T) =>

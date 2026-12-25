@@ -1,21 +1,24 @@
+import { WorkerClient } from '#shared/core/worker.ts'
 import { type Comparison, listRows, swapSides } from '../../core/compare.ts'
 import { rowOf } from '../../core/filter.ts'
 import type { Trace } from '../../core/trace.ts'
-import type { CompareMessage } from '../../workers/compare.worker.ts'
+import type { Calls } from '../../workers/compare.worker.ts'
 import CompareWorker from '../../workers/compare.worker.ts?worker'
-import { app, FIRST } from '../state.svelte.ts'
+import { app } from '../state.svelte.ts'
 
 /** The open trace (left) next to a second one (right). */
 class Compare {
-  left = $state.raw<Trace | null>(null)
-  right = $state.raw<Trace | null>(null)
+  /** Null without a comparison. */
+  #pair = $state.raw<{ left: Trace; right: Trace; result: Comparison | null } | null>(null)
+  left = $derived(this.#pair?.left ?? null)
+  right = $derived(this.#pair?.right ?? null)
   /** Null while the two are being lined up. */
-  result = $state.raw<Comparison | null>(null)
+  result = $derived(this.#pair?.result ?? null)
   /** Selected row of the result, or -1. */
   at = $state(-1)
   folded = $state(false)
   #opened = $state.raw<ReadonlySet<number>>(new Set())
-  #worker: Worker | null = null
+  #client: WorkerClient<Calls> | null = null
 
   rows = $derived(this.result ? listRows(this.result, this.folded, this.#opened) : new Int32Array(0))
   /** Where the selected row is in `rows`; a folded row counts as its fold. */
@@ -43,45 +46,37 @@ class Compare {
     return b % 2 === 1 ? (b + 1) / 2 : 0
   })
 
-  /** Opens a second file and compares the open trace with it. */
-  open(file: File) {
-    app.load(file, (t) => this.#start(app.trace!, t))
-  }
-
-  #start(left: Trace, right: Trace) {
+  /** Lines up two traces, the open one at the left. */
+  async start(left: Trace, right: Trace) {
     this.close()
     app.clearSearch()
-    this.left = left
-    this.right = right
+    this.#pair = { left, right, result: null }
     app.view = 'compare'
-    const fail = (message: string) => {
-      this.close()
-      app.error = `The traces could not be compared (${message}).`
-    }
-    const worker = (this.#worker = new CompareWorker())
-    worker.onerror = (e) => fail(e.message || 'out of memory')
-    worker.onmessage = ({ data: m }: MessageEvent<CompareMessage>) => {
-      if ('error' in m) return fail(m.error)
+    const client = (this.#client = new WorkerClient<Calls>(new CompareWorker()))
+    try {
+      const result = await client.ask('compare', left, right)
       this.#stop()
-      this.result = m.result
-      if (this.differences > 0) this.step(1)
-      else this.select(0)
+      this.#pair = { left, right, result }
+    } catch (e) {
+      this.close()
+      app.error = `The traces could not be compared (${(e as Error).message}).`
+      return
     }
-    worker.postMessage([left, right])
+    if (this.differences > 0) this.step(1)
+    else this.select(0)
   }
-
   #stop() {
-    this.#worker?.terminate()
-    this.#worker = null
+    this.#client?.close()
+    this.#client = null
   }
 
   close() {
     this.#stop()
-    this.left = this.right = this.result = null
+    this.#pair = null
     this.at = -1
     this.folded = false
     this.#opened = new Set()
-    if (app.view === 'compare') app.setView(FIRST)
+    app.leaveCompare()
   }
 
   /** Makes the right trace the open one, so the other views show it. */
@@ -90,9 +85,7 @@ class Compare {
     if (!left || !right || !result) return
     app.show(right)
     app.view = 'compare'
-    this.left = right
-    this.right = left
-    this.result = swapSides(result)
+    this.#pair = { left: right, right: left, result: swapSides(result) }
     this.select(at)
   }
 

@@ -8,14 +8,13 @@
 </script>
 
 <script lang="ts">
-  import { dismissOutside } from './dismiss.ts'
 
   let { intro, examples, fields, use }: { intro: string; examples: Examples[]; fields: [name: string, label: string][]; use: (query: string) => void } = $props()
   let dialog: HTMLDialogElement
   export const show = () => dialog.showModal()
 </script>
 
-<dialog bind:this={dialog} {@attach dismissOutside} closedby="any" aria-labelledby="syntax-title" class="bg-page text-ink border-line m-auto max-h-[85vh] w-[54rem] max-w-[92vw] overflow-auto rounded-md border p-5 shadow-lg">
+<dialog bind:this={dialog} closedby="any" aria-labelledby="syntax-title" class="bg-page text-ink border-line m-auto max-h-[85vh] w-[54rem] max-w-[92vw] overflow-auto rounded-md border p-5 shadow-lg">
   <form method="dialog" class="flex items-center justify-between">
     <h1 id="syntax-title" class="text-lg font-semibold">Search syntax</h1>
     <button class="btn">Close</button>

@@ -4,7 +4,6 @@
 </script>
 
 <script lang="ts">
-  import { dismissOutside } from './dismiss.ts'
 
   let { groups }: { groups: KeyGroup[] } = $props()
   let dialog: HTMLDialogElement
@@ -13,7 +12,6 @@
 
 <dialog
   bind:this={dialog}
-  {@attach dismissOutside}
   closedby="any"
   aria-labelledby="shortcuts-title"
   class="bg-page text-ink border-line m-auto max-h-[85vh] w-[44rem] max-w-[92vw] overflow-auto rounded-md border p-5 shadow-lg"

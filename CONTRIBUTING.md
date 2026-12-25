@@ -63,7 +63,7 @@ Start inside the tool that needs it. Move it to `src/shared` when a second tool 
 | What is saved or copied from a trace | `core/extract.ts` |
 | **Log viewer**, in `src/tools/logs` | |
 | Another kind of log file | `core/formats/`: one file for it, and a line in `index.ts` |
-| A field of log entries | `core/fields.ts`, and where it is read: `meaning.ts` and `log.ts` |
+| A field of log entries | `core/fields.ts`, and where it is read: `meaning.ts` and `writer.ts` |
 | A search command | `core/pipe.ts` |
 | What makes errors the same | `core/groups.ts` |
 | A keyboard shortcut | `ui/Shortcuts.svelte` |

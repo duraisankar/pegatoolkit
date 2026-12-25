@@ -10,8 +10,10 @@ export class Settings<D extends object, L extends object> {
   #saved: D
   /** Whether `display` has something to save. */
   changed: boolean
-  /** Whether the browser refused to store it. */
-  failed = $state(false)
+  /** What the browser refused to store. */
+  #refused: D | null = $state.raw(null)
+  /** Whether it refused `display` as it is now. */
+  failed: boolean
   #key: string
   #kind: Kind<{ display: D; layout: L }>
 
@@ -23,12 +25,14 @@ export class Settings<D extends object, L extends object> {
     this.layout = $state(stored.layout)
     this.#saved = $state.raw($state.snapshot(this.display) as D)
     this.changed = $derived(!same(this.display, this.#saved))
+    this.failed = $derived(same(this.display, this.#refused))
   }
 
   save() {
     const now = $state.snapshot(this.display) as D
-    this.failed = !this.#store('display', now)
-    if (!this.failed) this.#saved = now
+    const stored = this.#store('display', now)
+    this.#refused = stored ? null : now
+    if (stored) this.#saved = now
   }
   /** Storage may be blocked or full; the layout then lasts until the page closes. */
   saveLayout() {

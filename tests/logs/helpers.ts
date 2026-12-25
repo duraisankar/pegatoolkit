@@ -19,11 +19,11 @@ export const STACK = [
 export const HASH = 'The EXCEPTION-HASH generated for this exception is: abc123'
 
 export const open = async (files: Record<string, string>) => {
-  const { log, skipped } = await openLogs(Object.entries(files).map(([name, text]) => ({ name, blob: new Blob([text]) })))
-  return { log, skipped, engine: new Engine(log) }
+  const { log, sources, skipped } = await openLogs(Object.entries(files).map(([name, text]) => ({ name, blob: new Blob([text]) })))
+  return { log, sources, skipped, engine: new Engine(log) }
 }
-export const ask = (e: Engine, query = '', more: Partial<Request> = {}): Result => e.search({ query, range: null, facets: [], bars: 100, ...more })
-export const found = (e: Engine, query: string) => {
-  ask(e, query)
+export const ask = (e: Engine, query = '', more: Partial<Request> = {}): Promise<Result> => e.search({ query, range: null, facets: [], bars: 100, ...more })
+export const found = async (e: Engine, query: string) => {
+  await ask(e, query)
   return Array.from(e.matched)
 }

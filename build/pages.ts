@@ -2,7 +2,7 @@
 import { svelte } from '@sveltejs/vite-plugin-svelte'
 import { createServer, type Plugin, type ViteDevServer } from 'vite'
 import { page as home } from '../src/app/home/page.ts'
-import { NAME, SITE, SOURCE } from '../src/app/project.ts'
+import { BROWSERS, NAME, SITE, SOURCE } from '../src/app/project.ts'
 import type { PageInfo } from '../src/app/tool.ts'
 import { TOOLS } from '../src/app/tools.ts'
 
@@ -37,7 +37,7 @@ export const PAGES: Page[] = [
       description: page.app.description,
       applicationCategory: 'DeveloperApplication',
       operatingSystem: 'Any',
-      browserRequirements: 'Requires JavaScript',
+      browserRequirements: `Requires JavaScript. Works in ${BROWSERS}.`,
       isAccessibleForFree: true,
       offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
       license: 'https://www.apache.org/licenses/LICENSE-2.0',

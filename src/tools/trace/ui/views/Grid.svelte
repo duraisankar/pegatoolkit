@@ -68,10 +68,6 @@
   function onwheel(e: WheelEvent) {
     if (!timeWheel(e)) list.onwheel(e)
   }
-  function wheel(node: HTMLElement) {
-    node.addEventListener('wheel', onwheel, { passive: false })
-    return () => node.removeEventListener('wheel', onwheel)
-  }
 
   // Bring a requested row into view once the list that contains it is in place.
   $effect(() => {
@@ -136,13 +132,12 @@
       list.show(at)
       return eventMenu.openAt(e, t, row, () => below(`r${row}`, list.box))
     }
+    const to = list.goal(e.key, at)
+    if (to !== undefined) {
+      e.preventDefault()
+      return select(to)
+    }
     switch (e.key) {
-      case 'ArrowDown': select(at + 1); break
-      case 'ArrowUp': select(at < 0 ? 0 : at - 1); break
-      case 'PageDown': select(at + list.page); break
-      case 'PageUp': select(at - list.page); break
-      case 'Home': select(0); break
-      case 'End': select(rows.length - 1); break
       case 'ArrowRight':
         if (!tree) return
         if (parent && !app.isExpanded(row)) app.toggle(row, true)
@@ -175,7 +170,7 @@
 <div
   bind:this={list.box}
   bind:clientHeight={list.height}
-  {@attach wheel}
+  {@attach list.wheel(onwheel)}
   onscroll={list.onscroll}
   {onkeydown}
   class="relative min-h-0 flex-1 overflow-auto"

@@ -1,5 +1,6 @@
 <!-- Everything about the selected entry. -->
 <script lang="ts">
+  import { drag } from '#shared/ui/drag.ts'
   import Icon from '#shared/ui/Icon.svelte'
   import type { Details } from '../core/engine.ts'
   import { FIELD, FIELDS, type Field, type FieldId, KINDS } from '../core/fields.ts'
@@ -48,8 +49,11 @@
     }
   }
 
-  let from: { x: number; width: number } | null = null
   const clamp = (w: number) => Math.max(320, Math.min(innerWidth - 480, w))
+  function pull(e: PointerEvent) {
+    const from = logs.layout.panel + e.clientX
+    drag(e, (m) => (logs.layout.panel = clamp(from - m.clientX)), () => logs.settings.saveLayout()) // prettier-ignore
+  }
   function resize(e: KeyboardEvent) {
     const by = e.key === 'ArrowLeft' ? 24 : e.key === 'ArrowRight' ? -24 : 0
     if (!by) return
@@ -82,9 +86,7 @@
     aria-label="Width of the details"
     aria-valuenow={logs.layout.panel}
     tabindex="0"
-    onpointerdown={(e) => (e.currentTarget.setPointerCapture(e.pointerId), (from = { x: e.clientX, width: logs.layout.panel }))}
-    onpointermove={(e) => from && (logs.layout.panel = clamp(from.width + from.x - e.clientX))}
-    onpointerup={() => ((from = null), logs.settings.saveLayout())}
+    onpointerdown={pull}
     onkeydown={resize}
   ></div>
   <aside class="flex min-w-0 shrink-0 flex-col" style:width="{logs.layout.panel}px" aria-label="Entry details">

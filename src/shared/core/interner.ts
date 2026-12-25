@@ -1,3 +1,5 @@
+import { release } from './release.ts'
+
 export const NULL_ID = 0
 export const EMPTY_ID = 1
 
@@ -10,6 +12,8 @@ export class Interner {
   #byString = new Map<string, number>([['', EMPTY_ID]])
   #decoder: TextDecoder
   #unescape: (s: string) => string
+  /** Whether bytes below 128 are ASCII. */
+  #plain: boolean
   // Open-addressed table of entry numbers; entries map bytes -> string id.
   #table = new Int32Array(1 << 12)
   #hash = new Int32Array(1 << 11)
@@ -22,6 +26,7 @@ export class Interner {
   constructor(encoding = 'utf-8', unescape = (s: string) => s) {
     this.#decoder = new TextDecoder(encoding)
     this.#unescape = unescape
+    this.#plain = /^(utf-8|iso-8859|windows)/.test(this.#decoder.encoding)
   }
 
   string(s: string): number {
@@ -37,7 +42,11 @@ export class Interner {
   bytes(buf: Uint8Array, start: number, end: number): number {
     if (end <= start) return EMPTY_ID
     let h = 0x811c9dc5 | 0
-    for (let i = start; i < end; i++) h = Math.imul(h ^ buf[i], 0x01000193)
+    let seen = 0
+    for (let i = start; i < end; i++) {
+      h = Math.imul(h ^ buf[i], 0x01000193)
+      seen |= buf[i]
+    }
     h ^= h >>> 15
 
     const len = end - start
@@ -50,9 +59,19 @@ export class Interner {
       }
     }
 
-    const id = this.string(this.#unescape(this.#decoder.decode(buf.subarray(start, end))))
+    const id = this.string(this.#unescape(this.#decode(buf.subarray(start, end), seen < 128)))
     this.#insert(slot, h, buf, start, end, id)
     return id
+  }
+
+  // Chrome keeps some 200 bytes with each text from a decoder, so short ones are made without it.
+  #decode = (bytes: Uint8Array, ascii: boolean) => (ascii && this.#plain && bytes.length < 200 ? String.fromCharCode.apply(null, bytes as never) : this.#decoder.decode(bytes))
+
+  /** The strings. Nothing can be added after, as what that needs is given back. */
+  finish(): string[] {
+    for (const a of [this.#table, this.#hash, this.#at, this.#id, this.#arena]) release(a)
+    this.#byString.clear()
+    return this.strings
   }
 
   #same(e: number, buf: Uint8Array, start: number, len: number): boolean {
@@ -91,10 +110,65 @@ export class Interner {
   }
 }
 
+/** Numbers for many things, such as the value each entry has. In the smallest type that fits, as there can be millions. */
+export type Ids = Uint8Array<ArrayBuffer> | Uint16Array<ArrayBuffer> | Uint32Array<ArrayBuffer>
+/** Room for numbers below `limit`. */
+export const idsFor = (length: number, limit: number): Ids => new (limit <= 1 << 8 ? Uint8Array : limit <= 1 << 16 ? Uint16Array : Uint32Array)(length)
+/** Numbers that are added one by one. They take more room only once there are more, or larger ones. */
+export class IdList {
+  #ids: Ids = new Uint8Array(1 << 12)
+  #limit = 1 << 8
+  /** How many were added by `push` and `append`. */
+  count = 0
+
+  set(at: number, id: number) {
+    if (at >= this.#ids.length || id >= this.#limit) this.#fit(at + 1, id + 1)
+    this.#ids[at] = id
+  }
+  push(id: number) {
+    this.set(this.count++, id)
+  }
+  /** Adds many, or what `to` has for each of them, all below `limit`. */
+  append(ids: Ids, limit = 2 ** (8 * ids.BYTES_PER_ELEMENT), to?: IdList) {
+    const at = this.count
+    this.#fit((this.count += ids.length), limit)
+    if (!to) return this.#ids.set(ids, at)
+    const [out, of] = [this.#ids, to.#ids]
+    for (let i = 0; i < ids.length; i++) out[at + i] = of[ids[i]]
+  }
+  /** Makes room for this many, all below `limit`. */
+  #fit(length: number, limit: number) {
+    if (length > this.#ids.length) this.#ids = grow(this.#ids, Math.max(length, this.#ids.length * 2))
+    if (limit <= this.#limit) return
+    this.#limit = limit <= 1 << 16 ? 1 << 16 : 2 ** 32
+    const old = this.#ids
+    this.#ids = idsFor(old.length, this.#limit)
+    this.#ids.set(old)
+    release(old)
+  }
+  get(at: number): number {
+    return this.#ids[at]
+  }
+  /** The first `count`. The one after them becomes the first of the list. */
+  take(count: number): Ids {
+    const out = this.#ids.slice(0, count)
+    this.#ids[0] = this.#ids[count]
+    return out
+  }
+  /** Copies those that were added to a place in `out`, and gives back their memory. */
+  moveTo(out: Ids, at: number) {
+    out.set(this.#ids.subarray(0, this.count), at)
+    this.release()
+  }
+  release() {
+    release(this.#ids)
+  }
+}
+
 type Growable = Uint8Array | Uint16Array | Int32Array | Uint32Array | Float64Array
 
+/** Moves numbers to a larger array. The one they were in becomes empty, so its memory is free at once. */
 export function grow<T extends Growable>(a: T, length: number): T {
-  const b = new (a.constructor as new (n: number) => T)(length)
-  b.set(a)
-  return b
+  const { constructor, buffer, BYTES_PER_ELEMENT } = a
+  return new (constructor as new (b: ArrayBuffer) => T)((buffer as ArrayBuffer).transfer(length * BYTES_PER_ELEMENT))
 }

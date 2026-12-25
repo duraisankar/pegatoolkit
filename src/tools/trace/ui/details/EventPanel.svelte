@@ -3,7 +3,7 @@
   import { bytes, placeOf } from '../columns.ts'
   import { wantedProperties } from '../../core/query.ts'
   import Marked from '../Marked.svelte'
-  import { app, unreadable } from '../state.svelte.ts'
+  import { app, UNREADABLE } from '../state.svelte.ts'
   import CopyXml from './CopyXml.svelte'
   import { foundIn, NOTHING, shareFound } from './found.ts'
   import { PAGES } from './pages.ts'
@@ -17,8 +17,9 @@
 
   const event = $derived(app.partOf(t, row))
 
-  let xml = $state.raw<{ event: number; text: string } | null>(null)
-  let failed = $state(false)
+  /** The event read last, which stays until the next one is here. Its text is null when it can't be read. */
+  let read = $state.raw<{ event: number; text: string | null } | null>(null)
+  const xml = $derived(read && read.text !== null ? { event: read.event, text: read.text } : null)
   let whole = $state(false)
 
   $effect(() => {
@@ -27,8 +28,8 @@
     if (i < 0) return
     let stale = false
     readEvent(t, i).then(
-      (text) => !stale && ((failed = false), (xml = { event: i, text })),
-      () => !stale && (failed = true),
+      (text) => !stale && (read = { event: i, text }),
+      () => !stale && (read = { event: i, text: null }),
     )
     return () => (stale = true)
   })
@@ -51,10 +52,10 @@
   const kids = $derived(root ? [...root.children] : [])
 </script>
 
-{#if failed}
-  <p class="text-bad p-4" role="alert">{unreadable(t)}</p>
-{:else if event < 0}
+{#if event < 0}
   <p class="text-soft p-4">Select an event to see its details.</p>
+{:else if read?.text === null}
+  <p class="text-bad p-4" role="alert">{UNREADABLE}</p>
 {:else if xml}
   {#if app.view === 'compare'}
     <div class="bg-page border-line sticky top-0 flex items-center justify-between gap-2 border-b px-3 py-1">

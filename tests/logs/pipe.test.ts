@@ -9,7 +9,7 @@ const FILE = [
   line('11:00:00,000', 'Idle', { logger: 'a.Job' }),
 ].join('\n')
 const table = async (q: string) => {
-  const t = ask((await open({ a: FILE })).engine, q).table!
+  const t = (await ask((await open({ a: FILE })).engine, q)).table!
   return [t.columns.map((c) => c.name), ...t.rows]
 }
 const at = (h: number, m = 0) => Date.UTC(2026, 0, 5, h, m)
@@ -50,16 +50,16 @@ describe('commands after a |', () => {
   })
   it('charts days of the clock that is shown', async () => {
     const ahead = -10 * 3_600_000 // the first three entries are still in the day before
-    const t = ask((await open({ a: FILE })).engine, '| timechart span=1d count', { ahead }).table!
+    const t = (await ask((await open({ a: FILE })).engine, '| timechart span=1d count', { ahead })).table!
     expect(t.rows).toEqual([[at(-14), 3], [at(10), 2]])
   })
   it('passes entries on to the list', async () => {
     const { engine } = await open({ a: FILE })
-    const rows = (q: string) => (expect(ask(engine, q).table).toBeNull(), Array.from(engine.matched))
-    expect(rows('| head 2')).toEqual([0, 1])
-    expect(rows('| tail 2')).toEqual([3, 4])
-    expect(rows('| dedup user')).toEqual([0, 1])
-    expect(rows('user=* | search took | where level != INFO')).toEqual([3])
+    const rows = async (q: string) => (expect((await ask(engine, q)).table).toBeNull(), Array.from(engine.matched))
+    expect(await rows('| head 2')).toEqual([0, 1])
+    expect(await rows('| tail 2')).toEqual([3, 4])
+    expect(await rows('| dedup user')).toEqual([0, 1])
+    expect(await rows('user=* | search took | where level != INFO')).toEqual([3])
   })
   it.each([
     ['|', /Add a command/], ['| evil x', /no command evil/], ['| stats', /written like this/], ['| stats count by', /written like this/], ['| stats count by nope', /no field nope/],
@@ -67,7 +67,7 @@ describe('commands after a |', () => {
     ['| top user | rex "(?<a>x)"', /works on entries/], ['| timechart span=1x count', /written like this/], ['| timechart span=1s count | head 1', /never/], ['| where a', /written like this/],
   ] as [string, RegExp][])('explains %s', async (q, message) => {
     const { engine } = await open({ a: FILE })
-    if (message.source === 'never') expect(ask(engine, q).table!.rows).toHaveLength(1)
-    else expect(() => ask(engine, q)).toThrow(message)
+    if (message.source === 'never') expect((await ask(engine, q)).table!.rows).toHaveLength(1)
+    else await expect(ask(engine, q)).rejects.toThrow(message)
   })
 })

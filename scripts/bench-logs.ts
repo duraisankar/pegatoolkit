@@ -18,9 +18,6 @@ const { log } = await time('open', () => openLogs(files))
 const mb = log.files.reduce((n, f) => n + f.size, 0) / 1e6
 console.log(`           ${mb.toFixed(0)} MB, ${log.count.toLocaleString('en')} entries, ${log.lines.toLocaleString('en')} lines, ${log.messages.count.toLocaleString('en')} messages, ${log.bodies.count.toLocaleString('en')} stack traces`)
 const engine = new Engine(log)
-await time('prepare for text search', () => {
-  while (engine.prepare());
-})
 const facets = (['level', 'node', 'exception', 'app', 'logger'] as FieldId[]).map((field) => ({ field, find: '', limit: 8 }))
 const ask = (query: string) => time(query || '(everything)', () => engine.search({ query, range: null, facets, bars: 160 }), (r) => `(${r.count.toLocaleString('en')} found)`)
 for (const q of ['', 'level=ERROR', 'level=ERROR node=*web*', 'level IN (ERROR, WARN) node=*web*', 'timeout', 'connection refused', 'level=ERROR refused', '/took \\d{4} ms/', 'NOT level=DEBUG user=*', 'level=ERROR | stats count by logger, node', '| rex "took (?<ms>\\d+) ms" | timechart max(ms)']) await ask(q)

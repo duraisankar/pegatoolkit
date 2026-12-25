@@ -3,12 +3,12 @@ import { readFile } from '../core/open.ts'
 
 export interface Progress {
   read: number
-  lines: number
+  found: number
 }
 
 /** What the page can ask for. */
 const calls = {
-  open: (file: File) => readFile(file, (read, lines) => report({ read, lines } satisfies Progress)),
+  open: (file: File) => readFile(file, (read, found) => report({ read, found } satisfies Progress)),
 }
 export type Calls = typeof calls
 

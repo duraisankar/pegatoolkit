@@ -36,7 +36,7 @@
     <div class="mr-auto flex items-center gap-3">
       <div>
         <h1 class="line-clamp-1 font-semibold break-all" title={t.fileName}>{t.fileName}</h1>
-        <p class="text-soft mt-0.5 text-xs whitespace-nowrap">{t.count.toLocaleString()} events, {bytes(t.blob.size)}</p>
+        <p class="text-soft mt-0.5 text-xs whitespace-nowrap">{t.count.toLocaleString()} events, {bytes(t.store.size)}</p>
       </div>
       <div class="flex shrink-0 items-center gap-1">
         <button class="btn" type="button" title={compare.right ? 'Close both files' : 'Close this file'} onclick={() => confirmClose?.show()}><Icon name="close" />Close</button>

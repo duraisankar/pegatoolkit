@@ -1,5 +1,6 @@
 import { explain } from '#shared/core/failure.ts'
 import { WorkerClient } from '#shared/core/worker.ts'
+import { Opening } from '#shared/ui/opening.svelte.ts'
 import type { Summary } from '../core/open.ts'
 import type { Calls, Progress } from '../workers/open.worker.ts'
 import OpenWorker from '../workers/open.worker.ts?worker'
@@ -13,29 +14,25 @@ const FAILURES = {
 /** What every part of the page shares. A feature with state of its own keeps it in its own *.svelte.ts file. */
 class AppState {
   open = $state.raw<{ name: string; summary: Summary } | null>(null)
-  loading = $state.raw<{ name: string; read: number; size: number; events: number } | null>(null)
+  opening = new Opening()
   error = $state('')
-  #opening: WorkerClient<Calls, Progress> | null = null
 
   async load(file: File) {
-    this.cancelLoad()
     this.error = ''
-    const { name, size } = file
-    this.loading = { name, size, read: 0, events: 0 }
-    const client = (this.#opening = new WorkerClient<Calls, Progress>(new OpenWorker(), (p) => (this.loading = { name, size, read: p.read, events: p.lines })))
     try {
-      const summary = await client.ask('open', file)
-      if (this.#opening === client) this.open = { name, summary }
+      const summary = await this.opening.run([file.name], async (told, signal) => {
+        told({ size: file.size })
+        const client = new WorkerClient<Calls, Progress>(new OpenWorker(), told, signal)
+        try {
+          return await client.ask('open', file)
+        } finally {
+          client.close()
+        }
+      })
+      if (summary) this.open = { name: file.name, summary }
     } catch (e) {
-      if (this.#opening === client) this.error = explain(e as Error, FAILURES)
-    } finally {
-      if (this.#opening === client) this.cancelLoad()
+      this.error = explain(e as Error, FAILURES)
     }
-  }
-  cancelLoad() {
-    this.#opening?.close()
-    this.#opening = null
-    this.loading = null
   }
   close() {
     this.open = null

@@ -1,26 +1,21 @@
 <!-- Progress of the files being read, at the bottom right. The page behind it stays usable. -->
 <script lang="ts">
-  interface Loading {
-    read: number
-    /** 0 when not known. */
-    size: number
-    events: number
-    downloading?: boolean
-  }
+  import type { Loading } from './opening.svelte.ts'
+
   interface Props {
     title: string
-    names: string[]
-    /** The one being read. */
-    at: number
+    /** As they are listed. */
+    names?: string[]
     loading: Loading
     /** What is counted while reading. */
     unit: string
     cancel: () => void
   }
-  let { title, names, at, loading, unit, cancel }: Props = $props()
+  let { title, loading, names = loading.names, unit, cancel }: Props = $props()
+  const at = $derived(loading.at)
   const percent = $derived(loading.size ? Math.min(100, Math.floor((loading.read / loading.size) * 100)) : 0)
   const status = $derived(
-    !loading.downloading ? `${percent}%, ${loading.events.toLocaleString()} ${unit} found`
+    !loading.downloading ? `${percent}%, ${loading.found.toLocaleString()} ${unit} found`
     : loading.size ? `Downloading, ${percent}% of ${loading.size < 1e6 ? `${Math.ceil(loading.size / 1e3)} KB` : `${Math.round(loading.size / 1e6)} MB`}`
     : 'Downloading') // prettier-ignore
 </script>

@@ -1,5 +1,6 @@
 <!-- Entries over time, stacked by level. Drag across it to choose a time. -->
 <script lang="ts">
+  import { drag } from '#shared/ui/drag.ts'
   import { KINDS } from '../core/fields.ts'
   import { BARS, duration, FILLS, KIND_LABELS, roundUp, short, tickLabel, timeTicks, when } from './format.ts'
   import { logs } from './state.svelte.ts'
@@ -38,23 +39,18 @@
     return out
   })
 
-  let drag = $state<{ a: number; b: number } | null>(null)
+  let chosen = $state<{ a: number; b: number } | null>(null)
   let over = $state(-1)
   const at = (e: PointerEvent) => Math.max(0, Math.min(1, (e.clientX - (e.currentTarget as HTMLElement).getBoundingClientRect().left) / plot))
   function down(e: PointerEvent) {
-    if (e.button !== 0) return
-    ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
-    drag = { a: at(e), b: at(e) }
+    const a = at(e)
+    drag(e, (m) => (chosen = { a, b: at(m) }), choose)
   }
-  function move(e: PointerEvent) {
-    over = Math.min(bars - 1, Math.floor(at(e) * bars))
-    if (drag) drag.b = at(e)
-  }
-  function up() {
-    if (!drag) return
-    const [a, b] = [Math.min(drag.a, drag.b), Math.max(drag.a, drag.b)]
-    drag = null
-    if ((b - a) * plot < 4) return
+  const hover = (e: PointerEvent) => (over = Math.min(bars - 1, Math.floor(at(e) * bars)))
+  function choose(letGo: boolean) {
+    const [a, b] = chosen ? [Math.min(chosen.a, chosen.b), Math.max(chosen.a, chosen.b)] : [0, 0]
+    chosen = null
+    if (!letGo || (b - a) * plot < 4) return
     // Whole bars, so what is chosen is what was seen.
     logs.setRange([from + Math.floor(a * bars) * h.step, from + Math.ceil(b * bars) * h.step - 1])
   }
@@ -92,13 +88,11 @@
       style:height="{HEIGHT}px"
       role="presentation"
       onpointerdown={down}
-      onpointermove={move}
-      onpointerup={up}
-      onpointercancel={() => (drag = null)}
+      onpointermove={hover}
       onpointerleave={() => (over = -1)}
       ondblclick={() => logs.setRange(null)}
     >
-      {#if drag}<span class="bg-accent/25 absolute inset-y-0" style:left="{Math.min(drag.a, drag.b) * plot}px" style:width="{Math.abs(drag.b - drag.a) * plot}px"></span>
+      {#if chosen}<span class="bg-accent/25 absolute inset-y-0" style:left="{Math.min(chosen.a, chosen.b) * plot}px" style:width="{Math.abs(chosen.b - chosen.a) * plot}px"></span>
       {:else if tipped >= 0}<span class="bg-ink/10 absolute inset-y-0" style:left="{(tipped * plot) / bars}px" style:width="{plot / bars}px"></span>{/if}
     </div>
     {#if tipped >= 0}

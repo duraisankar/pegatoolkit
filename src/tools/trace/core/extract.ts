@@ -1,3 +1,4 @@
+import { sliceStore } from '#shared/core/packed.ts'
 import { scopeOf } from './filter.ts'
 import type { Trace } from './trace.ts'
 
@@ -34,16 +35,16 @@ export function pathText(t: Trace, row: number): string {
 
 /**
  * A tree row and all it contains as a trace of its own, in file order. The
- * parts are slices of the original, so nothing is read until it is saved.
+ * parts of a file on disk are not read until it is saved.
  */
-export function extract(t: Trace, row: number): Blob {
+export async function extract(t: Trace, row: number): Promise<Blob> {
   const inside = scopeOf(t, row)
   const parts: BlobPart[] = [`<?xml version="1.0" encoding="${t.encoding}"?>\n<tracelog>\n`]
   for (let i = row; i < t.count; i++) {
     if (!inside[i]) continue
     const from = i
     while (i + 1 < t.count && inside[i + 1]) i++
-    parts.push(t.blob.slice(t.offset[from], t.offset[i] + t.length[i]), '\n')
+    parts.push(...(await sliceStore(t.store, t.offset[from], t.offset[i] + t.length[i])), '\n')
   }
   parts.push('</tracelog>\n')
   return new Blob(parts, { type: 'application/xml' })

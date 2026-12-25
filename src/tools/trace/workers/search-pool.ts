@@ -1,18 +1,17 @@
-import { inputOf, type Plan } from '../core/search.ts'
+import { WorkerClient } from '#shared/core/worker.ts'
+import { type Found, inputOf, type Plan } from '../core/search.ts'
 import type { Trace } from '../core/trace.ts'
-import type { SearchMessage, SearchRequest } from './search.worker.ts'
+import type { Calls } from './search.worker.ts'
 import SearchWorker from './search.worker.ts?worker'
 
-/** Reads the events that a plan leaves open, in up to four workers. Returns a function that stops them. */
-export function startSearch(t: Trace, plan: Plan, onMessage: (m: SearchMessage) => void): () => void {
+/** Reads the events that a plan leaves open, in up to four workers. Done once all have read their share, unless `signal` stops them. */
+export async function readOpen(t: Trace, plan: Plan, onFound: (found: Found) => void, signal: AbortSignal): Promise<void> {
   const workers = Math.min(4, Math.max(1, (navigator.hardwareConcurrency || 2) - 1))
   const input = inputOf(t, plan)
-  const running: Worker[] = []
-  for (let worker = 0; worker < workers; worker++) {
-    const w = new SearchWorker()
-    running.push(w)
-    w.onmessage = ({ data }: MessageEvent<SearchMessage>) => onMessage(data)
-    w.postMessage({ input, leaves: plan.leaves, worker, workers } satisfies SearchRequest)
+  const clients = Array.from({ length: workers }, () => new WorkerClient<Calls, Found>(new SearchWorker(), onFound, signal))
+  try {
+    await Promise.all(clients.map((c, worker) => c.ask('search', input, plan.leaves, worker, workers)))
+  } finally {
+    for (const c of clients) c.close()
   }
-  return () => running.forEach((w) => w.terminate())
 }

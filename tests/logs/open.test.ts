@@ -3,11 +3,11 @@ import { describe, expect, it } from 'vitest'
 import { CHUNK } from '#shared/core/zip.ts'
 import { valueOf } from '#tools/logs/core/log.ts'
 import { nodeOf, readContext, readFrame, tierOf } from '#tools/logs/core/meaning.ts'
-import { openLogs, type Reader, readFile } from '#tools/logs/core/open.ts'
+import { openLogs, readAgain, type Reader, reader } from '#tools/logs/core/open.ts'
 import { zip } from '../shared/zip.ts'
 import { HASH, line, open, REQ, STACK } from './helpers.ts'
 
-const messages = (log: Awaited<ReturnType<typeof open>>['log']) => Array.from(log.message, (m) => log.messages.get(m))
+const messages = (log: Awaited<ReturnType<typeof open>>['log']) => log.messages.read(log.message)
 
 describe('reading PegaRULES logs', () => {
   it('reads every part of a line', async () => {
@@ -24,16 +24,16 @@ describe('reading PegaRULES logs', () => {
       host: 'web-1', ip: '10.0.0.7', service: 'application/v2/cases_var', request: `A${'B1'.repeat(16)}X`, connector: 'Rule-Connect-REST.Shop.Pay',
       requestor: REQ, requestorType: 'Browser', user: 'Ann Lee', file: 'a.log',
     }) // prettier-ignore
-    expect(messages(log)).toEqual(['Hello - world'])
+    expect(await messages(log)).toEqual(['Hello - world'])
     expect(log.time[0]).toBe(Date.UTC(2026, 0, 5, 9, 0, 0, 123))
   })
   it('keeps lines below with their entry, and the hash with its exception', async () => {
     const text = [line('09:00:00,000', 'Broke', { level: 'ERROR' }), ...STACK, line('09:00:00,001', HASH, { level: 'ERROR' }), line('09:00:01,000', 'Next')].join('\n')
     for (const [name, t] of [['unix', text], ['windows', text.replaceAll('\n', '\r\n')], ['ending', text + '\n']]) {
       const { log } = await open({ [name]: t })
-      expect(messages(log), name).toEqual(['Broke', 'Next'])
+      expect(await messages(log), name).toEqual(['Broke', 'Next'])
       expect(log.lines, name).toBe(9)
-      expect(log.bodies.get(log.body[0]).replaceAll('\r', '')).toBe(STACK.join('\n'))
+      expect((await log.bodies.get(log.body[0])).replaceAll('\r', '')).toBe(STACK.join('\n'))
       expect(valueOf(log.columns.hash, 0)).toBe('abc123')
       expect(valueOf(log.columns.exception, 0)).toBe('java.lang.RuntimeException')
       expect(valueOf(log.columns.cause, 0)).toBe('java.net.ConnectException: Connection refused')
@@ -43,25 +43,25 @@ describe('reading PegaRULES logs', () => {
   })
   it('does not join a hash to another thread', async () => {
     const { log } = await open({ a: [line('09:00:00,000', 'Broke'), line('09:00:00,001', HASH, { thread: 'other' })].join('\n') })
-    expect(messages(log)).toEqual(['Broke', HASH])
+    expect(await messages(log)).toEqual(['Broke', HASH])
   })
   it('loses nothing of lines in an unknown layout', async () => {
     const { log } = await open({ a: ['\tat cut.off.Frame(X.java:1)', '\tat Y', line('09:00:00,000', 'One'), '2026-01-05 09:00:02,000 [odd line', '2026-01-05 09:00:03,000 plain'].join('\n') })
-    expect(messages(log)).toEqual(['\tat cut.off.Frame(X.java:1)', 'One', '[odd line', 'plain'])
+    expect(await messages(log)).toEqual(['\tat cut.off.Frame(X.java:1)', 'One', '[odd line', 'plain'])
     expect(log.time[0]).toBe(log.time[1])
-    expect(log.bodies.get(log.body[0])).toBe('\tat Y')
+    expect((await log.bodies.get(log.body[0]))).toBe('\tat Y')
   })
   it('merges files by time and keeps equal times in file order', async () => {
     const { log } = await open({
       'web-1.PegaRULES.log': [line('09:00:01,000', 'a1'), line('09:00:03,000', 'a2'), line('09:00:03,000', 'a3'), line('09:00:02,000', 'late')].join('\n'),
       'web-2.PegaRULES.log': [line('09:00:00,000', 'b1'), line('09:00:03,000', 'b2')].join('\n'),
     })
-    expect(messages(log)).toEqual(['b1', 'a1', 'late', 'a2', 'a3', 'b2'])
+    expect(await messages(log)).toEqual(['b1', 'a1', 'late', 'a2', 'a3', 'b2'])
     expect(Array.from(log.time, (_, i) => valueOf(log.columns.node, i))).toEqual(['web-2', 'web-1', 'web-1', 'web-1', 'web-1', 'web-2'])
   })
   it('reads names in any language', async () => {
     const { log } = await open({ a: line('09:00:00,000', 'Åpnet på nytt', { user: 'Bjørn' }) })
-    expect(messages(log)).toEqual(['Åpnet på nytt'])
+    expect(await messages(log)).toEqual(['Åpnet på nytt'])
     expect(valueOf(log.columns.user, 0)).toBe('Bjørn')
   })
 })
@@ -71,7 +71,7 @@ describe('opening log files', () => {
   const two = line('09:00:01,000', 'two')
   const run = async (files: Record<string, Blob>) => {
     const { log, skipped } = await openLogs(Object.entries(files).map(([name, blob]) => ({ name, blob })))
-    return { messages: messages(log), files: log.files.map((f) => f.name), skipped: skipped.map((s) => s.name) }
+    return { messages: await messages(log), files: log.files.map((f) => f.name), skipped: skipped.map((s) => s.name) }
   }
   it.each([['deflated', {}], ['stored', { store: true }], ['zip64', { zip64: true }]])('reads all logs in a %s zip, and names the rest', async (_, o) => {
     const file = zip({ 'web/PegaRULES.log': one, 'batch.PegaRULES.log': two, 'notes.txt': 'hello', '__MACOSX/._web': 'x', '.DS_Store': 'x', empty: '' }, o)
@@ -95,6 +95,12 @@ describe('opening log files', () => {
       expect(found.every((m, i) => m.startsWith(`${i} x`) && m.endsWith('x'))).toBe(true)
     }
   })
+  it('keeps a text that several files have once, and tells their entries apart', async () => {
+    const files = ['a', 'b', 'c'].map((name, n) => ({ name, blob: new Blob([[line(`09:00:0${n},000`, 'same', { user: `user ${n}` }), ...STACK].join('\n')]) }))
+    const { log } = await openLogs(files)
+    expect([log.messages.count, log.bodies.count]).toEqual([2, 2]) // with the empty one
+    expect(Array.from(log.time, (_, i) => [valueOf(log.columns.file, i), valueOf(log.columns.user, i), log.line[i]])).toEqual([['a', 'user 0', 1], ['b', 'user 1', 1], ['c', 'user 2', 1]])
+  })
   it('gives the same log however many files are read at once', async () => {
     const files = Array.from({ length: 5 }, (_, n) => ({
       name: `web-${n}.PegaRULES.log`,
@@ -102,26 +108,53 @@ describe('opening log files', () => {
     }))
     files.splice(2, 0, { name: 'notes.txt', blob: new Blob(['hello']) }, { name: 'bad.zip', blob: zip({ x: one }).slice(0, 60) })
     const seen = async (readers: Reader[]) => {
-      const { log, skipped } = await openLogs(files, undefined, () => readers)
-      const rows = Array.from(log.time, (t, i) => [t, log.messages.get(log.message[i]), log.bodies.get(log.body[i]), ...Object.values(log.columns).map((c) => valueOf(c!, i))])
-      return { rows, files: log.files, skipped, texts: [log.messages.count, log.bodies.count] }
+      const { log, skipped, sources } = await openLogs(files, { readersFor: () => readers })
+      const [said, below] = [await messages(log), await log.bodies.read(log.body)]
+      const rows = Array.from(log.time, (t, i) => [t, said[i], below[i], ...Object.values(log.columns).map((c) => valueOf(c!, i))])
+      return { rows, files: log.files, skipped, sources: sources.map((s) => s.job.name), texts: [log.messages.count, log.bodies.count] }
     }
-    const late: Reader = async (job, onRead) => {
-      await new Promise((r) => setTimeout(r, 5))
-      return readFile(job, onRead)
+    const late = (): Reader => {
+      const { read } = reader()
+      return {
+        async *read(job) {
+          for await (const piece of read(job)) {
+            await new Promise((r) => setTimeout(r, 3))
+            yield piece
+          }
+        },
+      }
     }
-    const alone = await seen([readFile])
+    const alone = await seen([reader()])
     expect(alone.skipped.map((s) => s.name)).toEqual(['notes.txt', 'bad.zip'])
     expect(alone.texts[1]).toBe(2) // the empty one and the stack trace
-    expect(await seen([late, readFile, late])).toEqual(alone)
+    expect(await seen([late(), reader(), late()])).toEqual(alone)
+  })
+  it('folds a hash into its exception wherever the file is cut, and reads every line once', async () => {
+    const count = 3000 // over 2 MB, so the file is read in several stretches
+    const text = Array.from({ length: count }, (_, i) => [line('09:00:00,000', `failed ${i} ${'x'.repeat(i % 900)}`, { level: 'ERROR' }), ...STACK, line('09:00:00,001', `${HASH}${i}`, { level: 'ERROR' })].join('\n')).join('\n')
+    const { log } = await openLogs([{ name: 'a', blob: new Blob([text]) }])
+    expect([log.count, log.lines]).toEqual([count, count * (STACK.length + 2)])
+    expect(Array.from(log.time, (_, i) => valueOf(log.columns.hash, i))).toEqual(Array.from({ length: count }, (_, i) => `abc123${i}`))
+    expect(Array.from(log.line)).toEqual(Array.from({ length: count }, (_, i) => i * (STACK.length + 2) + 1))
+    expect(text.slice(log.start[count - 1], log.end[count - 1])).toBe(text.slice(text.lastIndexOf('failed') - text.slice(0, text.lastIndexOf('failed')).split('\n').at(-1)!.length))
+  })
+  it('keeps nothing of a file that turns out to be damaged', async () => {
+    const lines = Array.from({ length: Math.ceil((CHUNK * 1.2) / 1000) }, (_, i) => line('09:00:00,000', `${i} ${'x'.repeat(850)}`)).join('\n')
+    const damaged = new Blob([gzipSync(lines).subarray(0, -200)])
+    expect(await run({ 'bad.gz': damaged, 'good.log': new Blob([two]) })).toEqual({ messages: ['two'], files: ['good.log'], skipped: ['bad.gz'] })
+  })
+  it('reads one log again, also from a zip', async () => {
+    const { sources } = await openLogs([{ name: 'x.zip', blob: zip({ 'a.log': one, 'notes.txt': 'hello', 'b.log': two }) }])
+    const again = await Promise.all(sources.map(async (s) => {
+      let text = ''
+      for await (const chunk of readAgain(s)) text += new TextDecoder().decode(chunk)
+      return text
+    })) // prettier-ignore
+    expect(again).toEqual([one, two])
   })
   it('stops when all files together are too large', async () => {
-    const reader: Reader = async (_, onRead) => {
-      onRead(0.6 * 2 ** 30)
-      return { parts: [], skipped: [] }
-    }
     const files = ['a', 'b'].map((name) => ({ name, blob: new Blob([one]) }))
-    await expect(openLogs(files, undefined, () => [reader, reader])).rejects.toMatchObject({ name: 'FileError', message: expect.stringMatching(/over 1 GB/) })
+    await expect(openLogs(files, { max: one.length * 1.5 })).rejects.toMatchObject({ name: 'FileError', message: expect.stringMatching(/over 1 GB/) })
   })
   it.each<[string, Blob, RegExp]>([
     ['no log', zip({ 'a.txt': 'x' }), /a\.txt can't be opened.*not a kind of log/],

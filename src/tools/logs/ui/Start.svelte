@@ -51,7 +51,7 @@
     <Question title="How do I see everything one user did?">Select an entry of that user and follow the user, or only its requestor. The list then shows what they did on every node, and Back returns to your search.</Question>
     <Question title="How do I search the logs?">Type words, or fields such as level=ERROR. All words have to be in an entry. Much of Splunk's search language works too, such as stats, timechart and top after a |. Syntax, beside the search, has examples to run.</Question>
     <Question title="Which time zone are the times in?">They are shown as they are in the file, until you choose a time zone above the chart. Logs do not name the zone they were written in, so check that too: it is UTC until you change it.</Question>
-    <Question title="How large can the logs be?">Up to 1 GB in all after unzipping. They are held in memory so that searches are quick. If yours are larger, open fewer files at a time.</Question>
+    <Question title="How large can the logs be?">Up to 1 GB in all after unzipping. If yours are larger, open fewer files at a time. The page keeps each different message and stack trace only once and compressed, so it needs far less memory than the logs are large.</Question>
     <Question title="Is this an official Pega tool?">No. It is not affiliated with or endorsed by Pegasystems.</Question>
     <Question title="Is it open source?">Yes, under the Apache 2.0 licence. The <a href={SOURCE}>source is on GitHub</a>.</Question>
   </Questions>

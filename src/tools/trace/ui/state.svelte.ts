@@ -4,21 +4,22 @@ import { type Facet, firstOf, type Picked } from '#shared/core/facets.ts'
 import { explain } from '#shared/core/failure.ts'
 import { clauses, fieldOf, highlighter, matcher } from '#shared/core/query.ts'
 import { choice, each, flag, group, isFlag, size } from '#shared/core/settings.ts'
+import { WorkerClient } from '#shared/core/worker.ts'
+import { Opening, type Told } from '#shared/ui/opening.svelte.ts'
 import { Settings } from '#shared/ui/settings.svelte.ts'
 import { isRow, type Mode, PROBLEM, problemsInside, rowFlags, rowOf, scopeOf, valueCounts, visibleRows, withAncestors } from '../core/filter.ts'
 import { coverOf, during } from '../core/cover.ts'
 import { fieldFor } from '../core/fields.ts'
 import { highlights, picked, pickTest, setField } from '../core/query.ts'
-import { addFound, hitRows, leftBy, OPEN, type Plan, planSearch } from '../core/search.ts'
-import { NO_ROOM } from '../core/source.ts'
+import { hitRows, leftBy, OPEN } from '../core/search.ts'
 import { clampRange, extentOf, type Range, spanOf } from '../core/timeline.ts'
 import { hotPath, repeatedQueries } from '../core/totals.ts'
 import type { TextColumn, Trace } from '../core/trace.ts'
-import type { IndexMessage } from '../workers/index.worker.ts'
+import type { Calls, Progress } from '../workers/index.worker.ts'
 import IndexWorker from '../workers/index.worker.ts?worker'
-import { startSearch } from '../workers/search-pool.ts'
 import { COLUMNS, WATERFALL } from './columns.ts'
 import { REPORTS } from './overview/reports.ts'
+import { Search } from './search.svelte.ts'
 
 const DEMO = 'demo.zip'
 interface Display {
@@ -36,12 +37,11 @@ interface Layout {
   filters: Record<string, boolean>
 }
 
-const CHANGED = 'The file moved or changed on disk since you opened it. Open it again.'
 /** Why event data could not be read back after a trace was opened. */
-export const unreadable = (t: Trace) => (t.unzipped ? NO_ROOM : CHANGED)
+export const UNREADABLE = 'The file moved or changed on disk since you opened it. Open it again.'
 const FAILURES = {
-  moved: CHANGED,
-  full: 'The browser ran out of memory or disk space for this trace. Close other tabs or free some disk space, then try again.',
+  moved: UNREADABLE,
+  full: 'The browser ran out of memory for this trace. Close other tabs, then try again.',
   what: 'The trace',
 }
 
@@ -57,8 +57,7 @@ export const FIRST = VIEWS[0][0]
 
 class AppState {
   trace = $state.raw<Trace | null>(null)
-  /** The file being opened. The demo is downloaded first; its size is 0 when the server gave none. */
-  loading = $state.raw<{ name: string; read: number; size: number; events: number; downloading?: boolean } | null>(null)
+  opening = new Opening()
   error = $state('')
   view = $state(FIRST)
   /** Only the table lists begins and ends apart. */
@@ -86,19 +85,15 @@ class AppState {
   /** Set to ask the grid to bring a row into view. */
   target = $state.raw<{ row: number } | null>(null)
 
+  #search = new Search()
   /** The query that was run last. Filters are part of it, and only what it finds is listed. */
-  query = $state('')
+  query = $derived(this.#search.query)
   /** What is wrong with the query. */
-  queryError = $state('')
+  queryError = $derived(this.#search.error)
   /** 0 to 1 while running, null when idle. */
-  searching = $state<number | null>(null)
-  // These are wrapped so that in-place edits can be announced by replacing the wrapper.
-  #search = $state.raw<{ plan: Plan } | null>(null)
+  searching = $derived(this.#search.running)
+  // Wrapped so that in-place edits can be announced by replacing the wrapper.
   #expanded = $state.raw({ marks: new Uint8Array(0) })
-
-  #loader: Worker | null = null
-  #download: AbortController | null = null
-  #haltSearch = () => {}
 
   columns = $derived(
     this.view === 'waterfall' ? WATERFALL : inOrder(COLUMNS, this.display.columns.order).filter((c) => (!c.dxOnly || this.trace?.hasDxApi) && isShown(this.display.columns, c)),
@@ -127,9 +122,9 @@ class AppState {
   })
   rows = $derived(this.trace ? visibleRows(this.trace, this.mode, this.#expanded.marks, this.keep, this.focus) : new Int32Array(0))
   /** Marks the rows that the search found, or null without one. */
-  #hits = $derived(this.trace && this.#search && hitRows(this.trace, this.#search.plan, this.mode))
+  #hits = $derived(this.trace && this.#search.plan && hitRows(this.trace, this.#search.plan, this.mode))
   /** The same with begins and ends apart, as in the table. */
-  #hitEvents = $derived(this.trace && this.#search && hitRows(this.trace, this.#search.plan, 'table'))
+  #hitEvents = $derived(this.trace && this.#search.plan && hitRows(this.trace, this.#search.plan, 'table'))
   hitRows = $derived.by(() => {
     const out: number[] = []
     this.#hits?.forEach((hit, i) => hit && (!this.scope || this.scope[i]) && out.push(i))
@@ -171,53 +166,35 @@ class AppState {
   isExpanded = (row: number) => this.#expanded.marks[row] === 1
   isContext = (row: number) => this.match !== null && this.match[row] === 0
 
-  /** Indexes a file in a worker, with progress, and hands over the trace. */
-  load(file: File, done: (t: Trace) => void) {
-    this.cancelLoad()
-    this.error = ''
-    this.loading = { name: file.name, read: 0, size: file.size, events: 0 }
-    const worker = (this.#loader = new IndexWorker())
-    const fail = (name: string, message: string) => {
-      this.cancelLoad()
-      this.error = explain({ name, message }, FAILURES)
-    }
-    worker.onerror = (e) => fail('RangeError', e.message)
-    worker.onmessage = ({ data: m }: MessageEvent<IndexMessage>) => {
-      if (m.type === 'progress') this.loading = { name: file.name, ...m }
-      else if (m.type === 'error') fail(m.name, m.message)
-      else {
-        this.cancelLoad()
-        done(m.trace)
-      }
-    }
-    worker.postMessage(file)
+  /** Indexes files one after the other, and hands over each trace once it is there. */
+  open(files: File[], done: (t: Trace) => void) {
+    return this.#open(files.map((f) => f.name), async () => files, done) // prettier-ignore
   }
-
   /** Downloads the demo trace that comes with the site, then opens it like any other file. */
-  async loadDemo(done: (t: Trace) => void) {
-    this.cancelLoad()
-    this.error = ''
-    const { signal } = (this.#download = new AbortController())
-    const progress = (read: number, size: number) => (this.loading = { name: DEMO, read, size, events: 0, downloading: true })
-    progress(0, 0)
-    let file: File
-    try {
-      file = await downloadDemo(DEMO, signal, progress)
-    } catch {
-      if (signal.aborted) return // cancelled, or another file was opened
-      this.cancelLoad()
-      this.error = 'The demo trace could not be downloaded. Check your connection and try again.'
-      return
+  openDemo(done: (t: Trace) => void) {
+    const files = async (told: Told, signal: AbortSignal) => {
+      told({ downloading: true })
+      return [await downloadDemo(DEMO, 'trace', signal, (read, size) => told({ read, size }))]
     }
-    if (!signal.aborted) this.load(file, done)
+    return this.#open([DEMO], files, done)
   }
-
-  cancelLoad() {
-    this.#download?.abort()
-    this.#download = null
-    this.#loader?.terminate()
-    this.#loader = null
-    this.loading = null
+  async #open(names: string[], files: (told: Told, signal: AbortSignal) => Promise<File[]>, done: (t: Trace) => void) {
+    this.error = ''
+    try {
+      await this.opening.run(names, async (told, signal) => {
+        for (const [at, file] of (await files(told, signal)).entries()) {
+          told({ at, read: 0, size: file.size, found: 0, downloading: false })
+          const client = new WorkerClient<Calls, Progress>(new IndexWorker(), told, signal)
+          try {
+            done(await client.ask('index', file))
+          } finally {
+            client.close()
+          }
+        }
+      })
+    } catch (e) {
+      this.error = explain(e as Error, FAILURES)
+    }
   }
 
   show(t: Trace) {
@@ -255,6 +232,12 @@ class AppState {
   /** Opens the overview, or goes back to the view before it. */
   toggleOverview() {
     this.setView(this.view === 'overview' ? this.#before : 'overview')
+  }
+
+  /** Leaves the compare view, as there is no comparison any more, and forgets it as the view to go back to. */
+  leaveCompare() {
+    if (this.view === 'compare') this.setView(FIRST)
+    if (this.#before === 'compare') this.#before = FIRST
   }
 
   setRange(wanted: Range) {
@@ -305,11 +288,12 @@ class AppState {
 
   /** The values to offer in a column's filter: those left by the rest of the query, and those it has picked. The counts are `exact` once all of them are known. */
   valuesOf(col: TextColumn) {
-    const rest = this.#search && leftBy(this.trace!, this.#search.plan, fieldFor(col), this.mode)
+    const { plan } = this.#search
+    const rest = plan && leftBy(this.trace!, plan, fieldFor(col), this.mode)
     return { values: valueCounts(this.trace!, this.mode, col, [rest, this.scope, this.inTime], this.picked(col)), exact: !rest?.includes(OPEN) }
   }
   /** Changes with whatever the values and their counts are made of. */
-  basis = $derived({ trace: this.trace, mode: this.mode, search: this.#search, scope: this.scope, inTime: this.inTime })
+  basis = $derived({ trace: this.trace, mode: this.mode, plan: this.#search.plan, scope: this.scope, inTime: this.inTime })
   /** The first values of a column that hold a text, for the filters at the side. */
   facet(col: TextColumn, find: string, limit: number): Facet {
     const { values, exact } = this.valuesOf(col)
@@ -329,12 +313,13 @@ class AppState {
   }
   /** The values of a column that the query picks. */
   picked(col: TextColumn): number[] {
-    const passes = this.#search && pickTest(this.#search.plan.node, fieldFor(col))
+    const { plan } = this.#search
+    const passes = plan && pickTest(plan.node, fieldFor(col))
     return passes ? valueCounts(this.trace!, this.mode, col).flatMap(({ id }) => (passes(this.trace!.strings[id]) ? [id] : [])) : []
   }
   /** Whether the query asks something of a column. */
   isAsked(col: TextColumn): boolean {
-    return this.#search !== null && clauses(this.#search.plan.node).some((c) => fieldOf(c) === fieldFor(col))
+    return clauses(this.#search.plan?.node ?? null).some((c) => fieldOf(c) === fieldFor(col))
   }
   /** Lists only events with one of these values in a column, or with any for none, and leaves out others. */
   setFilter(col: TextColumn, values: string[], not: string[] = []) {
@@ -419,71 +404,31 @@ class AppState {
     this.reveal(event)
   }
 
-  /** Lists what a query asks for, and selects a match. The index answers what it can; workers read the file for the rest. */
-  search(query: string) {
+  /** Lists what a query asks for, and selects a match. */
+  async search(query: string) {
     const t = this.trace
-    const before = this.#search?.plan
-    this.clearSearch()
-    this.query = query.trim()
     if (!t) return
-    if (!this.query) {
-      if (before && this.selected >= 0) this.reveal(this.selected) // among all events again
-      return
-    }
-    let plan: Plan
+    const listed = this.#search.plan !== null
+    query = query.trim()
     try {
-      plan = planSearch(t, this.query, before)!
+      if (await this.#search.run(t, query)) this.#found()
+      else if (!query && listed && this.selected >= 0) this.reveal(this.selected) // among all events again
     } catch (e) {
-      if ((e as Error).name !== 'QueryError') throw e
-      this.queryError = (e as Error).message
-      return
+      this.error = explain(e as Error, FAILURES)
     }
-    this.#search = { plan }
-    const total = plan.events.length
-    if (total === 0) return this.#found()
-    this.searching = 0
-    let done = 0
-    let found = false
-    let painted = performance.now()
-    this.#haltSearch = startSearch(t, plan, (m) => {
-      if ('error' in m) {
-        this.clearSearch()
-        this.error = m.error === 'NotReadableError' ? unreadable(t) : explain({ name: m.error, message: 'search failed' }, FAILURES)
-        return
-      }
-      done += m.to - m.from
-      addFound(plan, m)
-      const hits = m.hits.some((h) => h.length > 0)
-      // Repaint at most ten times a second, but show the first hits at once.
-      if (done === total || (!found && hits) || performance.now() - painted > 100) {
-        found ||= hits
-        this.#search = { plan }
-        this.searching = done / total
-        painted = performance.now()
-      }
-      if (done === total) this.#found()
-    })
   }
   /** The search is complete. */
   #found() {
-    this.#stopSearch()
     this.#openMatches()
-    if (this.isHit(this.selected)) this.#showHit()
-    else {
+    if (!this.isHit(this.selected)) {
       // One in the time that the waterfall shows, if there is any.
       const listed = this.hitRows.filter((row) => this.match![row])
       this.#next(listed.length > 0 ? listed : this.hitRows, 1)
-      this.#showHit()
     }
-  }
-  #stopSearch() {
-    this.#haltSearch()
-    this.searching = null
+    this.#showHit()
   }
   clearSearch() {
-    this.#stopSearch()
-    this.query = this.queryError = ''
-    this.#search = null
+    this.#search.clear()
   }
   nextHit(step: 1 | -1) {
     this.#next(this.hitRows, step)

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { drag } from '#shared/ui/drag.ts'
   import Icon from '#shared/ui/Icon.svelte'
   import { skyline } from '../../core/cover.ts'
   import { MIN_SPAN, ticks } from '../../core/timeline.ts'
@@ -38,9 +39,8 @@
   // Drag an edge to move that edge, inside the window to move it, and anywhere else to choose a new one.
   const REACH = 8 // pixels around an edge that still grab it
   type Edge = 0 | 1
-  let drag = $state<{ a: number; b: number } | null>(null)
-  let grab = $state.raw<{ x: number; from: number; to: number } | null>(null)
-  let pull = $state.raw<{ edge: Edge; off: number } | null>(null)
+  /** What the pointer is doing, or null. */
+  let doing = $state<{ is: 'choosing'; a: number; b: number } | { is: 'moving' } | { is: 'resizing' } | null>(null)
   const at = (e: PointerEvent) => Math.max(0, Math.min(1, (e.clientX - (e.currentTarget as HTMLElement).getBoundingClientRect().left) / width))
   function setEdge(edge: Edge, ms: number) {
     const [from, to] = app.range
@@ -52,31 +52,37 @@
     return off > -REACH && off < Math.min(REACH, Math.max(2, (right - left) / 3)) ? edge : null
   }
   function down(e: PointerEvent) {
-    if (e.button !== 0) return
-    ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
-    const p = at(e)
-    const edge = edgeAt(p * width)
-    if (edge !== null) pull = { edge, off: p - share(app.range[edge]) }
-    else if (app.zoomed && p * width > left && p * width < right) grab = { x: p, from: app.range[0], to: app.range[1] }
-    else drag = { a: p, b: p }
-  }
-  function move(e: PointerEvent) {
-    if (pull) setEdge(pull.edge, app.extent[0] + (at(e) - pull.off) * length)
-    else if (drag) drag.b = at(e)
-    else if (grab) {
-      const by = (at(e) - grab.x) * length
-      app.setRange([grab.from + by, grab.to + by])
+    if (e.button !== 0 || doing) return
+    const from = at(e)
+    const range = app.range
+    const edge = edgeAt(from * width)
+    if (edge !== null) {
+      const off = from - share(range[edge])
+      doing = { is: 'resizing' }
+      drag(e, (m) => setEdge(edge, app.extent[0] + (at(m) - off) * length), stop)
+    } else if (app.zoomed && from * width > left && from * width < right) {
+      doing = { is: 'moving' }
+      const move = (m: PointerEvent) => {
+        const by = (at(m) - from) * length
+        app.setRange([range[0] + by, range[1] + by])
+      }
+      drag(e, move, stop)
+    } else {
+      doing = { is: 'choosing', a: from, b: from }
+      const choose = (m: PointerEvent) => (doing = { is: 'choosing', a: from, b: at(m) })
+      drag(e, choose, (letGo) => {
+        if (letGo && doing?.is === 'choosing') chosen(doing.a, doing.b)
+        stop()
+      })
     }
   }
-  const stop = () => (drag = grab = pull = null)
-  function up() {
-    if (drag) {
-      const [a, b] = [Math.min(drag.a, drag.b), Math.max(drag.a, drag.b)].map((s) => app.extent[0] + s * length)
-      const half = (app.range[1] - app.range[0]) / 2
-      if ((b - a) / length > 4 / width) app.setRange([a, b])
-      else if (app.zoomed) app.setRange([a - half, a + half]) // a click moves the window there
-    }
-    stop()
+  const stop = () => (doing = null)
+  /** Shows the time between two places on the bar. */
+  function chosen(...ends: [number, number]) {
+    const [a, b] = ends.sort((x, y) => x - y).map((s) => app.extent[0] + s * length)
+    const half = (app.range[1] - app.range[0]) / 2
+    if ((b - a) / length > 4 / width) app.setRange([a, b])
+    else if (app.zoomed) app.setRange([a - half, a + half]) // a click moves the window there
   }
   function nudge(e: KeyboardEvent, edge: Edge) {
     const by = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
@@ -90,16 +96,13 @@
 
 <div class="border-line border-b">
   <div
-    class="bg-chrome relative touch-none overflow-hidden select-none {pull ? 'cursor-ew-resize' : grab ? 'cursor-grabbing' : 'cursor-crosshair'}"
+    class="bg-chrome relative touch-none overflow-hidden select-none {doing?.is === 'resizing' ? 'cursor-ew-resize' : doing?.is === 'moving' ? 'cursor-grabbing' : 'cursor-crosshair'}"
     style:height="{HEIGHT}px"
     bind:clientWidth={width}
     role="group"
     aria-label="Time range"
     title="Drag either edge, or drag across to choose a time range. Double-click to show all."
     onpointerdown={down}
-    onpointermove={move}
-    onpointerup={up}
-    onpointercancel={stop}
     ondblclick={() => app.setRange(app.extent)}
   >
     {#each times.at as ms (ms)}
@@ -111,7 +114,7 @@
     </svg>
     <span class="bg-page/70 absolute inset-y-0 left-0" style:width="{left}px"></span>
     <span class="bg-page/70 absolute inset-y-0 right-0" style:width="{width - right}px"></span>
-    {#if app.zoomed}<span class="border-accent absolute inset-y-0 border-y-2 {pull || grab || drag ? '' : 'cursor-grab'}" style:left="{left}px" style:width="{right - left}px"></span>{/if}
+    {#if app.zoomed}<span class="border-accent absolute inset-y-0 border-y-2 {doing ? '' : 'cursor-grab'}" style:left="{left}px" style:width="{right - left}px"></span>{/if}
     {#if picked}
       <span class="border-ink bg-ink/20 pointer-events-none absolute bottom-0 border-x" style:top="{TOP}px" style:left="{picked.x}px" style:width="{picked.width}px"></span>
       <span
@@ -120,11 +123,11 @@
         style:right={picked.x < width / 2 ? 'auto' : `${width - picked.x - picked.width}px`}>{picked.title}</span
       >
     {/if}
-    {#if drag}<span class="bg-accent/25 absolute inset-y-0" style:left="{Math.min(drag.a, drag.b) * width}px" style:width="{Math.abs(drag.b - drag.a) * width}px"></span>{/if}
+    {#if doing?.is === 'choosing'}<span class="bg-accent/25 absolute inset-y-0" style:left="{Math.min(doing.a, doing.b) * width}px" style:width="{Math.abs(doing.b - doing.a) * width}px"></span>{/if}
     {#each [left, right] as px, i (i)}
       {const edge = $derived(i as Edge)}
       <span
-        class="group absolute inset-y-0 w-4 -translate-x-1/2 {pull || grab || drag ? '' : 'cursor-ew-resize'}"
+        class="group absolute inset-y-0 w-4 -translate-x-1/2 {doing ? '' : 'cursor-ew-resize'}"
         style:left="{px}px"
         role="slider"
         tabindex="0"

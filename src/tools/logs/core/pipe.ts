@@ -390,7 +390,7 @@ export function runPipe(stages: Stage[], entries: Uint32Array, log: Source): { e
             made[k].value[id] = at
           })
         }
-        const key = from.value ? from.key.map((k) => from.value![k]) : from.key
+        const key = from.value ? Uint32Array.from(from.key, (k) => from.value![k]) : from.key
         names.forEach((name, k) => extracted.set(name, { strings: made[k].strings, key, value: made[k].value }))
         break
       }

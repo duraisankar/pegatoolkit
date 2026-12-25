@@ -9,7 +9,7 @@ for (const path of process.argv.slice(2)) {
   const t0 = performance.now()
   const t = await indexTrace(blob, path)
   const s = (performance.now() - t0) / 1000
-  const mb = t.blob.size / 1e6
+  const mb = t.store.size / 1e6
   const flagged = (f: number) => t.flags.reduce((n, x) => n + (x & f ? 1 : 0), 0)
   console.log(`${mb.toFixed(0)}MB in ${s.toFixed(2)}s (${(mb / s).toFixed(0)}MB/s)`, {
     events: t.count,

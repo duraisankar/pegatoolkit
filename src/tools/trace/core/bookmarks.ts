@@ -9,7 +9,7 @@ const KEY = 'tracer-viewer-bookmarks'
 const TRACES = 50
 
 /** Tells traces apart by their contents, so a zip, its XML and a renamed copy share bookmarks. */
-export const traceKey = (t: Trace) => `${t.blob.size} ${t.count} ${t.time.find((ms) => !Number.isNaN(ms)) ?? 0}`
+export const traceKey = (t: Trace) => `${t.store.size} ${t.count} ${t.time.find((ms) => !Number.isNaN(ms)) ?? 0}`
 
 function read(store: Store): Saved {
   try {

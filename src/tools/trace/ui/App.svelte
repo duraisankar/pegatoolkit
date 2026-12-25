@@ -1,7 +1,9 @@
 <script lang="ts">
   import { flushSync, mount, tick, unmount, untrack } from 'svelte'
   import Shell from '#app/Shell.svelte'
+  import { release } from '#shared/core/release.ts'
   import ErrorBar from '#shared/ui/ErrorBar.svelte'
+  import { arraysOf, type Trace } from '../core/trace.ts'
   import { dock } from './details/dock.svelte.ts'
   import Panel from './details/Panel.svelte'
   import EventMenu from './EventMenu.svelte'
@@ -38,20 +40,28 @@
   let shell: Shell
   let chooser: HTMLButtonElement | undefined = $state()
   let shortcuts: Shortcuts | undefined = $state()
-  /** Two files opened together, and which of them is being read. */
-  let both = $state.raw<{ names: string[]; at: number } | null>(null)
-  let adding = false // the file being read goes next to the open trace
-  const opening = $derived(
-    app.loading && {
-      label: both ? 'Opening 2 files to compare' : `Opening ${app.loading.name}`,
-      title: both ? `Opening ${both.names.length} files to compare` : app.loading.downloading ? 'Downloading demo trace' : 'Opening file',
-      names: both?.names ?? [app.loading.name],
-      at: both?.at ?? 0,
-      loading: app.loading,
+  let beside = false // the file being read goes next to the open trace
+  const opening = $derived.by(() => {
+    const loading = app.opening.now
+    if (!loading) return null
+    const { names, downloading } = loading
+    const several = names.length > 1
+    return {
+      label: several ? 'Opening 2 files to compare' : `Opening ${names[0]}`,
+      title: several ? 'Opening 2 files to compare' : downloading ? 'Downloading demo trace' : 'Opening file',
+      loading,
       unit: 'events',
       cancel: cancelLoad,
-    },
-  )
+    }
+  })
+  // A trace that nothing shows any more gives back its memory at once. The browser alone would let several pile up.
+  let held: Trace[] = []
+  $effect(() => {
+    const used = [app.trace, compare.left, compare.right].filter((t) => t !== null)
+    for (const t of held) if (!used.includes(t)) arraysOf(t).forEach(release)
+    held = used
+  })
+
   function pick(forCompare = false) {
     shell.pick(!forCompare, (files) => open(files, forCompare))
   }
@@ -61,30 +71,22 @@
       app.error = `You chose ${files.length} files. Open one trace, or two to compare them.`
       return
     }
-    both = null
-    adding = forCompare && app.trace !== null
-    if (adding) return compare.open(files[0])
-    const [first, other] = files
-    const names = files.map((f) => f.name)
-    if (other) both = { names, at: 0 }
-    app.load(first, (t) => {
+    beside = forCompare && app.trace !== null
+    app.open(files, (t) => {
+      if (beside) return void compare.start(app.trace!, t)
       app.show(t)
-      if (!other) return
-      both = { names, at: 1 }
-      adding = true
-      compare.open(other)
+      beside = true // where a second one goes
     })
   }
 
   function demo() {
-    both = null
-    adding = false
-    app.loadDemo((t) => app.show(t))
+    beside = false
+    app.openDemo((t) => app.show(t))
   }
 
   async function close() {
     dock.leave()
-    if (adding) app.cancelLoad() // nothing is left to compare it with
+    if (beside) app.opening.cancel() // nothing is left to compare it with
     flushSync() // a separate details window must be gone before its trace is
     app.close()
     await tick()
@@ -92,7 +94,7 @@
   }
 
   function cancelLoad() {
-    app.cancelLoad()
+    app.opening.cancel()
     chooser?.focus() // on the start page; the button pressed is gone
   }
 </script>

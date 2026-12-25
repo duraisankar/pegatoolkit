@@ -1,5 +1,7 @@
 <!-- The right edge of a column's header, to size the column with. Its parent is the header cell. -->
 <script lang="ts">
+  import { drag } from './drag.ts'
+
   interface Props {
     label: string
     width: number
@@ -14,23 +16,17 @@
   let { label, width, last = false, start, set, done, reset }: Props = $props()
 
   const now = (handle: HTMLElement) => handle.parentElement!.offsetWidth
-  function drag(e: PointerEvent) {
-    if (e.button !== 0) return
-    const handle = e.currentTarget as HTMLElement
+  function size(e: PointerEvent) {
     const x = e.clientX
-    const from = now(handle)
+    const from = now(e.currentTarget as HTMLElement)
     let moved = false
-    handle.setPointerCapture(e.pointerId)
-    handle.onpointermove = (m) => {
+    const move = (m: PointerEvent) => {
       if (!moved && m.clientX === x) return
       if (!moved) start?.()
       moved = true
       set(from + m.clientX - x)
     }
-    handle.onpointerup = handle.onpointercancel = () => {
-      handle.onpointermove = handle.onpointerup = handle.onpointercancel = null
-      if (moved) done?.()
-    }
+    drag(e, move, () => moved && done?.())
   }
   /** Keeps the browser from selecting text, or dragging text that is selected, instead. */
   function hold(e: MouseEvent) {
@@ -55,7 +51,7 @@
   aria-label="Resize {label}"
   aria-valuenow={width}
   title="Drag to resize, double-click to reset"
-  onpointerdown={drag}
+  onpointerdown={size}
   onmousedown={hold}
   onkeydown={nudge}
   ondblclick={reset}

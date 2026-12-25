@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { dismissOutside } from '#shared/ui/dismiss.ts'
   import Icon from '#shared/ui/Icon.svelte'
   import { version } from '../../package.json'
   import { CHANGELOG } from './changelog.ts'
@@ -12,7 +11,6 @@
 
 <dialog
   bind:this={dialog}
-  {@attach dismissOutside}
   closedby="any"
   aria-labelledby="about-title"
   class="bg-page text-ink border-line m-auto max-h-[85vh] w-[28rem] max-w-[92vw] overflow-auto rounded-md border p-5 shadow-lg"

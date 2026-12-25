@@ -72,9 +72,9 @@ function share(t: Trace, row: number): Action[] {
   const name = nameOf(t, app.mode, row)
   const whole = rowOf(t, 'tree', row) // a begin and its end
   return [
-    ...when(name !== '', () => ({ label: 'Copy name', icon: 'copy', run: () => void copy(t, name) })),
-    { label: 'Copy path', icon: 'copy', run: () => void copy(t, pathText(t, whole)) },
-    { label: 'Copy XML', icon: 'copy', run: () => void copy(t, readEvent(t, row)) },
+    ...when(name !== '', () => ({ label: 'Copy name', icon: 'copy', run: () => void copy(name) })),
+    { label: 'Copy path', icon: 'copy', run: () => void copy(pathText(t, whole)) },
+    { label: 'Copy XML', icon: 'copy', run: () => void copy(readEvent(t, row)) },
     { label: 'Save with contents as XML', icon: 'save', run: () => void save(t, whole) },
   ]
 }

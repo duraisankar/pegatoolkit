@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { loadMarks, saveMarks } from '#tools/trace/core/bookmarks.ts'
 import type { Trace } from '#tools/trace/core/trace.ts'
 
-const trace = (size: number, count = 9) => ({ blob: { size }, count, time: Float64Array.of(NaN, 5) }) as unknown as Trace
+const trace = (size: number, count = 9) => ({ store: { size }, count, time: Float64Array.of(NaN, 5) }) as unknown as Trace
 function memory(text: string | null = null) {
   return { getItem: () => text, setItem: (_: string, v: string) => void (text = v), text: () => text }
 }

@@ -1,11 +1,11 @@
 import { report, serve } from '#shared/core/worker.ts'
-import { Engine, type Range, type Request } from '../core/engine.ts'
+import { Engine, type Range, type Request, type Result, type Row } from '../core/engine.ts'
 import { toCsv, toLogs } from '../core/export.ts'
 import type { FieldId } from '../core/fields.ts'
 import type { LogFile } from '../core/log.ts'
-import { type Input, openLogs, type Skipped } from '../core/open.ts'
+import { type Input, openLogs, type Skipped, type Source } from '../core/open.ts'
 import type { Zones } from '../core/zone.ts'
-import { Readers } from './readers.ts'
+import { readersFor } from './readers.ts'
 
 /** What the page knows about the open logs. The entries themselves stay here. */
 export interface LogInfo {
@@ -19,24 +19,37 @@ export interface LogInfo {
 
 export interface Progress {
   read: number
-  entries: number
+  found: number
+}
+
+/** The rows to show with a search: around an entry, or without one the first or last. */
+export interface Page {
+  /** The entry, or -1. */
+  around: number
+  fromEnd: boolean
+  size: number
+  fields: FieldId[]
+  full: boolean
 }
 
 let engine: Engine
+let logSources: Source[]
 
 /** What the page can ask for. */
 const calls = {
   async open(files: Input[]): Promise<LogInfo> {
     let last = 0
-    const readers = new Readers()
-    const { log, skipped } = await openLogs(files, (read, entries) => {
-      const now = performance.now()
-      if (now - last < 50) return
-      last = now
-      report({ read, entries } satisfies Progress)
-    }, readers.for).finally(() => readers.close()) // prettier-ignore
+    const { log, sources, skipped } = await openLogs(files, {
+      readersFor,
+      onProgress(read, found) {
+        const now = performance.now()
+        if (now - last < 50) return
+        last = now
+        report({ read, found } satisfies Progress)
+      },
+    })
+    logSources = sources
     engine = new Engine(log)
-    setTimeout(prepare, 300) // after the first list is shown
     return {
       count: log.count,
       lines: log.lines,
@@ -46,25 +59,22 @@ const calls = {
       extent: [log.time[0], log.time[log.count - 1]],
     }
   },
-  search: (request: Request) => engine.search(request),
+  /** One answer with all that the page needs, so that it never shows the rows of one search with the counts of another. */
+  async search(request: Request, { around, fromEnd, size, fields, full }: Page): Promise<{ result: Result; first: number; rows: Row[] }> {
+    const result = await engine.search(request)
+    const at = around >= 0 ? engine.placeOf(around) : fromEnd ? result.count - 1 : 0
+    const first = Math.max(0, at - size / 2)
+    return { result, first, rows: await engine.rows(Array.from({ length: size }, (_, i) => first + i), fields, full) } // prettier-ignore
+  },
   rows: (places: number[], fields: FieldId[], full: boolean) => engine.rows(places, fields, full),
   details: (row: number) => engine.details(row),
-  placeOf: (row: number) => engine.placeOf(row),
   nextError: (place: number, step: 1 | -1) => engine.nextError(place, step),
   /** Values of a field in all entries, for suggestions. */
-  values: (field: FieldId, find: string, limit: number) => engine.facet(field, everything(), find, limit),
+  values: (field: FieldId, find: string, limit: number) => engine.facet(field, null, find, limit),
   groups: (errorsOnly: boolean, limit: number) => engine.groups(errorsOnly, limit),
   csv: (zones: Zones) => toCsv(engine.log, engine.matched, zones),
-  logs: () => toLogs(engine.log, engine.matched),
+  logs: () => toLogs(engine.log, logSources, engine.matched),
 }
 export type Calls = typeof calls
-
-let all: Uint32Array | undefined
-const everything = () => (all ??= Uint32Array.from({ length: engine.log.count }, (_, i) => i))
-
-/** Gets ready for text searches, a little at a time so that questions still get an answer at once. */
-function prepare() {
-  if (engine.prepare()) setTimeout(prepare)
-}
 
 serve(calls, 'search')

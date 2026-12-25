@@ -90,13 +90,12 @@
       const i = rows[at]
       return eventMenu.openAt(e, ...eventAt(i, false), () => below(`c${i}`, list.box))
     }
+    const to = list.goal(e.key, at)
+    if (to !== undefined) {
+      e.preventDefault()
+      return select(to)
+    }
     switch (e.key) {
-      case 'ArrowDown': select(at + 1); break
-      case 'ArrowUp': select(at < 0 ? 0 : at - 1); break
-      case 'PageDown': select(at + list.page); break
-      case 'PageUp': select(at - list.page); break
-      case 'Home': select(0); break
-      case 'End': select(rows.length - 1); break
       case 'Enter':
         if (rows[at] < 0) compare.unfold(~rows[at])
         else dock.focus()
@@ -110,10 +109,6 @@
     if (e.key === 'n') compare.step(1)
     else if (e.key === 'p') compare.step(-1)
   }
-  function wheel(node: HTMLElement) {
-    node.addEventListener('wheel', list.onwheel, { passive: false })
-    return () => node.removeEventListener('wheel', list.onwheel)
-  }
 </script>
 
 <svelte:window onkeydown={shortcut} />
@@ -121,7 +116,7 @@
 {#snippet trace(t: Trace, where: string)}
   <div class="min-w-0 flex-1">
     <h2 class="truncate font-semibold" title={t.fileName}>{where}: {t.fileName}</h2>
-    <p class="text-soft truncate text-xs">{[started(t), `${t.count.toLocaleString()} events`, bytes(t.blob.size)].filter(Boolean).join(', ')}</p>
+    <p class="text-soft truncate text-xs">{[started(t), `${t.count.toLocaleString()} events`, bytes(t.store.size)].filter(Boolean).join(', ')}</p>
   </div>
 {/snippet}
 
@@ -192,7 +187,7 @@
   <div
     bind:this={list.box}
     bind:clientHeight={list.height}
-    {@attach wheel}
+    {@attach list.wheel()}
     onscroll={list.onscroll}
     {onkeydown}
     class="relative min-w-0 flex-1 overflow-auto"

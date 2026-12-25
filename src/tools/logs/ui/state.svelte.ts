@@ -5,6 +5,7 @@ import { explain } from '#shared/core/failure.ts'
 import { highlighter } from '#shared/core/query.ts'
 import { each, flag, group, isFlag, one, size } from '#shared/core/settings.ts'
 import { Dropped, WorkerClient } from '#shared/core/worker.ts'
+import { Opening, type Told } from '#shared/ui/opening.svelte.ts'
 import { Settings } from '#shared/ui/settings.svelte.ts'
 import type { Facet, Range, Result, Row } from '../core/engine.ts'
 import { FIELD, FIELDS, type Field, type FieldId } from '../core/fields.ts'
@@ -53,9 +54,9 @@ type LogClient = WorkerClient<Calls, Progress>
 
 class LogState {
   info = $state.raw<LogInfo | null>(null)
-  /** What was opened: the zip, or the files. */
+  /** What is open: the zip, or the files. */
   name = $state('')
-  loading = $state.raw<{ names: string[]; read: number; size: number; events: number; downloading?: boolean } | null>(null)
+  opening = new Opening()
   error = $state('')
 
   /** The query that was run last. The query bar has its own text until Enter. */
@@ -98,75 +99,63 @@ class LogState {
   window: Range = $derived(this.range ?? this.info?.extent ?? [0, 1])
 
   /** The query without its commands. */
-  searchPart = $derived.by(() => {
-    try {
-      return splitPipe(this.query)[0].trim()
-    } catch {
-      return ''
-    }
-  })
+  searchPart = $derived(partsOf(this.query)[0])
+  /** Its commands, or null without any. */
+  #commands = $derived(partsOf(this.query)[1])
+  /** The commands that `view` was chosen for. */
+  #settled: string | null = null
 
   /** What to highlight in the text of entries, or null. */
   marker = $derived(highlighter(highlights(this.query)))
 
   client: LogClient | null = null
-  #opening: LogClient | null = null
-  #download: AbortController | null = null
   #asked = new Set<number>()
+  /** Counts the searches, to know the newest. */
+  #turn = 0
 
-  async open(files: File[]) {
-    this.cancelLoad()
-    this.error = ''
-    const names = files.map((f) => f.name)
-    // Unzipped logs are about 15 times as large as their zip, but only the zip's size is known.
-    const size = files.every((f) => !/\.(zip|gz)$/i.test(f.name)) ? files.reduce((n, f) => n + f.size, 0) : 0
-    this.loading = { names, read: 0, size, events: 0 }
-    const client = (this.#opening = new WorkerClient<Calls, Progress>(new LogWorker(), (p) => (this.loading = { names, size, read: p.read, events: p.entries })))
-    try {
-      const info = await client.ask('open', files.map((f) => ({ name: f.name, blob: f }))) // prettier-ignore
-      this.close()
-      this.client = client
-      this.info = info
-      this.name = names.length > 1 ? `${names.length} files` : names[0]
-      await this.search()
-    } catch (e) {
-      client.close()
-      if (this.#opening === client) this.error = explain(e as Error, FAILURES)
-    } finally {
-      if (this.#opening === client) {
-        this.#opening = null
-        this.loading = null
-      }
-    }
+  open(files: File[]) {
+    return this.#open(files.map((f) => f.name), async () => files) // prettier-ignore
   }
   /** Downloads the demo log that comes with the site, then opens it like any other file. */
-  async openDemo() {
-    this.cancelLoad()
+  openDemo() {
+    return this.#open([DEMO], async (told, signal) => {
+      told({ downloading: true })
+      return [await downloadDemo(DEMO, 'log', signal, (read, size) => told({ read, size }))]
+    })
+  }
+  async #open(names: string[], get: (told: Told, signal: AbortSignal) => Promise<File[]>) {
     this.error = ''
-    const { signal } = (this.#download = new AbortController())
-    const progress = (read: number, size: number) => (this.loading = { names: [DEMO], read, size, events: 0, downloading: true })
-    progress(0, 0)
-    let file: File
     try {
-      file = await downloadDemo(DEMO, signal, progress)
-    } catch {
-      if (signal.aborted) return // cancelled, or another file was opened
-      this.cancelLoad()
-      this.error = 'The demo log could not be downloaded. Check your connection and try again.'
+      const opened = await this.opening.run(names, async (told, signal) => {
+        const files = await get(told, signal)
+        // Unzipped logs are about 15 times as large as their zip, but only the zip's size is known.
+        const size = files.every((f) => !/\.(zip|gz)$/i.test(f.name)) ? files.reduce((n, f) => n + f.size, 0) : 0
+        told({ read: 0, size, downloading: false })
+        const client: LogClient = new WorkerClient(new LogWorker(), told, signal)
+        try {
+          return { client, info: await client.ask('open', files.map((f) => ({ name: f.name, blob: f }))) } // prettier-ignore
+        } catch (e) {
+          client.close()
+          throw e
+        }
+      })
+      if (!opened) return
+      this.close()
+      this.client = opened.client
+      this.info = opened.info
+      this.name = names.length > 1 ? `${names.length} files` : names[0]
+    } catch (e) {
+      this.error = explain(e as Error, FAILURES)
       return
     }
-    if (!signal.aborted) await this.open([file])
-  }
-  cancelLoad() {
-    this.#download?.abort()
-    this.#download = null
-    this.#opening?.close()
-    this.#opening = null
-    this.loading = null
+    await this.search()
   }
   close() {
     this.client?.close()
     this.client = null
+    this.#turn++
+    this.busy = false
+    this.#settled = null
     this.info = this.result = null
     this.error = this.query = this.queryError = ''
     this.range = null
@@ -188,42 +177,44 @@ class LogState {
 
   /** Runs the query, and keeps the selected entry in view when it is still there. With `stay` the list is not scrolled. */
   async search(stay = false) {
-    const { client } = this
+    const { client, range, selected } = this
     if (!client) return
-    const late = setTimeout(() => (this.busy = true), 200)
-    const query = this.query
-    const range = this.range
+    const turn = ++this.#turn
+    const late = setTimeout(() => turn === this.#turn && (this.busy = true), 200)
+    const { newestFirst, fitMessages, zones } = this.display
     try {
-      const result = await client.ask('search', {
-        query,
-        range: range && [...range],
+      const request = {
+        query: this.query,
+        range: range && ([...range] as const),
         facets: this.layout.showFacets ? this.facetFields.filter((f) => this.isOpen(f.id)).map((f) => ({ field: f.id, find: this.finds[f.id] ?? '', limit: this.limits[f.id] ?? FACET_PAGE })) : [],
         bars: BARS,
-        ahead: toShown(this.window[0], this.display.zones) - this.window[0],
-      })
-      const near = this.selected >= 0 ? await client.ask('placeOf', this.selected) : 0
-      const start = Math.max(0, (this.display.newestFirst && this.selected < 0 ? result.count - 1 : near) - PAGE / 2)
-      const rows = await client.ask('rows', places(start, start + PAGE), this.#fields, !this.display.fitMessages)
-      if (this.client !== client || this.query !== query || this.range !== range) return
-      const hadTable = this.result?.table
+        ahead: toShown(this.window[0], zones) - this.window[0],
+      }
+      // Shown even when a newer search is under way: the worker answers from what it found last, and so must the page.
+      const { result, first, rows } = await client.ask('search', request, { around: selected, fromEnd: newestFirst, size: PAGE, fields: this.#fields, full: !fitMessages })
       this.queryError = ''
       this.#asked.clear()
-      this.rows = new Map(rows.map((r, i) => [start + i, r]))
+      this.rows = new Map(rows.map((r, i) => [first + i, r]))
       this.result = result
-      this.place = this.rows.get(near)?.row === this.selected ? near : -1
+      const at = rows.findIndex((r) => r.row === this.selected)
+      this.place = at < 0 ? -1 : first + at
       this.version++
-      if (!stay) this.target = { place: this.place >= 0 ? this.place : this.display.newestFirst ? result.count - 1 : 0 }
-      if (result.table) {
-        if (this.view === 'list' || this.view === 'groups') this.view = 'table'
-      } else if (hadTable && this.view === 'table') this.view = 'list'
+      if (!stay) this.target = { place: this.place >= 0 ? this.place : newestFirst ? result.count - 1 : 0 }
+      if (turn === this.#turn) this.#settleView(result)
     } catch (e) {
-      if (e instanceof Dropped || this.client !== client) return
+      if (e instanceof Dropped || turn !== this.#turn) return
       if ((e as Error).name === 'QueryError') this.queryError = (e as Error).message
       else this.error = explain(e as Error, FAILURES)
     } finally {
       clearTimeout(late)
-      this.busy = false
+      if (turn === this.#turn) this.busy = false
     }
+  }
+  /** Goes to the table that new commands make. While they stay the same, so does the view that was chosen. */
+  #settleView({ table }: Result) {
+    if (!table && this.view === 'table') this.view = 'list'
+    else if (table && this.#commands !== this.#settled) this.view = 'table'
+    this.#settled = this.#commands
   }
 
   setQuery(query: string) {
@@ -312,7 +303,9 @@ class LogState {
     const count = this.result?.count ?? 0
     if (count === 0) return
     place = Math.max(0, Math.min(count - 1, place))
+    const { version } = this
     await this.need(place, place + 1)
+    if (this.version !== version) return // another entry has this place now
     this.select(place)
     this.target = { place }
   }
@@ -320,8 +313,9 @@ class LogState {
   async nextError(step: 1 | -1) {
     if (this.display.newestFirst) step = step === 1 ? -1 : 1
     const from = this.place >= 0 ? this.place : step === 1 ? -1 : (this.result?.count ?? 0)
+    const { version } = this
     const place = await this.client!.ask('nextError', from, step)
-    if (place >= 0) {
+    if (place >= 0 && this.version === version) {
       this.view = 'list'
       await this.selectPlace(place)
     }
@@ -337,6 +331,7 @@ class LogState {
     if (!last) return
     this.#back = this.#back.slice(0, -1)
     ;({ query: this.query, range: this.range, selected: this.selected, view: this.view } = last)
+    this.#settled = this.#commands
     return this.search()
   }
   /** Shows everything with one value, such as all that a requestor did, around the selected entry. */
@@ -360,6 +355,14 @@ class LogState {
   }
 }
 
-const places = (from: number, to: number) => Array.from({ length: to - from }, (_, i) => from + i)
+/** The search and the commands of a query. */
+function partsOf(query: string): [search: string, commands: string | null] {
+  try {
+    const [search, commands] = splitPipe(query)
+    return [search.trim(), commands && commands.trim()]
+  } catch {
+    return ['', null]
+  }
+}
 
 export const logs = new LogState()

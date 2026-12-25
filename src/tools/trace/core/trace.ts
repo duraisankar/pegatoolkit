@@ -1,3 +1,5 @@
+import { readStore, type Store } from '#shared/core/packed.ts'
+
 /** Columns whose cells are string ids into `Trace.strings`. */
 export const TEXT_COLUMNS = [
   'type', 'eventName', 'name', 'status', 'stepMethod', 'stepPage', 'step', 'thread', 'requestor',
@@ -11,14 +13,12 @@ export const Flag = { warn: 1, fail: 2, exception: 4, messages: 8, corrupt: 16, 
 /** Elements that hold the messages of the page they are in. */
 export const MESSAGE_TAGS = ['PZ__ERROR', 'PZ__']
 
-/** An immutable index of one trace file. Event bytes stay in `blob`. */
+/** An immutable index of one trace file. Event bytes stay in `store`. */
 export interface Trace extends Tree {
   fileName: string
   encoding: string
-  /** The XML itself: the user's file, or the unzipped copy the browser holds. */
-  blob: Blob
-  /** True when `blob` is the browser's unzipped copy. */
-  unzipped: boolean
+  /** The XML itself: the user's file, or a packed copy of what was in the zip. */
+  store: Store
   count: number
   strings: string[]
   text: Record<TextColumn, Uint32Array<ArrayBuffer>>
@@ -53,8 +53,11 @@ export interface Tree {
   children: Float64Array<ArrayBuffer>
 }
 
+/** The arrays of an index, which are nearly all of its size: to move them from a worker, or to release them. */
+export const arraysOf = (t: Trace) => [...Object.values(t), ...Object.values(t.text)].filter((v): v is ArrayBufferView<ArrayBuffer> => ArrayBuffer.isView(v))
+
 export async function readEvent(trace: Trace, i: number): Promise<string> {
   const from = trace.offset[i]
-  const bytes = await trace.blob.slice(from, from + trace.length[i]).arrayBuffer()
+  const bytes = await readStore(trace.store, from, from + trace.length[i])
   return new TextDecoder(trace.encoding).decode(bytes)
 }

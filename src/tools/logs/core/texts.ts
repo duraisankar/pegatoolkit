@@ -1,198 +1,257 @@
 import { grow } from '#shared/core/interner.ts'
+import { BLOCK, pack, unpack } from '#shared/core/packed.ts'
+import { release } from '#shared/core/release.ts'
 
-/** The different texts of one file, by id. */
-export interface TextPart {
-  start: Uint32Array
-  end: Uint32Array
-  hash: Int32Array
+/** Gives each different text an id, by 64 bits of hash. The texts themselves are not kept, so they can't be compared. */
+class Hashes {
+  /** Text 0 is the empty one. */
+  count = 1
+  a = new Int32Array(1 << 10)
+  b = new Int32Array(1 << 10)
+  #table = new Int32Array(1 << 11)
+
+  /** It is a new one when `count` went up. */
+  idOf(a: number, b: number): number {
+    const slot = this.#slot(a, b)
+    if (this.#table[slot] !== 0) return this.#table[slot]
+    const id = (this.#table[slot] = this.count++)
+    if (id === this.a.length) {
+      this.a = grow(this.a, id * 2)
+      this.b = grow(this.b, id * 2)
+    }
+    this.a[id] = a
+    this.b[id] = b
+    if (this.count * 2 > this.#table.length) {
+      const { length } = this.#table
+      release(this.#table)
+      this.#table = new Int32Array(length * 2)
+      for (let k = 1; k < this.count; k++) this.#table[this.#slot(this.a[k], this.b[k])] = k
+    }
+    return id
+  }
+  /** The place in the table of a text with these hashes, or the free one for it. */
+  #slot(a: number, b: number): number {
+    const mask = this.#table.length - 1
+    let slot = a & mask
+    for (let id; (id = this.#table[slot]) !== 0 && !(this.a[id] === a && this.b[id] === b); ) slot = (slot + 1) & mask
+    return slot
+  }
+  release() {
+    for (const list of [this.a, this.b, this.#table]) release(list)
+  }
+}
+
+/** Texts one after another, each with a zero after it, where each ends, and their hashes. */
+export interface NewTexts {
+  bytes: Uint8Array<ArrayBuffer>
+  ends: Uint32Array<ArrayBuffer>
+  a: Int32Array<ArrayBuffer>
+  b: Int32Array<ArrayBuffer>
+}
+
+/** Tells the texts of files apart while they are read, and hands on each one it did not see before. */
+export class TextFinder {
+  #seen = new Hashes()
+  #bytes = new Uint8Array(BLOCK)
+  #used = 0
+  #ends: number[] = []
+
+  get count() {
+    return this.#seen.count
+  }
+  add(buf: Uint8Array, start: number, end: number): number {
+    if (end <= start) return 0
+    let a = end - start
+    let b = 0x9dc5811c ^ a
+    let i = start
+    for (; i + 4 <= end; i += 4) {
+      const word = buf[i] | (buf[i + 1] << 8) | (buf[i + 2] << 16) | (buf[i + 3] << 24)
+      a = Math.imul(a ^ word, 0x9e3779b1)
+      a = (a << 13) | (a >>> 19)
+      b = Math.imul(b + word, 0x85ebca6b)
+      b = (b << 17) | (b >>> 15)
+    }
+    for (; i < end; i++) {
+      a = Math.imul(a ^ buf[i], 0x01000193)
+      b = Math.imul(b + buf[i] + 1, 0xc2b2ae35)
+    }
+    a ^= a >>> 15
+
+    const { count } = this.#seen
+    const id = this.#seen.idOf(a, b)
+    if (id < count) return id
+    const at = this.#used
+    this.#used += end - start + 1
+    if (this.#used > this.#bytes.length) this.#bytes = grow(this.#bytes, this.#used * 2)
+    this.#bytes.set(buf.subarray(start, end), at)
+    this.#bytes[this.#used - 1] = 0
+    // Zero ends a text, so it can't be inside one.
+    for (let z; (z = this.#bytes.indexOf(0, at)) < this.#used - 1; ) this.#bytes[z] = 32
+    this.#ends.push(this.#used)
+    return id
+  }
+  /** Those that are new since the last time, in the order of their ids. */
+  take(): NewTexts {
+    const from = this.count - this.#ends.length
+    const out = { bytes: this.#bytes.slice(0, this.#used), ends: Uint32Array.from(this.#ends), a: this.#seen.a.slice(from, this.count), b: this.#seen.b.slice(from, this.count) }
+    this.#used = 0
+    this.#ends = []
+    return out
+  }
+  release() {
+    this.#seen.release()
+    release(this.#bytes)
+  }
+}
+
+/** Texts one after another, each with a zero after it, and packed. */
+interface Block {
+  packed: Uint8Array<ArrayBuffer>
+  /** Bytes before packing. */
+  size: number
+  /** Its first text, and the one after its last. */
+  first: number
+  next: number
 }
 
 /**
- * Stores each different text once, as a place in the files' bytes. Most of a
- * log is the same stack traces again, so searching these is far less work than
- * searching the files.
+ * Stores each different text once, by id. Most of a log is the same stack
+ * traces again, so this keeps little of it, and searching these is far less
+ * work than searching the files. Reading unpacks one block at a time, so that
+ * nothing of them stays in memory.
  */
 export class Texts {
-  /** Text 0 is the empty one. */
-  count = 1
-  file = new Uint16Array(1 << 10)
-  start = new Uint32Array(1 << 10)
-  end = new Uint32Array(1 << 10)
-  #hash = new Int32Array(1 << 10)
-  #table = new Int32Array(1 << 11)
-  #files: Uint8Array[]
-  #decoder = new TextDecoder()
+  #seen = new Hashes()
+  /** By text, where it ends in its block, with its zero. */
+  #ends = new Uint32Array(1 << 10)
+  #blocks: Block[] = []
+  #block = new Uint8Array(BLOCK)
+  #used = 0
+  #first = 1
+  #packing = Promise.resolve()
 
-  constructor(files: Uint8Array[]) {
-    this.#files = files
+  /** With text 0, the empty one. */
+  get count() {
+    return this.#seen.count
   }
-
-  add(file: number, start: number, end: number): number {
-    if (end <= start) return 0
-    const buf = this.#files[file]
-    let h = 0x811c9dc5 | 0
-    for (let i = start; i < end; i++) h = Math.imul(h ^ buf[i], 0x01000193)
-    return this.#put(file, start, end, h ^ (h >>> 15))
-  }
-  /** Adds the texts of one file. Returns their ids here. */
-  addAll({ start, end, hash }: TextPart, file: number): Uint32Array {
-    const ids = new Uint32Array(start.length)
-    for (let id = 1; id < ids.length; id++) ids[id] = this.#put(file, start[id], end[id], hash[id])
+  /** Adds the texts that are not here yet. Returns the ids of all. */
+  add({ bytes, ends, a, b }: NewTexts): number[] {
+    const ids = Array.from(ends, (end, k) => {
+      const { count } = this
+      const id = this.#seen.idOf(a[k], b[k])
+      if (id < count) return id
+      const start = k > 0 ? ends[k - 1] : 0
+      const size = end - start
+      if (this.#used + size > this.#block.length) {
+        this.#close(id)
+        this.#block = new Uint8Array(Math.max(BLOCK, size))
+      }
+      this.#block.set(bytes.subarray(start, end), this.#used)
+      if (id === this.#ends.length) this.#ends = grow(this.#ends, id * 2)
+      this.#ends[id] = this.#used += size
+      return id
+    })
+    for (const list of [bytes, ends, a, b]) release(list)
     return ids
   }
-  /** What `addAll` needs. */
-  part(): TextPart {
-    return { start: this.start.slice(0, this.count), end: this.end.slice(0, this.count), hash: this.#hash.slice(0, this.count) }
+  #close(next: number) {
+    if (this.#used === 0) return
+    const bytes = this.#block.subarray(0, this.#used)
+    const first = this.#first
+    this.#first = next
+    this.#used = 0
+    // One after another, as blocks are found by their order.
+    this.#packing = this.#packing.then(async () => {
+      this.#blocks.push({ packed: await pack(bytes), size: bytes.length, first, next })
+      release(bytes)
+    })
+  }
+  /** Waits until all full blocks are packed. */
+  settle = () => this.#packing
+  /** Packs the rest, and gives back what only adding needs. */
+  async finish() {
+    if (this.#used === 0) release(this.#block)
+    this.#close(this.count)
+    await this.settle()
+    this.#seen.release()
+    this.#ends = grow(this.#ends, this.count)
   }
 
-  #put(file: number, start: number, end: number, h: number): number {
-    const buf = this.#files[file]
-    const mask = this.#table.length - 1
-    let slot = h & mask
-    for (let id; (id = this.#table[slot]) !== 0; slot = (slot + 1) & mask) {
-      if (this.#hash[id] === h && this.#same(id, buf, start, end)) return id
+  /** Bytes in a text. */
+  sizeOf(id: number): number {
+    return id === 0 ? 0 : this.#ends[id] - 1 - this.#startOf(id, this.#blockOf(id))
+  }
+  #startOf = (id: number, { first }: Block) => (id === first ? 0 : this.#ends[id - 1])
+  #blockOf(id: number): Block {
+    let [a, b] = [0, this.#blocks.length]
+    while (b - a > 1) {
+      const mid = (a + b) >> 1
+      if (this.#blocks[mid].first <= id) a = mid
+      else b = mid
     }
-
-    const id = this.count++
-    if (id === this.file.length) {
-      this.file = grow(this.file, id * 2)
-      this.start = grow(this.start, id * 2)
-      this.end = grow(this.end, id * 2)
-      this.#hash = grow(this.#hash, id * 2)
-    }
-    this.file[id] = file
-    this.start[id] = start
-    this.end[id] = end
-    this.#hash[id] = h
-    this.#table[slot] = id
-    if (this.count * 2 > this.#table.length) this.#rehash()
-    return id
+    return this.#blocks[a]
   }
 
-  /** At most `limit` bytes of a text. */
-  get(id: number, limit = Infinity): string {
-    if (id === 0) return ''
-    const start = this.start[id]
-    return this.#decoder.decode(this.#files[this.file[id]].subarray(start, Math.min(this.end[id], start + limit)))
+  async get(id: number): Promise<string> {
+    return (await this.read([id]))[0]
   }
-  bytes(id: number): Uint8Array {
-    return this.#files[this.file[id]].subarray(this.start[id], this.end[id])
-  }
-
-  #same(id: number, buf: Uint8Array, start: number, end: number): boolean {
-    const at = this.start[id]
-    if (this.end[id] - at !== end - start) return false
-    const other = this.#files[this.file[id]]
-    for (let i = start, k = at; i < end; i++, k++) if (buf[i] !== other[k]) return false
-    return true
-  }
-  #rehash() {
-    const table = new Int32Array(this.#table.length * 2)
-    const mask = table.length - 1
-    for (let id = 1; id < this.count; id++) {
-      let slot = this.#hash[id] & mask
-      while (table[slot] !== 0) slot = (slot + 1) & mask
-      table[slot] = id
-    }
-    this.#table = table
-  }
-}
-
-const CHUNK = 4 << 20
-interface Chunk {
-  low: string
-  /** The first text in it, and where each one starts. */
-  first: number
-  at: Uint32Array
-}
-
-/** Finds which of many texts contain something, ignoring case. They are searched joined, which is far faster than one by one. */
-class Haystack {
-  protected chunks: Chunk[] = []
-  protected count = 0
-  /** Adds what is not added yet, a part at a time. False when all are in. */
-  prepare(): boolean {
-    return false
-  }
-
-  /** Marks, by text id, those that contain `needle`. */
-  find(needle: string): Uint8Array {
-    while (this.prepare());
-    const marks = new Uint8Array(this.count)
-    const q = needle.toLowerCase()
-    for (const { low, first, at } of this.chunks) {
-      for (let pos = low.indexOf(q); pos >= 0; ) {
-        let a = 0
-        let b = at.length - 1 // the last one that starts at or before pos
-        while (b - a > 1) {
-          const mid = (a + b) >> 1
-          if (at[mid] <= pos) a = mid
-          else b = mid
-        }
-        marks[first + a] = 1
-        pos = low.indexOf(q, at[a + 1])
+  /** At most `limit` bytes of each of these texts. */
+  async read(ids: ArrayLike<number>, limit = Infinity): Promise<string[]> {
+    const decoder = new TextDecoder()
+    const out = new Array<string>(ids.length).fill('')
+    // By id, so that each block is unpacked once.
+    const order = Uint32Array.from(ids, (_, i) => i).filter((i) => ids[i] !== 0).sort((x, y) => ids[x] - ids[y]) // prettier-ignore
+    let block: Block | undefined
+    let bytes = new Uint8Array(0)
+    for (let k = 0; k < order.length; k++) {
+      const id = ids[order[k]]
+      if (k > 0 && ids[order[k - 1]] === id) {
+        out[order[k]] = out[order[k - 1]]
+        continue
       }
+      if (!block || id >= block.next) {
+        block = this.#blockOf(id)
+        release(bytes)
+        bytes = await unpack(block.packed, block.size)
+      }
+      const start = this.#startOf(id, block)
+      out[order[k]] = decoder.decode(bytes.subarray(start, Math.min(this.#ends[id] - 1, start + limit)))
     }
-    return marks
+    release(bytes)
+    return out
   }
 
+  /** Marks, by text id, those that contain `needle`, ignoring case. A block is searched as one, which is far faster than text by text. */
+  find(needle: string): Promise<Uint8Array> {
+    const q = needle.toLowerCase()
+    return this.#mark((low, ends, mark) => {
+      for (let k = 0, pos = low.indexOf(q); pos >= 0; pos = low.indexOf(q, ends[k])) {
+        while (ends[k] <= pos) k++
+        mark(k)
+      }
+    })
+  }
   /** Marks the texts that match a pattern. It runs on lowered text, so it has to ignore case. */
-  test(pattern: RegExp): Uint8Array {
-    while (this.prepare());
+  test(pattern: RegExp): Promise<Uint8Array> {
+    return this.#mark((low, ends, mark) => {
+      for (let k = 0; k < ends.length; k++) if (pattern.test(low.slice(k > 0 ? ends[k - 1] : 0, ends[k] - 1))) mark(k)
+    })
+  }
+  async #mark(search: (low: string, ends: Uint32Array, mark: (k: number) => void) => void): Promise<Uint8Array> {
     const marks = new Uint8Array(this.count)
-    for (const { low, first, at } of this.chunks) {
-      for (let k = 0; k < at.length - 1; k++) if (pattern.test(low.slice(at[k], at[k + 1] - 1))) marks[first + k] = 1
+    const decoder = new TextDecoder()
+    for (const { packed, size, first, next } of this.#blocks) {
+      const bytes = await unpack(packed, size)
+      const low = decoder.decode(bytes).toLowerCase()
+      release(bytes)
+      let ends = this.#ends.subarray(first, next)
+      // Lowering and decoding may change lengths, so look for the zeros.
+      if (low.length !== size) {
+        let at = 0
+        ends = ends.map(() => (at = low.indexOf('\0', at) + 1))
+      }
+      search(low, ends, (k) => (marks[first + k] = 1))
     }
     return marks
-  }
-}
-
-/** Searches the values of a field. Value 0 is the empty one, and is never found. */
-export class ValueSearch extends Haystack {
-  constructor(values: string[]) {
-    super()
-    this.count = values.length
-    const lows = values.slice(1).map((v) => v.toLowerCase())
-    const at = new Uint32Array(lows.length + 1)
-    for (let k = 0; k < lows.length; k++) at[k + 1] = at[k] + lows[k].length + 1
-    if (lows.length) this.chunks.push({ low: lows.join('\0') + '\0', first: 1, at })
-  }
-}
-
-/** Searches messages or stack traces. */
-export class TextSearch extends Haystack {
-  #texts: Texts
-  #done = 1 // texts indexed so far
-
-  constructor(texts: Texts) {
-    super()
-    this.#texts = texts
-  }
-
-  prepare(): boolean {
-    const t = this.#texts
-    this.count = t.count
-    if (this.#done >= t.count) return false
-    const first = this.#done
-    let size = 0
-    let to = first
-    do size += t.end[to] - t.start[to++] + 1
-    while (to < t.count && size + t.end[to] - t.start[to] < CHUNK)
-    const joined = new Uint8Array(size)
-    let p = 0
-    for (let id = first; id < to; id++) {
-      const bytes = t.bytes(id)
-      joined.set(bytes, p)
-      // Zero separates texts, so it can't be inside one.
-      if (bytes.includes(0)) for (let i = 0; i < bytes.length; i++) if (bytes[i] === 0) joined[p + i] = 32
-      p += bytes.length + 1
-    }
-    const low = new TextDecoder().decode(joined).toLowerCase()
-    const at = new Uint32Array(to - first + 1)
-    // Lowering and decoding may change lengths, so look for the separators.
-    for (let k = 1; k < at.length; k++) at[k] = low.indexOf('\0', at[k - 1]) + 1
-    this.chunks.push({ low, first, at })
-    this.#done = to
-    return true
   }
 }

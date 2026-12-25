@@ -19,14 +19,15 @@
   let bar: QueryBar | undefined = $state()
   let shortcuts: Shortcuts | undefined = $state()
   const opening = $derived.by(() => {
-    if (!logs.loading) return null
-    const { names, downloading } = logs.loading
+    const loading = logs.opening.now
+    if (!loading) return null
+    const { names, downloading } = loading
     const all = names.join(', ')
-    return { label: `Opening ${all}`, title: downloading ? 'Downloading demo log' : names.length > 1 ? `Opening ${names.length} files` : 'Opening logs', names: [all], at: 0, loading: logs.loading, unit: 'entries', cancel }
+    return { label: `Opening ${all}`, title: downloading ? 'Downloading demo log' : names.length > 1 ? `Opening ${names.length} files` : 'Opening logs', names: [all], loading, unit: 'entries', cancel }
   })
 
   function cancel() {
-    logs.cancelLoad()
+    logs.opening.cancel()
     chooser?.focus()
   }
   async function close() {

@@ -10,20 +10,13 @@
   let shell: Shell
   let chooser: HTMLButtonElement | undefined = $state()
   let confirmClose: ConfirmClose | undefined = $state()
-  const opening = $derived(
-    app.loading && {
-      label: `Opening ${app.loading.name}`,
-      title: 'Opening file',
-      names: [app.loading.name],
-      at: 0,
-      loading: app.loading,
-      unit: 'lines',
-      cancel,
-    },
-  )
+  const opening = $derived.by(() => {
+    const loading = app.opening.now
+    return loading && { label: `Opening ${loading.names[0]}`, title: 'Opening file', loading, unit: 'lines', cancel }
+  })
 
   function cancel() {
-    app.cancelLoad()
+    app.opening.cancel()
     chooser?.focus() // on the start page; the button pressed is gone
   }
   async function close() {

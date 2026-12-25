@@ -25,6 +25,7 @@ export interface Group {
 }
 export const SPARK = 40
 const TITLE = 400 // bytes of a message that are compared
+const AT_ONCE = 5000 // messages read at a time
 
 /** Replaces the parts of a message that change each time. */
 export function template(message: string): string {
@@ -51,14 +52,17 @@ function hash(text: string): string {
 const titles = new WeakMap<Log, Map<string, string>>()
 
 /** Works out the group of every entry, the first time it is needed. */
-export function addGroups(log: Log) {
+export async function addGroups(log: Log) {
   if (log.columns.group) return
-  const { messages, message, body, count } = log
+  const { messages, message, count } = log
   const { exception, logger } = log.columns
   const cause = log.columns.cause
   const templates = new Interner()
   const templateOf = new Uint32Array(messages.count)
-  for (let id = 0; id < messages.count; id++) templateOf[id] = templates.string(template(messages.get(id, TITLE).trim()))
+  for (let from = 0; from < messages.count; from += AT_ONCE) {
+    const ids = Uint32Array.from({ length: Math.min(AT_ONCE, messages.count - from) }, (_, i) => from + i)
+    ;(await messages.read(ids, TITLE)).forEach((s, i) => (templateOf[from + i] = templates.string(template(s.trim()))))
+  }
   const causes = new Interner()
   const causeOf = Uint32Array.from(cause.strings, (c) => causes.string(template(c)))
 
@@ -70,7 +74,7 @@ export function addGroups(log: Log) {
   let lastId = 0
   for (let i = 0; i < count; i++) {
     const t = templateOf[message[i]]
-    const c = causeOf[cause.value![body[i]]]
+    const c = causeOf[cause.key[i]]
     const parts = `${t} ${exception.key[i]} ${c} ${logger.key[i]}`
     if (parts !== last) {
       last = parts

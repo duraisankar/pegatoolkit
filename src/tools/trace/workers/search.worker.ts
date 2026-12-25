@@ -1,17 +1,10 @@
-import { type Found, type Leaf, searchEvents, type SearchInput } from '../core/search.ts'
+import { report, serve } from '#shared/core/worker.ts'
+import { type Leaf, searchEvents, type SearchInput } from '../core/search.ts'
 
-export interface SearchRequest {
-  input: SearchInput
-  leaves: Leaf[]
-  worker: number
-  workers: number
+const calls = {
+  /** Reads this worker's share of the events, and reports each `Found`. */
+  search: (input: SearchInput, leaves: Leaf[], worker: number, workers: number) => searchEvents(input, leaves, worker, workers, report),
 }
-export type SearchMessage = Found | { error: string }
+export type Calls = typeof calls
 
-onmessage = async ({ data: r }: MessageEvent<SearchRequest>) => {
-  try {
-    await searchEvents(r.input, r.leaves, r.worker, r.workers, (found) => postMessage(found satisfies SearchMessage))
-  } catch (e) {
-    postMessage({ error: (e as Error).name } satisfies SearchMessage)
-  }
-}
+serve(calls)
