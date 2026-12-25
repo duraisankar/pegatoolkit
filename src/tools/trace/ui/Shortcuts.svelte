@@ -20,7 +20,8 @@
       [['Shift+F'], 'Show the whole trace again'],
       [['B'], 'Add or remove a bookmark'],
       [['G'], 'Go to a line'],
-      [['/'], 'Search'],
+      [['/'], 'Go to the search'],
+      [['Tab', '↓'], 'Take a suggestion'],
       [['F3', 'Shift+F3'], 'Next or previous match'],
     ]],
     ['In the list', [

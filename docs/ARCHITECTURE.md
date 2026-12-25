@@ -18,8 +18,8 @@ src/
     home/              The home page
     app.css            Colours and shared styles
   shared/            Building blocks that know no tool
-    core/              Zip files, workers, strings, error messages
-    ui/                Icon, Menu, dialogs, long lists, preferences, downloads
+    core/              Zip files, workers, strings, error messages, the query language
+    ui/                Icon, Menu, dialogs, the query field, long lists, display settings, downloads
   tools/<id>/        One tool, complete
     tool.ts            Its name, address, icon, home page card and page description
     main.ts            Starts its page
@@ -79,8 +79,12 @@ An error that people should read is a `FileError`, with a message written for th
 
 The two tools hold their files differently:
 
-- **Tracer viewer.** A trace is never held in memory. A worker reads it once in 8 MB chunks and keeps an index: where each event starts, plus the values shown in the grid. Opening an event reads just that event. Search re-reads the file in up to four workers. The index is handed to the page, so its workers do not use `serve`.
+- **Tracer viewer.** A trace is never held in memory. A worker reads it once in 8 MB chunks and keeps an index: where each event starts, plus the values shown in the grid. Opening an event reads just that event. Search answers what it can from the index, and re-reads only the events that this leaves open, in up to four workers. The index is handed to the page, so its workers do not use `serve`.
 - **Log viewer.** Logs are held in memory, in one worker, so that any search takes a moment only. That worker lets up to four others read the files, or the logs in a zip, at the same time. Each makes a `Part` of one file, and `joinParts` puts them together. Each different message and stack trace is kept once, as most of a log is the same traces again. The page asks the worker for the rows in view. Every part of a query keeps the entries it found, so changing one filter works out only that one.
+
+Both search with the language in `src/shared/core/query.ts`. It reads the text of a query and knows no fields. Each tool passes its own names to `queryLanguage` in its `core/query.ts`, and finds what matches in its own way. So new syntax works in every tool, and a new field takes a line in one `core/fields.ts`.
+
+In a trace, a name that is no field is a property of the event or its pages. Properties are not in the index, as there are millions of values; `core/properties.ts` finds them in the XML. `core/search.ts` keeps for each part of a query what is known of each event: no, yes, or not read yet. That tells which events have to be read, and gives right results for `NOT` while a search still runs.
 
 A zip can't be read from the middle, so a trace in one is unzipped into a `Blob`. The browser may keep a large one in its own temporary storage until the page closes.
 
@@ -89,6 +93,8 @@ A zip can't be read from the middle, so a trace in one is unzipped into a `Blob`
 `firebase.json` sets a Content Security Policy that lets the page connect to nothing but the demo files, `public/demo.zip` and `public/demo-logs.zip`. That is what makes "Nothing is sent to a server" true, so do not widen it. The rule names the live addresses, so the demos do not load on pull request previews. It also blocks inline scripts and styles set through `style` attributes in HTML.
 
 Browser storage holds only how things are shown, and bookmarks with their notes. Never store anything else from a file.
+
+Each tool keeps its settings in one item, through `Settings` in `src/shared/ui/settings.svelte.ts`. It has two parts. `display` is how the contents of a file are shown, such as the columns, and is kept when the user presses Save. `layout` is the room that parts of the page take, and is kept by itself. A tool lists its settings with a kind for each, from `src/shared/core/settings.ts`, which gives the default and checks what was stored. A new setting takes a line there. Only what differs from the defaults is stored, and a value that no longer fits becomes its default, so there are no versions to convert.
 
 ## Decisions
 

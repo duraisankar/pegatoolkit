@@ -1,19 +1,16 @@
+import type { ColumnInfo } from '#shared/core/columns.ts'
 import { END, EVENT_TYPES } from '../core/event-types.ts'
 import { lineOf } from '../core/extract.ts'
 import { FROM_END, type Mode, sourceOf } from '../core/filter.ts'
 import { Flag, type TextColumn, type Trace } from '../core/trace.ts'
 
 /** Grid column registry. Add an entry to add a column. */
-export interface Column {
-  id: string
-  label: string
+export interface Column extends ColumnInfo {
   width: number
   /** Set for filterable columns: where its text lives. */
   text?: TextColumn
   value: (t: Trace, mode: Mode, row: number) => string
   numeric?: boolean
-  /** Shown before the user changes anything. */
-  initial?: boolean
   dxOnly?: boolean
 }
 

@@ -1,8 +1,13 @@
+import { type ColumnChoices, columnChoices, inOrder, isShown } from '#shared/core/columns.ts'
 import { downloadDemo } from '#shared/core/demo.ts'
 import { explain } from '#shared/core/failure.ts'
-import { loadPrefs, savePrefs } from '#shared/ui/prefs.ts'
+import { highlighter } from '#shared/core/query.ts'
+import { choice, flag, group, size } from '#shared/core/settings.ts'
+import { Settings } from '#shared/ui/settings.svelte.ts'
 import { type Filters, isRow, matchRows, type Mode, PROBLEM, problemsInside, rowFlags, rowOf, scopeOf, valueCounts, visibleRows, withAncestors } from '../core/filter.ts'
 import { coverOf, during } from '../core/cover.ts'
+import { highlights } from '../core/query.ts'
+import { addFound, hitRows, type Plan, planSearch } from '../core/search.ts'
 import { NO_ROOM } from '../core/source.ts'
 import { clampRange, extentOf, type Range, spanOf } from '../core/timeline.ts'
 import { hotPath, repeatedQueries } from '../core/totals.ts'
@@ -14,20 +19,19 @@ import { COLUMNS, WATERFALL } from './columns.ts'
 import { REPORTS } from './overview/reports.ts'
 import { rulesetSlots } from './rulesets.ts'
 
-const PREFS = 'tracer-viewer'
 const DEMO = 'demo.zip'
-interface Prefs {
-  widths: Record<string, number>
-  shown: Record<string, boolean>
-  /** Size of the details: height at the bottom, width at the right. */
+interface Display {
+  columns: ColumnChoices
+  /** Colour tree rows by ruleset. */
+  rulesets: boolean
+}
+/** Of the details: where they are, their height at the bottom and their width at the right. */
+interface Layout {
   panel: number
   panelWidth: number
   dock: 'bottom' | 'right'
   open: boolean
-  /** Colour tree rows by ruleset. */
-  rulesets: boolean
 }
-const DEFAULTS: Prefs = { widths: {}, shown: {}, panel: 280, panelWidth: 480, dock: 'bottom', open: true, rulesets: true }
 
 const CHANGED = 'The file moved or changed on disk since you opened it. Open it again.'
 /** Why event data could not be read back after a trace was opened. */
@@ -67,16 +71,24 @@ class AppState {
   #before = FIRST
   /** Whether the details show the end of a begin and end pair. */
   showEnd = $state(false)
-  prefs = $state(loadPrefs(PREFS, DEFAULTS))
+  settings = new Settings<Display, Layout>(
+    'tracer-viewer',
+    group({ columns: columnChoices, rulesets: flag(true) }),
+    group({ panel: size(280), panelWidth: size(480), dock: choice('bottom', 'right'), open: flag(true) }),
+  )
+  display = this.settings.display
+  layout = this.settings.layout
   /** Set to ask the grid to bring a row into view. */
   target = $state.raw<{ row: number } | null>(null)
 
   query = $state('')
+  /** What is wrong with the query. */
+  queryError = $state('')
   /** 0 to 1 while running, null when idle. */
   searching = $state<number | null>(null)
   hitsOnly = $state(false)
-  #hits = $state.raw<{ marks: Uint8Array } | null>(null)
-  // Wrapped so that in-place edits can be announced by replacing the wrapper.
+  // These are wrapped so that in-place edits can be announced by replacing the wrapper.
+  #search = $state.raw<{ plan: Plan } | null>(null)
   #expanded = $state.raw({ marks: new Uint8Array(0) })
 
   #loader: Worker | null = null
@@ -84,7 +96,7 @@ class AppState {
   #haltSearch = () => {}
 
   columns = $derived(
-    this.view === 'waterfall' ? WATERFALL : COLUMNS.filter((c) => (!c.dxOnly || this.trace?.hasDxApi) && (this.prefs.shown[c.id] ?? c.initial)),
+    this.view === 'waterfall' ? WATERFALL : inOrder(COLUMNS, this.display.columns.order).filter((c) => (!c.dxOnly || this.trace?.hasDxApi) && isShown(this.display.columns, c)),
   )
   /** Marks the events in focus, or null for the whole trace. */
   scope = $derived(this.trace && this.focus >= 0 ? scopeOf(this.trace, this.focus) : null)
@@ -110,18 +122,19 @@ class AppState {
   })
   rows = $derived(this.trace ? visibleRows(this.trace, this.mode, this.#expanded.marks, this.keep, this.focus) : new Int32Array(0))
   matchCount = $derived(this.match ? this.match.reduce((n, x) => n + x, 0) : null)
+  /** Marks the rows that the search found, or null without one. */
+  #hits = $derived(this.trace && this.#search && hitRows(this.trace, this.#search.plan, this.mode))
+  /** The same with begins and ends apart, as in the table. */
+  #hitEvents = $derived(this.trace && this.#search && hitRows(this.trace, this.#search.plan, 'table'))
   hitRows = $derived.by(() => {
-    const t = this.trace
-    if (!t || !this.#hits) return []
-    const { marks } = this.#hits
     const out: number[] = []
-    for (let i = 0; i < t.count; i++) {
-      if ((!this.scope || this.scope[i]) && isRow(t, this.mode, i) && this.isHit(i, marks)) out.push(i)
-    }
+    this.#hits?.forEach((hit, i) => hit && (!this.scope || this.scope[i]) && out.push(i))
     return out
   })
+  /** What to highlight in the text of events, or null. */
+  marker = $derived(highlighter(highlights(this.query)))
   /** Colour slot by ruleset string id, or null when rows are not coloured. */
-  slots = $derived(this.trace && this.view === 'tree' && this.prefs.rulesets ? rulesetSlots(this.trace) : null)
+  slots = $derived(this.trace && this.view === 'tree' && this.display.rulesets ? rulesetSlots(this.trace) : null)
   inside = $derived(this.trace ? problemsInside(this.trace) : new Uint8Array(0))
   reports = $derived(this.trace ? REPORTS.map((r) => ({ ...r, list: r.rows(this.trace!, this.scope) })) : [])
   repeats = $derived(this.trace ? repeatedQueries(this.trace, this.scope) : [])
@@ -148,11 +161,7 @@ class AppState {
   partOf(t: Trace, row: number): number {
     return this.showEnd && this.hasParts(t, row) ? t.partner[row] : row
   }
-  isHit(row: number, marks = this.#hits?.marks): boolean {
-    if (!marks) return false
-    const p = this.trace!.partner[row]
-    return marks[row] === 1 || (this.mode === 'tree' && p > row && marks[p] === 1)
-  }
+  isHit = (row: number) => this.#hits?.[row] === 1
   isExpanded = (row: number) => this.#expanded.marks[row] === 1
   isContext = (row: number) => this.match !== null && this.match[row] === 0
 
@@ -289,7 +298,7 @@ class AppState {
   }
 
   #matching(filters: Filters) {
-    return this.trace && matchRows(this.trace, this.mode, filters, this.problems, this.hitsOnly ? (this.#hits?.marks ?? null) : null)
+    return this.trace && matchRows(this.trace, this.mode, filters, this.problems, this.hitsOnly ? this.#hits : null)
   }
   /** The values to offer in a column's filter: those left by everything but that filter, and those it has picked. */
   valuesOf(col: TextColumn) {
@@ -385,38 +394,54 @@ class AppState {
     this.reveal(event)
   }
 
+  /** Looks for what a query asks. The index answers what it can; workers read the file for the rest. */
   search(query: string) {
-    this.clearSearch()
     const t = this.trace
-    if (!t || query.trim() === '') return
-    this.query = query
+    const { hitsOnly } = this
+    this.clearSearch()
+    this.query = query.trim()
+    if (!t || !this.query) return
+    let plan: Plan
+    try {
+      plan = planSearch(t, this.query)!
+    } catch (e) {
+      if ((e as Error).name !== 'QueryError') throw e
+      this.queryError = (e as Error).message
+      return
+    }
+    this.hitsOnly = hitsOnly // so that a query can be refined in the shorter list
+    this.#search = { plan }
+    const total = plan.events.length
+    if (total === 0) return this.#found()
     this.searching = 0
-    const marks = new Uint8Array(t.count)
-    this.#hits = { marks }
     let done = 0
     let found = false
     let painted = performance.now()
-    this.#haltSearch = startSearch(t, query, (m) => {
+    this.#haltSearch = startSearch(t, plan, (m) => {
       if ('error' in m) {
         this.clearSearch()
         this.error = m.error === 'NotReadableError' ? unreadable(t) : explain({ name: m.error, message: 'search failed' }, FAILURES)
         return
       }
-      done += m.events
-      for (const i of m.hits) marks[i] = 1
-      const finished = done === t.count
+      done += m.to - m.from
+      addFound(plan, m)
+      const hits = m.hits.some((h) => h.length > 0)
       // Repaint at most ten times a second, but show the first hits at once.
-      if (finished || (!found && m.hits.length > 0) || performance.now() - painted > 100) {
-        found ||= m.hits.length > 0
+      if (done === total || (!found && hits) || performance.now() - painted > 100) {
+        found ||= hits
+        this.#search = { plan }
+        this.searching = done / total
         painted = performance.now()
-        this.#hits = { marks }
-        this.searching = done / t.count
       }
-      if (finished) {
-        this.#stopSearch()
-        if (this.hitRows.length > 0 && !this.isHit(this.selected)) this.nextHit(1)
-      }
+      if (done === total) this.#found()
     })
+  }
+  /** The search is complete. */
+  #found() {
+    this.#stopSearch()
+    if (this.hitsOnly) this.#openMatches()
+    if (this.isHit(this.selected)) this.#showHit()
+    else this.nextHit(1)
   }
   #stopSearch() {
     this.#haltSearch()
@@ -424,12 +449,20 @@ class AppState {
   }
   clearSearch() {
     this.#stopSearch()
-    this.query = ''
+    this.query = this.queryError = ''
     this.hitsOnly = false
-    this.#hits = null
+    this.#search = null
   }
   nextHit(step: 1 | -1) {
     this.#next(this.hitRows, step)
+    this.#showHit()
+  }
+  /** Shows the details of the event that was found, when that is only one of a begin and its end. */
+  #showHit() {
+    const t = this.trace
+    if (!t || !this.#hitEvents || !this.hasParts(t, this.selected)) return
+    const [begin, end] = [this.#hitEvents[this.selected], this.#hitEvents[t.partner[this.selected]]]
+    if (begin !== end) this.showEnd = end === 1
   }
   nextProblem(step: 1 | -1) {
     this.#next(this.problemRows, step)
@@ -439,10 +472,6 @@ class AppState {
     if (h.length === 0) return
     const at = step > 0 ? h.findIndex((r) => r > this.selected) : h.findLastIndex((r) => r < this.selected)
     this.reveal(h[at >= 0 ? at : step > 0 ? 0 : h.length - 1])
-  }
-
-  savePrefs() {
-    savePrefs(PREFS, this.prefs)
   }
 }
 

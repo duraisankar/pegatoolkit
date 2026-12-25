@@ -10,6 +10,15 @@ export interface Zones {
   written: string
 }
 
+/** Whether this browser knows a zone. */
+export function isZone(zone: unknown): zone is string {
+  try {
+    return typeof zone === 'string' && zone !== '' && new Intl.DateTimeFormat('en-US', { timeZone: zone }) !== null
+  } catch {
+    return false
+  }
+}
+
 const DAY = 86_400_000
 const QUARTER = 900_000 // Clocks change at a quarter of an hour, so one answer holds for all of it.
 

@@ -24,9 +24,9 @@
   const slice = $derived(rows.subarray(list.first, list.last))
   const cols = $derived(app.columns)
   // Rows must share one width, or a long name would shift its own row's columns.
-  const minWidth = $derived(cols.reduce((sum, c) => sum + (app.prefs.widths[c.id] ?? c.width), 0))
+  const minWidth = $derived(cols.reduce((sum, c) => sum + (app.display.columns.widths[c.id] ?? c.width), 0))
   const template = $derived(cols.map((c) => {
-    const set = app.prefs.widths[c.id]
+    const set = app.display.columns.widths[c.id]
     // Names take the spare room until the user sizes that column.
     return c.id === TIMELINE || (c.id === 'name' && !set && app.view !== 'waterfall') ? `minmax(${c.width}px, 1fr)` : `${set ?? c.width}px`
   }).join(' '))
@@ -155,15 +155,14 @@
 
   function setWidth(id: string, width: number) {
     // A name column that still takes the spare room would undo the change, and the edge would not move.
-    if (id !== 'name' && app.view !== 'waterfall' && !app.prefs.widths.name) {
+    if (id !== 'name' && app.view !== 'waterfall' && !app.display.columns.widths.name) {
       const name = head.children[cols.findIndex((c) => c.id === 'name')] as HTMLElement | undefined
-      if (name) app.prefs.widths.name = name.offsetWidth
+      if (name) app.display.columns.widths.name = name.offsetWidth
     }
-    app.prefs.widths[id] = Math.max(48, Math.round(width))
+    app.display.columns.widths[id] = Math.max(48, Math.round(width))
   }
   function resetWidth(id: string) {
-    delete app.prefs.widths[id]
-    app.savePrefs()
+    delete app.display.columns.widths[id]
   }
 </script>
 
@@ -182,7 +181,7 @@
 >
   <div bind:this={head} class="bg-chrome border-line text-soft sticky top-0 z-10 grid border-b font-semibold" role="row" aria-rowindex={1} style:min-width="{minWidth}px" style:grid-template-columns={template} style:height="{HEAD}px">
     {#each cols as c (c.id)}
-      {const width = $derived(app.prefs.widths[c.id] ?? c.width)}
+      {const width = $derived(app.display.columns.widths[c.id] ?? c.width)}
       <div class="relative flex min-w-0 items-center gap-1 pr-2 pl-3 {c.numeric ? 'justify-end' : ''}" role="columnheader">
         {#if c.id === TIMELINE}
           <span class="sr-only">{c.label}</span>
@@ -198,7 +197,7 @@
           </Menu>
         {/if}
         {#if c.id !== TIMELINE}
-          <ColumnEdge label={c.label} {width} last={c === cols.at(-1)} set={(to) => setWidth(c.id, to)} done={() => app.savePrefs()} reset={() => resetWidth(c.id)} />
+          <ColumnEdge label={c.label} {width} last={c === cols.at(-1)} set={(to) => setWidth(c.id, to)} reset={() => resetWidth(c.id)} />
         {/if}
       </div>
     {/each}

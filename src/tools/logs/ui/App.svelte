@@ -47,7 +47,7 @@
         <QueryBar bind:this={bar} />
         <Histogram />
         <div class="flex min-h-0 flex-1">
-          {#if logs.prefs.showFacets}<Facets />{/if}
+          {#if logs.layout.showFacets}<Facets />{/if}
           <main class="flex min-w-0 flex-1 flex-col">
             <p class="border-line border-b px-3 py-1" role="status">
               {#if logs.busy}Searching{:else if logs.result}<strong class="font-semibold">{logs.result.count.toLocaleString('en')}</strong> of {logs.info.count.toLocaleString('en')} entries{logs.range ? ' in the chosen time' : ''}{/if}

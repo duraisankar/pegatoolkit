@@ -6,7 +6,7 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 const two = (n: number) => String(n).padStart(2, '0')
 
 /** What the clock shows at a time of the log, in the chosen zone. Read it as UTC. */
-export const shown = (ms: number) => toShown(ms, logs.prefs.zones)
+export const shown = (ms: number) => toShown(ms, logs.display.zones)
 
 export function day(ms: number): string {
   const d = new Date(shown(ms))
@@ -52,7 +52,7 @@ export function timeTicks(from: number, to: number, target: number): { step: num
   const steps = [1, 5, 10, 50, 100, 500, s, 5 * s, 10 * s, 30 * s, 60 * s, 300 * s, 600 * s, 1800 * s, 3600 * s, 7200 * s, 10800 * s, 21600 * s, 43200 * s, 86400 * s, 172800 * s, 604800 * s]
   const step = steps.find((x) => (to - from) / x <= Math.max(1, target)) ?? steps[steps.length - 1]
   const at = new Set<number>() // two are the same when clocks skip an hour
-  for (let t = Math.ceil(shown(from) / step) * step; t <= shown(to); t += step) at.add(toLogged(t, logs.prefs.zones))
+  for (let t = Math.ceil(shown(from) / step) * step; t <= shown(to); t += step) at.add(toLogged(t, logs.display.zones))
   return { step, at: [...at] }
 }
 /** The day at midnight, else the time. */

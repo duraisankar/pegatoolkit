@@ -58,7 +58,7 @@ export function scopeOf(t: Trace, root: number): Uint8Array {
 
 /**
  * Which rows pass, or null when nothing is filtered.
- * `only` further restricts to marked events (search hits).
+ * `only` further restricts to marked rows (search hits).
  */
 export function matchRows(t: Trace, mode: Mode, filters: Filters, problems: boolean, only: Uint8Array | null): Uint8Array | null {
   const active = (Object.entries(filters) as [TextColumn, Set<number>][]).filter(([, ids]) => ids.size > 0)
@@ -73,7 +73,7 @@ export function matchRows(t: Trace, mode: Mode, filters: Filters, problems: bool
   rows: for (let i = 0; i < t.count; i++) {
     if (!isRow(t, mode, i)) continue
     if (problems && !(rowFlags(t, mode, i) & PROBLEM)) continue
-    if (only && !only[i] && !(mode === 'tree' && t.partner[i] > i && only[t.partner[i]])) continue
+    if (only && !only[i]) continue
     for (const { cells, allowed, fromEnd } of tests) {
       if (!allowed[norm(cells[sourceOf(t, mode, i, fromEnd)])]) continue rows
     }

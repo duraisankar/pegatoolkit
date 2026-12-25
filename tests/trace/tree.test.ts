@@ -65,9 +65,9 @@ describe('rows and filters', () => {
   it('marks parents of problems, not the problem itself', () => {
     expect([...problemsInside(t)]).toEqual([Flag.fail, 0, 0, 0, 0, 0])
   })
-  it('restricts to search hits, including hits on the end event', () => {
+  it('restricts to search hits', () => {
     const hits = new Uint8Array(t.count)
-    hits[3] = 1
+    hits[1] = 1
     expect([...matchRows(t, 'tree', {}, false, hits)!]).toEqual([0, 1, 0, 0, 0, 0])
   })
   it('counts values per row, not per event', () => {

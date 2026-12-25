@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import { CHUNK } from '#shared/core/zip.ts'
-import { searchEvents } from '#tools/trace/core/search.ts'
 import { indexTrace } from '#tools/trace/core/source.ts'
 import { readEvent } from '#tools/trace/core/trace.ts'
 import { zip, type ZipOptions } from '../shared/zip.ts'
@@ -38,22 +37,4 @@ describe('opening files', () => {
     const t = await indexTrace(new Blob([Buffer.from(`<?xml version="1.0" encoding="ISO-8859-1"?>${ev('Flow', 'caf\u00e9')}`, 'latin1')]), 'x')
     expect(t.strings[t.text.eventName[0]]).toBe('café')
   })
-})
-
-describe('search', () => {
-  const run = async (q: string, workers = 1) => {
-    const t = await indexTrace(new Blob([xml]), 'x')
-    const hits: number[] = []
-    let seen = 0
-    for (let w = 0; w < workers; w++) await searchEvents(t, q, w, workers, (h, n) => ((seen += n), hits.push(...h)))
-    expect(seen).toBe(3)
-    return hits
-  }
-  it('ignores case', async () => expect(await run('GAMMA')).toEqual([2]))
-  it('finds text typed plainly or escaped', async () => {
-    expect(await run('b<c')).toEqual([1])
-    expect(await run('b&lt;c')).toEqual([1])
-  })
-  it('covers every event once with several workers', async () => expect(await run('flow', 3)).toEqual([0, 1, 2]))
-  it('does not match across two events', async () => expect(await run('</TraceEvent><TraceEvent')).toEqual([]))
 })

@@ -44,6 +44,15 @@ describe('query language', () => {
   it.each([['"open', /quote/], ['(a', /not closed/], ['a)', /too many/], ['level:', /value after/], ['a OR', /after OR/], ['OR a', /before OR/], ['()', /empty/], ['/(/', /not valid/], ['NOT', /after NOT/]])('explains %s', (q, message) => {
     expect(() => parseQuery(q)).toThrow(message)
   })
+  it('takes a pattern as a value', () => {
+    expect(bare('level=/err|warn/ x')).toEqual({ type: 'and', parts: [field('level', '/err|warn/'), text('x')] })
+    expect(bare('level IN (/err/, INFO, /x y/)')).toEqual(field('level', '/err/', 'INFO', '/x y/'))
+    expect(matcher('level', ['/^err|warn/'])('WARNING')).toBe(true)
+    for (const q of ['level=/(/', 'level IN (a, /(/)']) expect(() => parseQuery(q), q).toThrow(/not valid/)
+  })
+  it('has no numbers to compare, so < and > are text', () => {
+    for (const t of ['level>3', 'level<=ERROR', 'List<String>']) expect(bare(t), t).toEqual(text(t))
+  })
   it('matches values', () => {
     const m = (f: 'logger', ...v: string[]) => matcher(f, v)
     expect(m('logger', 'demo')('com.example.Demo')).toBe(true)

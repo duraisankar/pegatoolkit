@@ -12,6 +12,8 @@ export const CHANGELOG: Release[] = [
     date: 'December 2026',
     changes: [
       'Tracer viewer: tree, table and waterfall views, and two traces side by side',
+      'Tracer viewer: search by field and by the values on pages, as in pyStatusWork=Open elapsed>0.5',
+      'Both viewers: choose the columns and their order, and save the display settings',
       'Tracer viewer: step pages with messages are highlighted and listed',
       'Log viewer: logs of all nodes in time order, with repeated errors grouped',
       'Log viewer: choose the time zone',

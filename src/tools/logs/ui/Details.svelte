@@ -54,8 +54,8 @@
     const by = e.key === 'ArrowLeft' ? 24 : e.key === 'ArrowRight' ? -24 : 0
     if (!by) return
     e.preventDefault()
-    logs.prefs.panel = clamp(logs.prefs.panel + by)
-    logs.savePrefs()
+    logs.layout.panel = clamp(logs.layout.panel + by)
+    logs.settings.saveLayout()
   }
 </script>
 
@@ -80,20 +80,20 @@
     role="separator"
     aria-orientation="vertical"
     aria-label="Width of the details"
-    aria-valuenow={logs.prefs.panel}
+    aria-valuenow={logs.layout.panel}
     tabindex="0"
-    onpointerdown={(e) => (e.currentTarget.setPointerCapture(e.pointerId), (from = { x: e.clientX, width: logs.prefs.panel }))}
-    onpointermove={(e) => from && (logs.prefs.panel = clamp(from.width + from.x - e.clientX))}
-    onpointerup={() => ((from = null), logs.savePrefs())}
+    onpointerdown={(e) => (e.currentTarget.setPointerCapture(e.pointerId), (from = { x: e.clientX, width: logs.layout.panel }))}
+    onpointermove={(e) => from && (logs.layout.panel = clamp(from.width + from.x - e.clientX))}
+    onpointerup={() => ((from = null), logs.settings.saveLayout())}
     onkeydown={resize}
   ></div>
-  <aside class="flex min-w-0 shrink-0 flex-col" style:width="{logs.prefs.panel}px" aria-label="Entry details">
+  <aside class="flex min-w-0 shrink-0 flex-col" style:width="{logs.layout.panel}px" aria-label="Entry details">
     <header class="bg-chrome border-line flex items-center gap-2 border-b py-1.5 pr-2 pl-4">
       <span class="h-5 w-1 rounded-xs {BARS[KINDS[d.kind]]}" aria-hidden="true"></span>
       <h2 class="min-w-0 truncate font-semibold">{d.fields.level || 'No level'}, {day(d.time)} {clock(d.time)}</h2>
       <div class="ml-auto flex gap-1">
-        <button class="btn px-1" aria-label="Previous entry" title="Previous entry" onclick={() => logs.selectPlace(logs.place + (logs.prefs.newestFirst ? 1 : -1))}><Icon name="up" /></button>
-        <button class="btn px-1" aria-label="Next entry" title="Next entry" onclick={() => logs.selectPlace(logs.place + (logs.prefs.newestFirst ? -1 : 1))}><Icon name="down" /></button>
+        <button class="btn px-1" aria-label="Previous entry" title="Previous entry" onclick={() => logs.selectPlace(logs.place + (logs.display.newestFirst ? 1 : -1))}><Icon name="up" /></button>
+        <button class="btn px-1" aria-label="Next entry" title="Next entry" onclick={() => logs.selectPlace(logs.place + (logs.display.newestFirst ? -1 : 1))}><Icon name="down" /></button>
         <button class="btn px-1" aria-label="Close the details" title="Close (Escape)" onclick={() => (logs.selected = logs.place = -1)}><Icon name="close" /></button>
       </div>
     </header>

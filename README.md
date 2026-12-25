@@ -24,7 +24,7 @@ Use Node 24 (`.nvmrc`). Some npm 10.9 releases crash while installing this proje
 | `npm run deploy` | Builds and deploys to Firebase Hosting (see [Deploy to Firebase](#deploy-to-firebase)) |
 | `npm run new:tool -- rule-diff "Rule diff"` | Adds a tool that works, to build on |
 | `npm run gen:trace -- out.xml 2000` | Writes a synthetic 2000 MB trace |
-| `npm run bench:trace -- trace.zip` | Times indexing |
+| `npm run bench:trace -- trace.zip` | Times opening and searching a trace |
 | `npm run gen:logs -- folder 200 4` | Writes 200 MB of synthetic logs, for 4 nodes |
 | `npm run bench:logs -- logs.zip` | Times opening and searching logs |
 
@@ -58,6 +58,7 @@ All files are merged into one list in time order. Lines below an entry, such as 
 - **Search** takes Splunk-like queries; see below.
 - **Filters** list the values of a field with their counts. Selecting one changes the query, which always says what is shown.
 - **The chart** shows entries over time by level. Drag across it to choose a time; press `0` for all time.
+- **Messages** are cut to fit the list. The button beside the Message heading shows them in full, and the list then scrolls sideways.
 - **Details** show all fields of an entry and its stack trace, with Pega's own frames folded. **Rules in the stack** names the activities, data transforms and other rules that were running.
 - **Follow requestor** shows everything one requestor did, on every node. Users, threads and request IDs can be followed too. **Surrounding lines** shows what the file has around an entry. **Back** returns.
 - **Groups** shows errors that say the same as one line, leaving out numbers and IDs, with their root cause, nodes and users.
@@ -76,6 +77,7 @@ level=ERROR user!=PegaRULES "access token"
 level IN (ERROR, WARN) (timeout OR refused) NOT logger=*Cache*
 exception=*NullPointer* rule=pxCallConnector*
 /took \d{4,} ms/
+user=/^ann|^bo/
 level=ERROR | stats count by logger, node | sort -count
 | timechart span=1h count by level
 | rex "took (?<ms>\d+) ms" | stats avg(ms) p95(ms) by logger
@@ -98,7 +100,7 @@ The graph above the waterfall shows how deep the trace nests over time, where th
 
 The details of the selected event dock to the bottom or the right, or open in a window of their own. Closing that window puts them back in the page. The buttons are at the top right of the details; `I` hides or shows them.
 
-Failures and exceptions are red, warnings amber and alerts pink in every view. The step page is orange when that page has messages, and opening it lists the messages above its values, where the properties they are about come first. A coloured arrow marks a collapsed row with a problem inside. Columns are under Display. The bar on the left switches between tools and between light and dark, lists the keyboard shortcuts, and links to the source on GitHub. To open another file, drop it on the page. The theme is light until you switch it; your choice is remembered. Beside the file name, the cross closes the file, after asking, and **Compare** opens another trace next to it.
+Failures and exceptions are red, warnings amber and alerts pink in every view. The step page is orange when that page has messages, and opening it lists the messages above its values, where the properties they are about come first. A coloured arrow marks a collapsed row with a problem inside. Columns, and their order, are under Display, the gear. **Save** there keeps them, with their widths and the colours, for the next time. The bar on the left switches between tools and between light and dark, lists the keyboard shortcuts, and links to the source on GitHub. To open another file, drop it on the page. The theme is light until you switch it; your choice is remembered. Beside the file name, the cross closes the file, after asking, and **Compare** opens another trace next to it.
 
 ## Finding the cause
 
@@ -116,6 +118,30 @@ In the overview:
 - **Unmatched** lists begins without an end and ends without a begin.
 
 **Go to line** (`G`) selects an event by its line number.
+
+## Searching a trace
+
+```
+type=Step method=Obj-Open elapsed>0.5
+is=problem NOT type=Alert
+pyStatusWork=Open
+primary.pyStatusWork=Open* param.OrderID=O-1
+pxResults(1).pyLabel=/^[A-C]/
+stepPage=pyWorkPage NOT pyStatusWork=*
+"access token" OR "timed out"
+```
+
+The language is that of the [log viewer](#searching-logs), without its commands. `Enter` goes to the next match, and **Only matches** hides the rest.
+
+- **Fields** are the columns of the table, and `is`, for states such as `is=problem` or `is=begin`. Numbers and dates also take `<`, `<=`, `>` and `>=`; times can be `0.5` or `500ms`, sizes `50KB`, and `time` is a time of day such as `16:43`.
+- **Any other name is a property**, on any page and at any depth. Letter case does not matter. More of the way makes it narrower: `Address.City`, `pxResults(2).pyLabel`, or `pyWorkPage.pyStatusWork` with the name of the page.
+- **`primary.`, `param.`, `local.`, `target.` and `source.`** look at the top of that page of the event, and `page.` at the top of any. `*` stands for any levels: `primary.*.pyLabel`, or `param.*=O-1` for any parameter with that value.
+- A dot before a name makes it a property when a field has the same name: `.status=Open`.
+- **Words** are looked for in all data of an event, and all have to be there. Put text with spaces, `=` or `|` in quotes.
+
+In the tree a row stands for a begin and its end, so it matches when either does, and `NOT` leaves it out when either does. Suggestions for properties come from the selected event.
+
+A search on fields alone takes no time. For properties and text only the events that the fields leave over are read from the file, so adding a field makes a search in a large trace faster.
 
 Double-click an event in a list, or press `Enter`, to see its details. **Primary Page**, **Param Page** and **Local Variables** show those values, for events that have them; clicking a step page opens its values too. Right-click an event for its options, such as its details, parameter page, focus, filters and copying.
 Press `?` for all keyboard shortcuts.

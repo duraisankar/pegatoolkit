@@ -15,7 +15,7 @@
   let from = $state('')
   let to = $state('')
   /** An end that was not changed stays as it is, since an hour may come twice when clocks change. */
-  const ms = (text: string, now: number) => (text === field(now) ? now : toLogged(Date.parse(`${text}Z`), logs.prefs.zones))
+  const ms = (text: string, now: number) => (text === field(now) ? now : toLogged(Date.parse(`${text}Z`), logs.display.zones))
   const chosen = $derived<[number, number]>([ms(from, logs.window[0]), ms(to, logs.window[1])])
   const valid = $derived(chosen[0] <= chosen[1])
   function apply(e: Event, close: () => void) {
@@ -40,7 +40,7 @@
         <form class="border-line mt-1 flex flex-col gap-2 border-t p-3" onsubmit={(e) => apply(e, close)}>
           <label class="flex items-center justify-between gap-2">From<input class="field" type="datetime-local" step="0.001" required bind:value={from} /></label>
           <label class="flex items-center justify-between gap-2">To<input class="field" type="datetime-local" step="0.001" required bind:value={to} /></label>
-          <p class="text-soft text-xs">{logs.prefs.zones.shown ? 'In the time zone that is shown.' : 'Times are as the log has them.'}</p>
+          <p class="text-soft text-xs">{logs.display.zones.shown ? 'In the time zone that is shown.' : 'Times are as the log has them.'}</p>
           <button class="btn justify-center" disabled={!valid}>Show this time</button>
         </form>
       </div>

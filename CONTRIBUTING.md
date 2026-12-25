@@ -43,6 +43,7 @@ Start inside the tool that needs it. Move it to `src/shared` when a second tool 
 | Its start page | `src/tools/<id>/ui/Start.svelte` |
 | What's new, in the About dialog | `src/app/changelog.ts`, together with `version` in `package.json` |
 | An icon | `src/shared/ui/Icon.svelte` |
+| What can be written in a search, in every tool | `src/shared/core/query.ts` |
 | A colour | `src/app/app.css`, with a value for light and for dark |
 | **Tracer viewer**, in `src/tools/trace` | |
 | An event type | `core/event-types.ts` |
@@ -53,6 +54,9 @@ Start inside the tool that needs it. Move it to `src/shared` when a second tool 
 | A keyboard shortcut | `ui/Shortcuts.svelte` |
 | An option when right-clicking an event | `ui/event-actions.ts` |
 | Ruleset colours | `ui/rulesets.ts` |
+| A field that can be searched | `core/fields.ts` |
+| How properties on pages are found | `core/properties.ts` |
+| Search examples | `ui/QueryHelp.svelte` |
 | What counts as the same event | `core/compare.ts` |
 | How two events are compared | `core/event-diff.ts` |
 | What is saved or copied from a trace | `core/extract.ts` |

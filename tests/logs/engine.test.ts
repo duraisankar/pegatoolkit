@@ -106,6 +106,13 @@ describe('searching', () => {
     ask(engine, '')
     expect(engine.rows([5], [])[0].message).toContain('Free memory: 6,000')
   })
+  it('cuts a long message in a row, and says so, unless asked for it in full', async () => {
+    const long = 'word '.repeat(400) + 'end'
+    const { engine } = await open({ a: line('09:00:00,000', long) })
+    ask(engine)
+    expect(engine.rows([0], [])[0].message).toMatch(/^word .{500,600}…$/)
+    expect(engine.rows([0], [], true)[0].message).toBe(long)
+  })
 })
 
 describe('groups', () => {

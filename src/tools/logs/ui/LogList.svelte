@@ -3,7 +3,7 @@
   import ColumnEdge from '#shared/ui/ColumnEdge.svelte'
   import Icon from '#shared/ui/Icon.svelte'
   import { HEAD, ROW, Scroller } from '#shared/ui/scroller.svelte.ts'
-  import { type FieldId, KINDS } from '../core/fields.ts'
+  import { KINDS } from '../core/fields.ts'
   import { brief, type LogColumn, TIME_WIDTH } from './columns.ts'
   import { BARS, INKS, ROW_TINTS, when } from './format.ts'
   import Marks from './Marks.svelte'
@@ -12,34 +12,57 @@
   const total = $derived(logs.result?.count ?? 0)
   const list = new Scroller(() => total)
   /** Lines of the list count from the top; places count from the oldest entry. */
-  const placeAt = (line: number) => (logs.prefs.newestFirst ? total - 1 - line : line)
+  const placeAt = (line: number) => (logs.display.newestFirst ? total - 1 - line : line)
   const lines = $derived(Array.from({ length: Math.max(0, Math.min(total, list.last) - list.first) }, (_, i) => list.first + i))
+  /** Messages are shown in full, and the list scrolls sideways when they need more room than there is. */
+  const full = $derived(!logs.display.fitMessages && logs.columns.some((c) => c.id === 'message'))
+  /** Room for the longest message drawn since the rows were last replaced. It only grows, so that scrolling does not make columns jump. */
+  let longest = $state(0)
   /** With the details open there is less room. Columns then give way before the message does. */
-  const MESSAGE = 200
-  const least = (c: LogColumn) => (c.id === 'node' ? 148 : Math.min(c.width, 80)) // a node's name ends in what tells it apart
+  const least = (c: LogColumn) => (c.id === 'message' ? Math.max(c.width, full ? longest : 0) : c.id === 'node' ? 148 : Math.min(c.width, 80)) // a node's name ends in what tells it apart
+  const isLast = (c: LogColumn) => c === logs.columns.at(-1)
+  /** The column that takes the spare room: the message until it is sized or shown in full, or else the last one. */
+  const filler = $derived(logs.columns.find((c) => c.id === 'message' && !full && !logs.display.columns.widths.message) ?? logs.columns.at(-1))
   /** While one column is sized the others keep the width they have, or its edge would not follow the pointer. */
   let held = $state.raw<number[] | null>(null)
   let head: HTMLElement
   const sizes = $derived([
-    { least: logs.prefs.widths.time ?? TIME_WIDTH, most: logs.prefs.widths.time ?? TIME_WIDTH },
+    { least: logs.display.columns.widths.time ?? TIME_WIDTH, most: filler ? `${logs.display.columns.widths.time ?? TIME_WIDTH}px` : '1fr' },
     ...logs.columns.map((c, i) => {
-      const fixed = logs.prefs.widths[c.id] ?? held?.[i + 1]
-      return { least: fixed ?? least(c), most: fixed ?? c.width }
+      // Next to full messages nothing has to give way, as the list scrolls.
+      if (c === filler) return { least: full ? Math.max(least(c), c.width) : least(c), most: '1fr' }
+      const fixed = full && c.id === 'message' ? least(c) : (logs.display.columns.widths[c.id] ?? held?.[i + 1] ?? (full ? c.width : undefined))
+      return { least: fixed ?? least(c), most: `${fixed ?? c.width}px` }
     }),
   ])
-  const template = $derived([...sizes.map((s) => `minmax(${s.least}px, ${s.most}px)`), `minmax(${MESSAGE}px, 1fr)`].join(' '))
-  const minWidth = $derived(MESSAGE + sizes.reduce((n, s) => n + s.least, 0))
+  const template = $derived(sizes.map((s) => `minmax(${s.least}px, ${s.most})`).join(' '))
+  const minWidth = $derived(sizes.reduce((n, s) => n + s.least, 0))
 
   const hold = () => (held = Array.from(head.children, (c) => (c as HTMLElement).offsetWidth))
-  const setWidth = (id: FieldId | 'time', width: number) => (logs.prefs.widths[id] = Math.max(48, Math.round(width)))
-  function sized() {
-    held = null
-    logs.savePrefs()
+  function setWidth(id: LogColumn['id'] | 'time', width: number) {
+    const { widths } = logs.display.columns
+    // A message before other columns that still takes the spare room would undo the change, and the edge would not move.
+    const message = logs.columns.findIndex((c) => c.id === 'message' && !isLast(c))
+    if (id !== 'message' && message >= 0 && !full && !widths.message) widths.message = (head.children[message + 1] as HTMLElement).offsetWidth
+    if (id === 'message') logs.display.fitMessages = true
+    widths[id] = Math.max(48, Math.round(width))
   }
-  function resetWidth(id: FieldId | 'time') {
-    delete logs.prefs.widths[id]
-    logs.savePrefs()
+  const sized = () => (held = null)
+  const resetWidth = (id: LogColumn['id'] | 'time') => delete logs.display.columns.widths[id]
+
+  function toggleFit() {
+    logs.display.fitMessages = !logs.display.fitMessages
+    list.box.scrollLeft = 0
+    logs.reloadRows()
   }
+  let measured = -1
+  $effect(() => {
+    void [logs.rows, lines]
+    if (!full) return
+    const widths = Array.from(list.box.querySelectorAll<HTMLElement>('[data-message]'), (m) => m.offsetWidth + 16) // with the padding of its cell
+    longest = Math.max(measured === logs.version ? untrack(() => longest) : 0, ...widths)
+    measured = logs.version
+  })
 
   // Ask for what is in view, and a little around it.
   $effect(() => {
@@ -84,24 +107,29 @@
   role="grid"
   aria-label="Log entries"
   aria-rowcount={total + 1}
-  aria-colcount={logs.columns.length + 2}
+  aria-colcount={logs.columns.length + 1}
   aria-activedescendant={logs.place >= 0 ? `entry-${logs.place}` : undefined}
   tabindex="0"
   onscroll={list.onscroll}
   {onkeydown}
 >
   <div bind:this={head} class="bg-chrome border-line text-soft sticky top-0 z-10 grid border-b text-xs font-medium" style:grid-template-columns={template} style:min-width="{minWidth}px" style:height="{HEAD}px" role="row" aria-rowindex={1}>
-    <div class="relative flex min-w-0 items-center pl-4" role="columnheader" aria-sort={logs.prefs.newestFirst ? 'descending' : 'ascending'}>
-      <button class="hover:text-ink flex items-center gap-1" title={logs.prefs.newestFirst ? 'Newest first. Show the oldest first.' : 'Oldest first. Show the newest first.'} onclick={() => ((logs.prefs.newestFirst = !logs.prefs.newestFirst), logs.savePrefs(), (logs.target = { place: logs.place >= 0 ? logs.place : logs.prefs.newestFirst ? total - 1 : 0 }))}>Time<Icon name={logs.prefs.newestFirst ? 'down' : 'up'} class="size-3" /></button>
-      <ColumnEdge label="Time" width={logs.prefs.widths.time ?? TIME_WIDTH} start={hold} set={(to) => setWidth('time', to)} done={sized} reset={() => resetWidth('time')} />
+    <div class="relative flex min-w-0 items-center pl-4" role="columnheader" aria-sort={logs.display.newestFirst ? 'descending' : 'ascending'}>
+      <button class="hover:text-ink flex items-center gap-1" title={logs.display.newestFirst ? 'Newest first. Show the oldest first.' : 'Oldest first. Show the newest first.'} onclick={() => ((logs.display.newestFirst = !logs.display.newestFirst), (logs.target = { place: logs.place >= 0 ? logs.place : logs.display.newestFirst ? total - 1 : 0 }))}>Time<Icon name={logs.display.newestFirst ? 'down' : 'up'} class="size-3" /></button>
+      {#if filler}<ColumnEdge label="Time" width={logs.display.columns.widths.time ?? TIME_WIDTH} start={hold} set={(to) => setWidth('time', to)} done={sized} reset={() => resetWidth('time')} />{/if}
     </div>
     {#each logs.columns as c (c.id)}
       <div class="relative flex min-w-0 items-center px-2" role="columnheader">
         <span class="truncate">{c.label}</span>
-        <ColumnEdge label={c.label} width={logs.prefs.widths[c.id] ?? c.width} start={hold} set={(to) => setWidth(c.id, to)} done={sized} reset={() => resetWidth(c.id)} />
+        {#if c.id === 'message'}
+          <button class="ml-1 grid size-5 shrink-0 place-items-center rounded {full ? 'hover:text-ink' : 'text-accent bg-pick'}" type="button" aria-label="Cut messages to fit" aria-pressed={!full} title={full ? 'Messages are shown in full. Cut them to fit.' : 'Messages are cut to fit. Show them in full.'} onclick={toggleFit}><Icon name="wrap" class="size-3.5" /></button>
+        {/if}
+        <!-- The last column ends where the list does. The edge before it sizes it. -->
+        {#if !isLast(c)}
+          <ColumnEdge label={c.label} width={logs.display.columns.widths[c.id] ?? c.width} start={hold} set={(to) => setWidth(c.id, to)} done={sized} reset={() => resetWidth(c.id)} />
+        {/if}
       </div>
     {/each}
-    <div class="flex min-w-0 items-center px-2" role="columnheader">Message</div>
   </div>
   <div class="relative" style:height="{list.spacer}px" style:min-width="{minWidth}px" role="presentation">
     <div class="absolute inset-x-0 top-0" style:transform="translateY({list.shift}px)" role="presentation">
@@ -124,12 +152,17 @@
           {#if row}
             <div class="flex h-full min-w-0 items-center gap-2 pl-1.5" role="gridcell"><span class="h-4.5 w-1 shrink-0 rounded-xs {BARS[KINDS[row.kind]]}" aria-hidden="true"></span><span class="truncate">{when(row.time)}</span></div>
             {#each logs.columns as c (c.id)}
-              <div class="truncate px-2 {c.id === 'level' ? INKS[row.kind] : ''}" role="gridcell" title={row.fields[c.id]}>{brief(c.id, row.fields[c.id] ?? '')}</div>
+              {#if c.id === 'message'}
+                <div class="min-w-0 px-2" role="gridcell">
+                  <div class="flex items-center gap-2 {full ? 'w-max' : ''}" data-message>
+                    <span class="min-w-0 truncate"><Marks text={row.message} /></span>
+                    {#if row.below}<span class="border-line text-soft shrink-0 rounded border px-1 font-sans text-[11px] leading-4" title="{row.below.toLocaleString('en')} more {row.below === 1 ? 'line' : 'lines'}">+{row.below.toLocaleString('en')}</span>{/if}
+                  </div>
+                </div>
+              {:else}
+                <div class="truncate px-2 {c.id === 'level' ? INKS[row.kind] : ''}" role="gridcell" title={row.fields[c.id]}>{brief(c.id, row.fields[c.id] ?? '')}</div>
+              {/if}
             {/each}
-            <div class="flex min-w-0 items-center gap-2 px-2" role="gridcell">
-              <span class="min-w-0 truncate"><Marks text={row.message} /></span>
-              {#if row.below}<span class="border-line text-soft shrink-0 rounded border px-1 font-sans text-[11px] leading-4" title="{row.below.toLocaleString('en')} more {row.below === 1 ? 'line' : 'lines'}">+{row.below.toLocaleString('en')}</span>{/if}
-            </div>
           {/if}
         </div>
       {/each}

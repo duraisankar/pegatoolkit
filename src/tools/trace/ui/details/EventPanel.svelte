@@ -1,9 +1,11 @@
 <script lang="ts">
   import { readEvent, type Trace } from '../../core/trace.ts'
   import { bytes, placeOf } from '../columns.ts'
+  import { wantedProperties } from '../../core/query.ts'
   import Marked from '../Marked.svelte'
   import { app, unreadable } from '../state.svelte.ts'
   import CopyXml from './CopyXml.svelte'
+  import { foundIn, NOTHING, shareFound } from './found.ts'
   import { PAGES } from './pages.ts'
   import PageValues from './PageValues.svelte'
   import { parseXml } from './xml.ts'
@@ -43,6 +45,9 @@
   })
 
   const root = $derived(!xml ? null : parseXml(xml.text))
+  const wanted = $derived(wantedProperties(app.query))
+  const found = $derived(root ? foundIn(root, wanted) : NOTHING)
+  shareFound(() => found)
   const kids = $derived(root ? [...root.children] : [])
 </script>
 

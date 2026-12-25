@@ -47,7 +47,7 @@ const calls = {
     }
   },
   search: (request: Request) => engine.search(request),
-  rows: (places: number[], fields: FieldId[]) => engine.rows(places, fields),
+  rows: (places: number[], fields: FieldId[], full: boolean) => engine.rows(places, fields, full),
   details: (row: number) => engine.details(row),
   placeOf: (row: number) => engine.placeOf(row),
   nextError: (place: number, step: 1 | -1) => engine.nextError(place, step),

@@ -17,10 +17,10 @@
   const event = $derived(app.view === 'compare' || Content ? -1 : app.shown)
 
   const right = $derived(dock.place === 'right')
-  const size = $derived(right ? app.prefs.panelWidth : app.prefs.panel)
+  const size = $derived(right ? app.layout.panelWidth : app.layout.panel)
   function resize(to: number) {
-    if (right) app.prefs.panelWidth = Math.round(Math.max(280, Math.min(to, innerWidth * 0.7)))
-    else app.prefs.panel = Math.round(Math.max(96, Math.min(to, innerHeight * 0.7)))
+    if (right) app.layout.panelWidth = Math.round(Math.max(280, Math.min(to, innerWidth * 0.7)))
+    else app.layout.panel = Math.round(Math.max(96, Math.min(to, innerHeight * 0.7)))
   }
 
   const pick = (id: string) => (app.panel = id)
@@ -33,7 +33,7 @@
     bar.onpointermove = (m) => resize(from - at(m))
     bar.onpointerup = bar.onpointercancel = () => {
       bar.onpointermove = null
-      app.savePrefs()
+      app.settings.saveLayout()
     }
   }
   function nudge(e: KeyboardEvent) {
@@ -41,7 +41,7 @@
     if (by === 0) return
     e.preventDefault()
     resize(size + by)
-    app.savePrefs()
+    app.settings.saveLayout()
   }
 </script>
 

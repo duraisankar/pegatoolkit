@@ -1,6 +1,7 @@
 <script lang="ts">
   import ShowMore from '#shared/ui/ShowMore.svelte'
   import Marked from '../Marked.svelte'
+  import { useFound } from './found.ts'
   import { findProperty, messagesOf } from './messages.ts'
   import type { Page } from './pages.ts'
   import { levelsWithin } from './xml.ts'
@@ -20,9 +21,11 @@
   const count = $derived(messages.reduce((sum, m) => sum + m.texts.length, 0))
   /** The properties that the messages are about. */
   const marked = $derived(messages.flatMap((m) => findProperty(inOrder, m.property) ?? []))
-  // Those come first, as a page can have hundreds of values in no order.
+  const found = useFound()
+  // Those come first, then what was searched for, as a page can have hundreds of values in no order.
   const values = $derived.by(() => {
     const first = new Set(inOrder.filter((el) => marked.some((m) => el.contains(m))))
+    for (const el of inOrder) if (found().values.has(el) || found().holders.has(el)) first.add(el)
     return [...first, ...inOrder.filter((el) => !first.has(el))]
   })
   const levels = $derived(page.expanded ? levelsWithin(values, PAGE, MOST) : 0)

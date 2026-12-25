@@ -8,7 +8,7 @@
     /** Called once a drag moves, before the first size is set. */
     start?: () => void
     set: (width: number) => void
-    done: () => void
+    done?: () => void
     reset: () => void
   }
   let { label, width, last = false, start, set, done, reset }: Props = $props()
@@ -29,7 +29,7 @@
     }
     handle.onpointerup = handle.onpointercancel = () => {
       handle.onpointermove = handle.onpointerup = handle.onpointercancel = null
-      if (moved) done()
+      if (moved) done?.()
     }
   }
   /** Keeps the browser from selecting text, or dragging text that is selected, instead. */
@@ -42,7 +42,7 @@
     if (by === 0) return
     e.preventDefault()
     set(now(e.currentTarget as HTMLElement) + by)
-    done()
+    done?.()
   }
 </script>
 

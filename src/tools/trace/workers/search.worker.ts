@@ -1,17 +1,17 @@
-import { searchEvents, type SearchInput } from '../core/search.ts'
+import { type Found, type Leaf, searchEvents, type SearchInput } from '../core/search.ts'
 
 export interface SearchRequest {
   input: SearchInput
-  query: string
+  leaves: Leaf[]
   worker: number
   workers: number
 }
-export type SearchMessage = { hits: number[]; events: number } | { error: string }
+export type SearchMessage = Found | { error: string }
 
 onmessage = async ({ data: r }: MessageEvent<SearchRequest>) => {
   try {
-    await searchEvents(r.input, r.query, r.worker, r.workers, (hits, events) => postMessage({ hits, events }))
+    await searchEvents(r.input, r.leaves, r.worker, r.workers, (found) => postMessage(found satisfies SearchMessage))
   } catch (e) {
-    postMessage({ error: (e as Error).name })
+    postMessage({ error: (e as Error).name } satisfies SearchMessage)
   }
 }

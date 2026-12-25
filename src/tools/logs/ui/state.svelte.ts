@@ -1,30 +1,34 @@
+import { type ColumnChoices, columnChoices, inOrder, isShown } from '#shared/core/columns.ts'
 import { downloadDemo } from '#shared/core/demo.ts'
 import { explain } from '#shared/core/failure.ts'
+import { highlighter } from '#shared/core/query.ts'
+import { each, flag, group, isFlag, one, size } from '#shared/core/settings.ts'
 import { Dropped, WorkerClient } from '#shared/core/worker.ts'
-import { loadPrefs, savePrefs } from '#shared/ui/prefs.ts'
+import { Settings } from '#shared/ui/settings.svelte.ts'
 import type { Facet, Range, Result, Row } from '../core/engine.ts'
 import { FIELD, FIELDS, type Field, type FieldId } from '../core/fields.ts'
-import { picked, quote, setField, splitPipe } from '../core/query.ts'
-import { toShown, type Zones } from '../core/zone.ts'
+import { highlights, picked, quote, setField, splitPipe } from '../core/query.ts'
+import { isZone, toShown, type Zones } from '../core/zone.ts'
 import type { Calls, LogInfo, Progress } from '../workers/log.worker.ts'
 import LogWorker from '../workers/log.worker.ts?worker'
 import { COLUMNS } from './columns.ts'
 
-const PREFS = 'log-viewer'
 const DEMO = 'demo-logs.zip'
-interface Prefs {
-  columns: Partial<Record<FieldId, boolean>>
-  /** Widths of the columns that were sized by hand. */
-  widths: Partial<Record<FieldId | 'time', number>>
-  /** Facets that are open, where that differs from the start. */
-  facets: Partial<Record<FieldId, boolean>>
-  showFacets: boolean
+interface Display {
+  /** Their widths have the time too, as `time`. */
+  columns: ColumnChoices
   newestFirst: boolean
+  /** Whether messages are cut to the room there is, or shown in full. */
+  fitMessages: boolean
   zones: Zones
+}
+interface Layout {
+  /** Facets that are open, where that differs from the start. */
+  facets: Record<string, boolean>
+  showFacets: boolean
   /** Width of the details. */
   panel: number
 }
-const DEFAULTS: Prefs = { columns: {}, widths: {}, facets: {}, showFacets: true, newestFirst: false, zones: { shown: '', written: 'UTC' }, panel: 520 }
 
 export type View = 'list' | 'table' | 'groups'
 /** Everything that decides what is shown, to go back to. */
@@ -77,8 +81,16 @@ class LogState {
 
   finds = $state<Partial<Record<FieldId, string>>>({})
   limits = $state<Partial<Record<FieldId, number>>>({})
-  prefs = $state(loadPrefs(PREFS, DEFAULTS))
-  columns = $derived(COLUMNS.filter((c) => this.prefs.columns[c.id] ?? c.initial))
+  settings = new Settings<Display, Layout>(
+    'log-viewer',
+    group({ columns: columnChoices, newestFirst: flag(false), fitMessages: flag(true), zones: group<Zones>({ shown: one('', isZone), written: one('UTC', isZone) }) }),
+    group({ facets: each(isFlag), showFacets: flag(true), panel: size(520) }),
+  )
+  display = this.settings.display
+  layout = this.settings.layout
+  columns = $derived(inOrder(COLUMNS, this.display.columns.order).filter((c) => isShown(this.display.columns, c)))
+  /** What to ask for with each row. Its message always comes along. */
+  #fields = $derived(this.columns.map((c) => c.id).filter((id) => id !== 'message'))
   facetFields = FIELDS.filter((f: Field) => f.facet)
   facets = $derived(new Map<FieldId, Facet>(this.result?.facets.map((f) => [f.field, f])))
   /** The time that the histogram covers. */
@@ -92,6 +104,9 @@ class LogState {
       return ''
     }
   })
+
+  /** What to highlight in the text of entries, or null. */
+  marker = $derived(highlighter(highlights(this.query)))
 
   client: LogClient | null = null
   #opening: LogClient | null = null
@@ -164,7 +179,7 @@ class LogState {
 
   // Searching.
 
-  isOpen = (f: FieldId) => this.prefs.facets[f] ?? (FIELD[f].facet === 'open' || this.isPicked(f))
+  isOpen = (f: FieldId) => this.layout.facets[f] ?? (FIELD[f].facet === 'open' || this.isPicked(f))
   isPicked = (f: FieldId) => {
     const p = picked(this.query, f)
     return p.only.length + p.not.length > 0
@@ -181,13 +196,13 @@ class LogState {
       const result = await client.ask('search', {
         query,
         range: range && [...range],
-        facets: this.prefs.showFacets ? this.facetFields.filter((f) => this.isOpen(f.id)).map((f) => ({ field: f.id, find: this.finds[f.id] ?? '', limit: this.limits[f.id] ?? FACET_PAGE })) : [],
+        facets: this.layout.showFacets ? this.facetFields.filter((f) => this.isOpen(f.id)).map((f) => ({ field: f.id, find: this.finds[f.id] ?? '', limit: this.limits[f.id] ?? FACET_PAGE })) : [],
         bars: BARS,
-        ahead: toShown(this.window[0], this.prefs.zones) - this.window[0],
+        ahead: toShown(this.window[0], this.display.zones) - this.window[0],
       })
       const near = this.selected >= 0 ? await client.ask('placeOf', this.selected) : 0
-      const start = Math.max(0, (this.prefs.newestFirst && this.selected < 0 ? result.count - 1 : near) - PAGE / 2)
-      const rows = await client.ask('rows', places(start, start + PAGE), this.columns.map((c) => c.id)) // prettier-ignore
+      const start = Math.max(0, (this.display.newestFirst && this.selected < 0 ? result.count - 1 : near) - PAGE / 2)
+      const rows = await client.ask('rows', places(start, start + PAGE), this.#fields, !this.display.fitMessages)
       if (this.client !== client || this.query !== query || this.range !== range) return
       const hadTable = this.result?.table
       this.queryError = ''
@@ -196,7 +211,7 @@ class LogState {
       this.result = result
       this.place = this.rows.get(near)?.row === this.selected ? near : -1
       this.version++
-      if (!stay) this.target = { place: this.place >= 0 ? this.place : this.prefs.newestFirst ? result.count - 1 : 0 }
+      if (!stay) this.target = { place: this.place >= 0 ? this.place : this.display.newestFirst ? result.count - 1 : 0 }
       if (result.table) {
         if (this.view === 'list' || this.view === 'groups') this.view = 'table'
       } else if (hadTable && this.view === 'table') this.view = 'list'
@@ -235,8 +250,7 @@ class LogState {
 
   /** Changes how times are shown. The search runs again as bars then start at other times. */
   setZones(zones: Zones) {
-    this.prefs.zones = zones
-    this.savePrefs()
+    this.display.zones = zones
     return this.search(true)
   }
 
@@ -248,7 +262,7 @@ class LogState {
     for (let p = from; p < Math.min(this.result?.count ?? 0, Math.ceil(last / PAGE) * PAGE); p++) if (!this.rows.has(p) && !this.#asked.has(p)) missing.push(p)
     if (!client || missing.length === 0) return
     for (const p of missing) this.#asked.add(p)
-    const rows = await client.ask('rows', missing, this.columns.map((c) => c.id)) // prettier-ignore
+    const rows = await client.ask('rows', missing, this.#fields, !this.display.fitMessages)
     if (this.client !== client || this.version !== version) return
     // Keep what is around, so memory stays small however far one scrolls.
     const next = new Map(this.rows.size > 3000 ? [...this.rows].filter(([p]) => Math.abs(p - first) < 1000) : this.rows)
@@ -256,7 +270,7 @@ class LogState {
     rows.forEach((r, i) => next.set(missing[i], r))
     this.rows = next
   }
-  /** Columns changed, so all rows have to be asked for again. */
+  /** Columns changed, or how much of a message they show, so all rows have to be asked for again. */
   reloadRows() {
     this.#asked.clear()
     this.version++
@@ -266,17 +280,17 @@ class LogState {
   // Facets.
 
   toggleFacets() {
-    this.prefs.showFacets = !this.prefs.showFacets
-    this.savePrefs()
-    if (this.prefs.showFacets) this.search()
+    this.layout.showFacets = !this.layout.showFacets
+    this.settings.saveLayout()
+    if (this.layout.showFacets) this.search()
   }
   toggleFacet(f: FieldId) {
-    this.prefs.facets[f] = !this.isOpen(f)
-    this.savePrefs()
-    if (this.prefs.facets[f]) this.search()
+    this.layout.facets[f] = !this.isOpen(f)
+    this.settings.saveLayout()
+    if (this.layout.facets[f]) this.search()
   }
   pick(f: FieldId, only: string[], not: string[] = []) {
-    if (!this.isOpen(f)) this.prefs.facets[f] = true
+    if (!this.isOpen(f)) this.layout.facets[f] = true
     return this.setQuery(setField(this.query, f, only, not))
   }
 
@@ -303,7 +317,7 @@ class LogState {
   }
   /** Selects the next or previous error in the result. */
   async nextError(step: 1 | -1) {
-    if (this.prefs.newestFirst) step = step === 1 ? -1 : 1
+    if (this.display.newestFirst) step = step === 1 ? -1 : 1
     const from = this.place >= 0 ? this.place : step === 1 ? -1 : (this.result?.count ?? 0)
     const place = await this.client!.ask('nextError', from, step)
     if (place >= 0) {
@@ -342,10 +356,6 @@ class LogState {
     this.range = range
     this.view = 'list'
     return this.setQuery(query)
-  }
-
-  savePrefs() {
-    savePrefs(PREFS, this.prefs)
   }
 }
 

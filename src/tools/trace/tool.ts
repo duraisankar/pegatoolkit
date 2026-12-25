@@ -28,7 +28,7 @@ export const tool: Tool = {
         'Table, tree and waterfall views',
         'Lists of failures, exceptions, alerts, slowest events and repeated queries',
         'Side-by-side comparison of two traces',
-        'Search, filters and bookmarks',
+        'Search by field and by the values on pages, with filters and bookmarks',
       ],
     },
   },

@@ -64,7 +64,9 @@ export interface Details extends Omit<Row, 'below'> {
   line: number
 }
 
-const MESSAGE = 600 // bytes of a message in the list
+/** Bytes of a message in the list: when cut to fit, and in full, where a huge one would only slow the list down. */
+const MESSAGE = 600
+const FULL_MESSAGE = 10_000
 /** Bar lengths that read well, in seconds. */
 const STEPS = [0.001, 0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600, 7200, 10800, 21600, 43200, 86400, 604800]
 /** Fields that plain words look in. The exception and what follows from it are in the stack trace already. */
@@ -202,8 +204,9 @@ export class Engine {
   }
 
   /** The entries at some places in the last search, for the list. */
-  rows(places: number[], fields: FieldId[]): Row[] {
+  rows(places: number[], fields: FieldId[], full = false): Row[] {
     const { log } = this
+    const limit = full ? FULL_MESSAGE : MESSAGE
     const columns = fields.map((f) => [f, this.column(f)] as const)
     return places.filter((p) => p >= 0 && p < this.matched.length).map((p) => {
       const row = this.matched[p]
@@ -211,18 +214,18 @@ export class Engine {
         row,
         time: log.time[row],
         kind: log.kind[row],
-        message: this.#title(row),
+        message: this.#title(row, limit),
         below: this.#lines(log.body[row]),
         fields: Object.fromEntries(columns.map(([f, c]) => [f, valueOf(c, row)])),
       }
     }) // prettier-ignore
   }
   /** The message, or when it says nothing, the first line below that does. */
-  #title(row: number): string {
+  #title(row: number, limit: number): string {
     const { log } = this
-    const message = log.messages.get(log.message[row], MESSAGE).trim()
-    if (message && !/^\S*:$/.test(message)) return message
-    const below = log.bodies.get(log.body[row], MESSAGE).split('\n').map((l) => l.trim()).filter(Boolean)
+    const message = log.messages.get(log.message[row], limit).trim()
+    if (message && !/^\S*:$/.test(message)) return log.messages.bytes(log.message[row]).length > limit ? `${message}…` : message
+    const below = log.bodies.get(log.body[row], limit).split('\n').map((l) => l.trim()).filter(Boolean)
     // The status that Pega logs every few minutes says something on each line.
     const more = below.some((l) => l.startsWith('Total memory:')) ? below.join(', ') : (below[0] ?? '')
     return `${message} ${more}`.trim()

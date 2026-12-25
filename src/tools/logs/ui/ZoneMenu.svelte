@@ -20,7 +20,7 @@
   import Menu from '#shared/ui/Menu.svelte'
   import { logs } from './state.svelte.ts'
 
-  const zones = $derived(logs.prefs.zones)
+  const zones = $derived(logs.display.zones)
 </script>
 
 {#snippet all()}

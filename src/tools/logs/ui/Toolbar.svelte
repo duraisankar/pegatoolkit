@@ -1,5 +1,7 @@
 <script lang="ts">
+  import ColumnList from '#shared/ui/ColumnList.svelte'
   import ConfirmClose from '#shared/ui/ConfirmClose.svelte'
+  import DisplayMenu from '#shared/ui/DisplayMenu.svelte'
   import { download } from '#shared/ui/download.ts'
   import Icon, { type IconName } from '#shared/ui/Icon.svelte'
   import Menu from '#shared/ui/Menu.svelte'
@@ -21,7 +23,7 @@
     saving = true
     const name = logs.name.replace(/\.(zip|gz|log|txt)$/i, '')
     try {
-      if (as === 'csv') download(await logs.client!.ask('csv', { ...logs.prefs.zones }), `${name}-filtered.csv`)
+      if (as === 'csv') download(await logs.client!.ask('csv', { ...logs.display.zones }), `${name}-filtered.csv`)
       else {
         const { blob, zip } = await logs.client!.ask('logs')
         download(blob, `${name}-filtered.${zip ? 'zip' : 'log'}`)
@@ -37,9 +39,10 @@
 <ConfirmClose bind:this={confirmClose} names={info.files.map((f) => f.name)} {close} />
 
 <header class="bg-chrome border-line flex flex-wrap items-center gap-x-4 gap-y-2 border-b px-3 py-2">
-  <div class="mr-auto min-w-0">
-    <div class="flex items-center gap-1">
-      <h1 class="max-w-96 truncate font-semibold" title={logs.name}>{logs.name}</h1>
+  <div class="min-w-0 grow">
+    <!-- As wide as the line below it asks for, so that a long name does not push the buttons to a next row. -->
+    <div class="flex w-0 min-w-full items-center gap-1">
+      <h1 class="truncate font-semibold" title={logs.name}>{logs.name}</h1>
       <button class="text-soft hover:text-ink hover:bg-pick -my-0.5 grid size-6 shrink-0 place-items-center rounded" type="button" aria-label="Close these logs" title="Close these logs" onclick={() => confirmClose.show()}><Icon name="close" /></button>
     </div>
     <p class="text-soft text-xs">
@@ -60,18 +63,7 @@
   </div>
 
   <div class="flex items-center gap-1">
-    <button class="btn" aria-pressed={logs.prefs.showFacets} title="Show or hide the filters (F)" aria-keyshortcuts="f" onclick={() => logs.toggleFacets()}><Icon name="filter" />Filters</button>
-    <Menu label="Columns of the list">
-      {#snippet button()}<Icon name="columns" />Columns{/snippet}
-      <div class="flex max-h-[70vh] flex-col overflow-y-auto py-1 pr-4" role="group" aria-label="Columns">
-        {#each COLUMNS as c (c.id)}
-          <label class="flex items-center gap-2 px-3 py-1">
-            <input type="checkbox" checked={logs.prefs.columns[c.id] ?? c.initial ?? false} onchange={(e) => ((logs.prefs.columns[c.id] = e.currentTarget.checked), logs.savePrefs(), logs.reloadRows())} />
-            {c.label}
-          </label>
-        {/each}
-      </div>
-    </Menu>
+    <button class="btn" aria-pressed={logs.layout.showFacets} title="Show or hide the filters (F)" aria-keyshortcuts="f" onclick={() => logs.toggleFacets()}><Icon name="filter" />Filters</button>
     <Menu label="Save the entries found">
       {#snippet button()}<Icon name="save" />{saving ? 'Saving' : 'Export'}{/snippet}
       {#snippet children(done)}
@@ -82,5 +74,8 @@
         </div>
       {/snippet}
     </Menu>
+    <DisplayMenu settings={logs.settings} saves="the columns with their order and widths, whether messages are cut to fit, the time zone, and whether the newest come first">
+      <ColumnList all={COLUMNS} choices={logs.display.columns} toggled={() => logs.reloadRows()} />
+    </DisplayMenu>
   </div>
 </header>

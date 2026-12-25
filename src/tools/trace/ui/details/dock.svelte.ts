@@ -7,13 +7,13 @@ export type Side = 'bottom' | 'right'
 class Dock {
   /** The separate window, or null. */
   window = $state.raw<Window | null>(null)
-  place: Side | 'window' = $derived(this.window ? 'window' : app.prefs.dock)
-  open = $derived(this.window !== null || app.prefs.open)
+  place: Side | 'window' = $derived(this.window ? 'window' : app.layout.dock)
+  open = $derived(this.window !== null || app.layout.open)
 
   /** Docks the details at a side of the page. */
   async to(side: Side) {
     const from = this.window
-    app.prefs.dock = side
+    app.layout.dock = side
     this.#setOpen(true)
     this.#drop()
     if (!from) return
@@ -65,8 +65,8 @@ class Dock {
   /** The user closed the window itself, which puts the details back in the page. */
   #returned = () => (this.window = null)
   #setOpen(open: boolean) {
-    app.prefs.open = open
-    app.savePrefs()
+    app.layout.open = open
+    app.settings.saveLayout()
   }
   #drop() {
     const win = this.window
