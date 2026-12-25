@@ -63,7 +63,7 @@ All files are merged into one list in time order. Lines below an entry, such as 
 - **Follow requestor** shows everything one requestor did, on every node. Users, threads and request IDs can be followed too. **Surrounding lines** shows what the file has around an entry. **Back** returns.
 - **Right-click an entry** for what fits the place you click. A value can be shown only, excluded, searched for on its own or counted; a word or selected text in a message can be searched for or excluded; a time can start or end what is shown. Every entry also has entries with the same message, its surrounding lines, what all nodes logged within 10 seconds, whom to follow, and copying as text or JSON. `Shift+F10` opens the menu for the selected entry.
 - **Groups** shows errors that say the same as one line, leaving out numbers and IDs, with their root cause, nodes and users.
-- **Export** saves what was found as CSV, or as log text that opens here again.
+- **Export** saves what was found as CSV, or as a text file that opens here again: a `.txt`, or a zip of them when the entries are from several files. **Copy text** puts the same text on the clipboard, up to 10 MB, to paste in an AI assistant or elsewhere. Check it for customer data first.
 
 `E` and `Shift+E` step through errors and `/` goes to the search. Press `?` for all keyboard shortcuts.
 

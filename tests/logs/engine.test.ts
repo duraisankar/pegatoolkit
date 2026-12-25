@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cell, toCsv, toLogs } from '#tools/logs/core/export.ts'
+import { cell, toCsv, toLogs, toText } from '#tools/logs/core/export.ts'
 import { template } from '#tools/logs/core/groups.ts'
 import { openLogs } from '#tools/logs/core/open.ts'
 import { ask, found, HASH, line, open, REQ, STACK } from './helpers.ts'
@@ -168,6 +168,7 @@ describe('exporting', () => {
     const all = await toLogs(log, sources, Uint32Array.from({ length: log.count }, (_, i) => i))
     expect(all.zip).toBe(true)
     const again = (await openLogs([{ name: 'x.zip', blob: all.blob }])).log
+    expect(again.files.map((f) => [f.name, f.node]).sort()).toEqual([['batch-0.PegaRULES.txt', 'batch-0'], ['web-0.PegaRULES.txt', 'web-0']])
     expect(again.files.map((f) => f.size).sort()).toEqual(log.files.map((f) => f.size).sort())
     expect(Array.from(again.time)).toEqual(Array.from(log.time))
     await found(engine, 'level:error')
@@ -176,5 +177,17 @@ describe('exporting', () => {
     const text = await some.blob.text()
     expect(text).toContain(HASH)
     expect(text.split('\n').filter((l) => l.startsWith('2026'))).toHaveLength(3)
+  })
+  it('writes text to paste, which names the files when there are several', async () => {
+    const { log, sources } = await open(FILES)
+    const one = await toText(log, sources, Uint32Array.of(2))
+    expect(one.split('\n')).toEqual(FILES['web-0.PegaRULES.log'].split('\n').slice(2, 4 + STACK.length))
+    const two = await toText(log, sources, Uint32Array.of(1, 3))
+    const lines = (file: keyof typeof FILES, n: number) => `==> ${file} <==\n${FILES[file].split('\n')[n]}`
+    expect(two).toBe(`${lines('web-0.PegaRULES.log', 1)}\n\n${lines('batch-0.PegaRULES.log', 0)}`)
+  })
+  it('does not copy more than can be pasted', async () => {
+    const { log, sources } = await open(FILES)
+    await expect(toText(log, sources, Uint32Array.of(2), 100)).rejects.toThrow('Narrow the search')
   })
 })

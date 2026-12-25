@@ -1,6 +1,6 @@
 import { report, serve } from '#shared/core/worker.ts'
 import { Engine, type Range, type Request, type Result, type Row } from '../core/engine.ts'
-import { toCsv, toLogs } from '../core/export.ts'
+import { toCsv, toLogs, toText } from '../core/export.ts'
 import type { FieldId } from '../core/fields.ts'
 import type { LogFile } from '../core/log.ts'
 import { type Input, openLogs, type Skipped, type Source } from '../core/open.ts'
@@ -78,6 +78,7 @@ const calls = {
   groups: (errorsOnly: boolean, limit: number) => engine.groups(errorsOnly, limit),
   csv: (zones: Zones) => toCsv(engine.log, engine.matched, zones),
   logs: () => toLogs(engine.log, logSources, engine.matched),
+  text: () => toText(engine.log, logSources, engine.matched),
 }
 export type Calls = typeof calls
 

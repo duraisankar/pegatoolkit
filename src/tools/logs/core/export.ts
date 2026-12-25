@@ -1,4 +1,4 @@
-import { writeZip } from '#shared/core/zip.ts'
+import { FileError, writeZip } from '#shared/core/zip.ts'
 import { FIELDS, type FieldId } from './fields.ts'
 import { type Log, valueOf } from './log.ts'
 import { readAgain, type Source } from './open.ts'
@@ -31,8 +31,27 @@ export async function toCsv(log: Log, rows: Uint32Array, zones: Zones): Promise<
   return new Blob(parts, { type: 'text/csv' })
 }
 
-/** Entries as they are in the files, which are read again for this. One file gives a log; more give a zip with a log for each, which opens here again. */
+/** Entries as they are in the files. One file gives a text; more give a zip with a text for each. Both open here again, with the same nodes. */
 export async function toLogs(log: Log, sources: Source[], rows: Uint32Array): Promise<{ blob: Blob; zip: boolean }> {
+  const files = await readEntries(log, sources, rows)
+  if (files.length <= 1) return { blob: new Blob(files.map((f) => f.blob), { type: 'text/plain' }), zip: false }
+  // As .txt, which opens everywhere with a double click.
+  return { blob: await writeZip(files.map(({ name, blob }) => ({ name: name.replace(/\.gz$/i, '').replace(/\.(log|txt)$/i, '') + '.txt', blob }))), zip: true }
+}
+
+/** More would freeze the page it is pasted into, and is far more than an AI assistant reads. */
+const MAX_COPY = 10e6
+
+/** The same as one text to paste. Entries of several files are under the name of theirs, as lines do not name their node. */
+export async function toText(log: Log, sources: Source[], rows: Uint32Array, max = MAX_COPY): Promise<string> {
+  const size = rows.reduce((n, r) => n + log.end[r] - log.start[r], 0)
+  if (size > max) throw new FileError(`This is ${(size / 1e6).toFixed(1)} MB of text, and up to ${max / 1e6} MB can be copied. Narrow the search, or export a text file instead.`)
+  const texts = await Promise.all((await readEntries(log, sources, rows)).map(async ({ name, blob }) => ({ name, text: (await blob.text()).trimEnd() })))
+  return texts.length <= 1 ? (texts[0]?.text ?? '') : texts.map(({ name, text }) => `==> ${name} <==\n${text}`).join('\n\n')
+}
+
+/** Entries as they are in the files, which are read again for this. */
+async function readEntries(log: Log, sources: Source[], rows: Uint32Array): Promise<{ name: string; blob: Blob }[]> {
   const stretches = new Map<number, Stretch[]>()
   for (const r of rows) {
     const file = log.file[r]
@@ -46,9 +65,9 @@ export async function toLogs(log: Log, sources: Source[], rows: Uint32Array): Pr
   const files: { name: string; blob: Blob }[] = []
   for (const [file, of] of stretches) {
     await fill(of, sources[file])
-    files.push({ name: log.files[file].name.replace(/\.gz$/i, ''), blob: new Blob(of.flatMap((s) => s.parts)) })
+    files.push({ name: log.files[file].name, blob: new Blob(of.flatMap((s) => s.parts)) })
   }
-  return files.length > 1 ? { blob: await writeZip(files), zip: true } : { blob: new Blob([files[0]?.blob ?? ''], { type: 'text/plain' }), zip: false }
+  return files
 }
 
 /** A stretch of a file, and its bytes. */
