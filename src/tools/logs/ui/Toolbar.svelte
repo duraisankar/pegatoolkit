@@ -39,21 +39,21 @@
 <ConfirmClose bind:this={confirmClose} names={info.files.map((f) => f.name)} {close} />
 
 <header class="bg-chrome border-line flex flex-wrap items-center gap-x-4 gap-y-2 border-b px-3 py-2">
-  <div class="min-w-0 grow">
-    <!-- As wide as the line below it asks for, so that a long name does not push the buttons to a next row. -->
-    <div class="flex w-0 min-w-full items-center gap-1">
+  <!-- Its smallest width is fixed, so that a long name does not push the buttons to a next row. -->
+  <div class="flex min-w-[min(100%,26rem)] grow basis-0 items-center gap-3">
+    <div class="min-w-0">
       <h1 class="truncate font-semibold" title={logs.name}>{logs.name}</h1>
-      <button class="text-soft hover:text-ink hover:bg-pick -my-0.5 grid size-6 shrink-0 place-items-center rounded" type="button" aria-label="Close these logs" title="Close these logs" onclick={() => confirmClose.show()}><Icon name="close" /></button>
+      <p class="text-soft text-xs">
+        {count(info.count, 'entry', 'entries')}, {count(info.lines, 'line', 'lines')}, {bytes(info.size)} from {count(info.files.length, 'file', 'files')}{#if info.skipped.length},
+          <Menu label="Files that were not opened" class="text-warn hover:underline">
+            {#snippet button()}{count(info.skipped.length, 'file', 'files')} not opened{/snippet}
+            <ul class="max-h-80 w-96 space-y-2 overflow-y-auto p-3">
+              {#each info.skipped as s, i (i)}<li><p class="font-medium wrap-anywhere">{s.name}</p><p class="text-soft">{s.why}</p></li>{/each}
+            </ul>
+          </Menu>{/if}
+      </p>
     </div>
-    <p class="text-soft text-xs">
-      {count(info.count, 'entry', 'entries')}, {count(info.lines, 'line', 'lines')}, {bytes(info.size)} from {count(info.files.length, 'file', 'files')}{#if info.skipped.length},
-        <Menu label="Files that were not opened" class="text-warn hover:underline">
-          {#snippet button()}{count(info.skipped.length, 'file', 'files')} not opened{/snippet}
-          <ul class="max-h-80 w-96 space-y-2 overflow-y-auto p-3">
-            {#each info.skipped as s, i (i)}<li><p class="font-medium wrap-anywhere">{s.name}</p><p class="text-soft">{s.why}</p></li>{/each}
-          </ul>
-        </Menu>{/if}
-    </p>
+    <button class="btn shrink-0" type="button" title="Close these logs" onclick={() => confirmClose.show()}><Icon name="close" />Close</button>
   </div>
 
   <div class="flex items-center gap-1" role="group" aria-label="View">

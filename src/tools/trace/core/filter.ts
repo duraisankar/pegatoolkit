@@ -3,8 +3,6 @@ import { END } from './event-types.ts'
 import { Flag, type TextColumn, type Trace } from './trace.ts'
 
 export type Mode = 'tree' | 'table'
-/** Allowed string ids per column. Columns combine with AND. */
-export type Filters = Partial<Record<TextColumn, Set<number>>>
 
 /** A tree row stands for a begin/end pair; its outcome is on the end event. */
 export const FROM_END: ReadonlySet<TextColumn> = new Set(['status'])
@@ -54,32 +52,6 @@ export function scopeOf(t: Trace, root: number): Uint8Array {
   marks[root] = 1
   if (t.partner[root] > root) marks[t.partner[root]] = 1
   return marks
-}
-
-/**
- * Which rows pass, or null when nothing is filtered.
- * `only` further restricts to marked rows (search hits).
- */
-export function matchRows(t: Trace, mode: Mode, filters: Filters, problems: boolean, only: Uint8Array | null): Uint8Array | null {
-  const active = (Object.entries(filters) as [TextColumn, Set<number>][]).filter(([, ids]) => ids.size > 0)
-  if (active.length === 0 && !problems && !only) return null
-
-  const tests = active.map(([col, ids]) => {
-    const allowed = new Uint8Array(t.strings.length)
-    for (const id of ids) allowed[norm(id)] = 1
-    return { cells: t.text[col], allowed, fromEnd: FROM_END.has(col) }
-  })
-  const out = new Uint8Array(t.count)
-  rows: for (let i = 0; i < t.count; i++) {
-    if (!isRow(t, mode, i)) continue
-    if (problems && !(rowFlags(t, mode, i) & PROBLEM)) continue
-    if (only && !only[i]) continue
-    for (const { cells, allowed, fromEnd } of tests) {
-      if (!allowed[norm(cells[sourceOf(t, mode, i, fromEnd)])]) continue rows
-    }
-    out[i] = 1
-  }
-  return out
 }
 
 /** Absent and empty look the same to the reader, so filter them together. */

@@ -84,7 +84,7 @@ The two tools hold their files differently:
 
 Both search with the language in `src/shared/core/query.ts`. It reads the text of a query and knows no fields. Each tool passes its own names to `queryLanguage` in its `core/query.ts`, and finds what matches in its own way. So new syntax works in every tool, and a new field takes a line in one `core/fields.ts`.
 
-In a trace, a name that is no field is a property of the event or its pages. Properties are not in the index, as there are millions of values; `core/properties.ts` finds them in the XML. `core/search.ts` keeps for each part of a query what is known of each event: no, yes, or not read yet. That tells which events have to be read, and gives right results for `NOT` while a search still runs.
+In a trace, a name that is no field is a property of the event or its pages. Properties are not in the index, as there are millions of values; `core/properties.ts` finds them in the XML. `core/search.ts` keeps for each part of a query what is known of each event: no, yes, or not read yet. That tells which events have to be read, and gives right results for `NOT` while a search still runs. The column filters and Problems have no state of their own: they change the text of the query. What one search read is handed to the next, so that this does not read the file again.
 
 A zip can't be read from the middle, so a trace in one is unzipped into a `Blob`. The browser may keep a large one in its own temporary storage until the page closes.
 

@@ -4,6 +4,7 @@
   import { NAME, SOURCE } from '../project.ts'
   import Promises from '../Promises.svelte'
   import { TOOLS } from '../tools.ts'
+  import CardArt from './CardArt.svelte'
 
   let { dropped = false }: { dropped?: boolean } = $props()
 </script>
@@ -18,18 +19,11 @@
     <div class="mt-10 grid gap-4 md:grid-cols-2 md:gap-6">
       {#each TOOLS as t (t.id)}
         <!-- The link's ::after covers the card, so a click anywhere in it opens the tool. It also shows the focus. -->
-        <article class="border-line hover:border-soft/50 active:bg-chrome group relative rounded-xl border p-6 transition-[border-color] duration-150">
-          <div class="flex items-center gap-4">
-            <span class="{t.zone} grid size-10 shrink-0 place-items-center rounded-lg text-white"><Icon name={t.icon} class="size-6" /></span>
-            <h2 class="flex-1 text-lg font-semibold"><a class="after:outline-accent after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2" href="/{t.path}/">{t.name}</a></h2>
-            <Icon name="next" class="text-soft group-hover:text-ink -mr-1 size-5 transition-[color,translate] duration-150 motion-safe:group-hover:translate-x-0.5" />
-          </div>
-          <!-- In line with the name: the tile and its gap are 14 wide. -->
-          <div class="mt-3 text-pretty sm:pl-14">
-            <p>{t.card.opens}</p>
-            <ul class="text-soft mt-4 space-y-1">
-              {#each t.card.points as point (point)}<li>{point}</li>{/each}
-            </ul>
+        <article class="border-line hover:border-soft/50 active:bg-chrome relative rounded-xl border transition-[border-color] duration-150">
+          <CardArt tool={t} />
+          <div class="p-6 text-pretty sm:px-8 sm:pb-8">
+            <h2 class="text-2xl font-semibold tracking-tight"><a class="after:outline-accent after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2" href="/{t.path}/">{t.name}</a></h2>
+            <p class="mt-2 text-base">{t.card.opens}</p>
           </div>
         </article>
       {/each}

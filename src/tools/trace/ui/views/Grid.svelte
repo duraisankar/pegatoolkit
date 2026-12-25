@@ -21,6 +21,12 @@
   const t = $derived(app.trace!)
   const rows = $derived(app.rows)
   const list = new Scroller(() => rows.length)
+  const empty = $derived.by(() => {
+    if (app.searching !== null) return 'Searching'
+    if (!app.match) return 'No events ran in this time.'
+    if (app.hitRows.length > 0) return 'No events in this time match the search.'
+    return app.focus < 0 ? 'No events match the search.' : 'No events in focus match the search.'
+  })
   const slice = $derived(rows.subarray(list.first, list.last))
   const cols = $derived(app.columns)
   // Rows must share one width, or a long name would shift its own row's columns.
@@ -188,7 +194,7 @@
           <div class="absolute inset-0" bind:clientWidth={barWidth}><Ruler width={barWidth} /></div>
         {:else}<span class="truncate">{c.label}</span>{/if}
         {#if c.text}
-          {const on = $derived(!!app.filters[c.text])}
+          {const on = $derived(app.isAsked(c.text))}
           <Menu label="Filter by {c.label.toLowerCase()}" class="hover:text-ink rounded p-1 {on ? 'text-accent' : 'opacity-60 hover:opacity-100'}">
             {#snippet button()}
               <svg width="12" height="12" viewBox="0 0 12 12" fill={on ? 'currentColor' : 'none'} stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" aria-hidden="true"><path d="M1 2h10L7.2 6.6V10L4.8 11V6.6z" /></svg>
@@ -283,7 +289,8 @@
             {:else}
               {const messages = $derived(c.id === 'stepPage' && (flags & Flag.messages) !== 0)}
               <div class="h-full content-center truncate pr-2 pl-3 {c.numeric ? 'text-right' : ''} {c.id === 'status' && level ? STATUS[level] : messages ? MESSAGES : ''}" role="gridcell" title={messages ? [v, 'Page has messages'].filter(Boolean).join(': ') : v.length > 12 ? v : undefined}>
-                {#if c.id === 'line' && app.isHit(row)}<mark class="rounded-sm px-1" title="Contains your search">{v}</mark>
+                <!-- The table lists only matches. The tree also lists what they are in. -->
+                {#if c.id === 'line' && app.mode === 'tree' && app.isHit(row)}<mark class="rounded-sm px-1" title="Contains your search">{v}</mark>
                 {:else if c.id === 'stepPage' && v && hasPage(row)}<button class="{messages ? '' : 'text-accent'} max-w-full truncate align-bottom underline" type="button" tabindex="-1" title="Show {v}{messages ? ', which has messages' : ''}" onclick={() => openPage(row)}>{v}</button>
                 {:else}{v}{/if}
               </div>
@@ -298,6 +305,6 @@
     </div>
   </div>
   {#if rows.length === 0}
-    <p class="text-soft absolute top-12 left-4">{app.match ? 'No events match these filters.' : 'No events ran in this time.'}</p>
+    <p class="text-soft absolute top-12 left-4">{empty}</p>
   {/if}
 </div>

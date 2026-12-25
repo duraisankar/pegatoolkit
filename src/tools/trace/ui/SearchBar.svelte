@@ -1,6 +1,7 @@
 <script lang="ts">
   import Icon from '#shared/ui/Icon.svelte'
   import QueryField from '#shared/ui/QueryField.svelte'
+  import SyntaxButton from '#shared/ui/SyntaxButton.svelte'
   import QueryHelp from './QueryHelp.svelte'
   import { app } from './state.svelte.ts'
   import { suggest } from './suggest.ts'
@@ -33,7 +34,6 @@
   <div class="flex min-w-64 flex-1">
     <QueryField bind:this={field} query={app.query} error={app.queryError} label="Search the events" placeholder="type=Step elapsed>0.5 primary.pyStatusWork=Open &quot;any text&quot;" limit={30} {suggest} {run} />
   </div>
-  <button class="btn h-8" type="button" aria-haspopup="dialog" onclick={() => help.show()}>Syntax</button>
   {#if app.query && !app.queryError}
     <div class="flex h-8 items-center gap-1">
       <span class="text-soft min-w-20 px-1 whitespace-nowrap" role="status">
@@ -43,7 +43,7 @@
       </span>
       <button class="btn h-8" type="button" aria-label="Previous match" title="Previous match (Shift+F3)" disabled={none} onclick={() => app.nextHit(-1)}><Icon name="up" /></button>
       <button class="btn h-8" type="button" aria-label="Next match" title="Next match (F3)" disabled={none} onclick={() => app.nextHit(1)}><Icon name="down" /></button>
-      {#if app.listing}<button class="btn h-8" type="button" aria-pressed={app.hitsOnly} disabled={none && !app.hitsOnly} onclick={() => app.toggleHitsOnly()}><Icon name="filter" />Only matches</button>{/if}
     </div>
   {/if}
+  <SyntaxButton show={() => help.show()} />
 </form>

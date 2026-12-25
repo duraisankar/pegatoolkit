@@ -62,8 +62,8 @@ function mark(t: Trace, row: number): Action[] {
 
 function filter(t: Trace, row: number): Action[] {
   const only = (col: TextColumn, label: string) => {
-    const id = t.text[col][row]
-    return when(t.strings[id] !== '', () => ({ label, icon: 'filter', run: () => app.setFilter(col, new Set([id])) }))
+    const value = t.strings[t.text[col][row]]
+    return when(value !== '', () => ({ label, icon: 'filter', run: () => app.setFilter(col, [value]) }))
   }
   return [...only('name', 'Show only this name'), ...only('type', 'Show only this type')]
 }

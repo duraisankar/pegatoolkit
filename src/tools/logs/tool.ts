@@ -9,7 +9,16 @@ export const tool: Tool = {
   tint: 'bg-tool-purple/10 text-tool-purple',
   card: {
     opens: 'Opens the zip of logs you download from Pega Studio or Pega Cloud, or single log files.',
-    points: ['All nodes merged in time order', 'Repeated errors grouped, with their root cause', 'Everything one requestor or user did'],
+    pattern: 'arches',
+    // Log entries with an error among them, under a magnifying glass.
+    picture: [
+      ['bar', 'M22 38v.01M22 51v.01M22 77v.01M22 90v.01'],
+      ['faint', 'M34 38h70M34 51h44M34 77h36M34 90h48'],
+      ['problem', 'M22 64v.01M34 64h60'],
+      ['bar', 'M126 94l14 14'],
+      ['shape', 'M132 78a22 22 0 1 1-44 0a22 22 0 0 1 44 0'],
+      ['problem', 'M110 67v12M110 89v.01'],
+    ],
   },
   page: {
     title: 'Log viewer for Pega: open PegaRULES logs in your browser',

@@ -4,7 +4,6 @@
   import DisplayMenu from '#shared/ui/DisplayMenu.svelte'
   import Icon from '#shared/ui/Icon.svelte'
   import Menu from '#shared/ui/Menu.svelte'
-  import type { TextColumn } from '../core/trace.ts'
   import { bytes, COLUMNS } from './columns.ts'
   import GoToLine from './GoToLine.svelte'
   import SearchBar from './SearchBar.svelte'
@@ -17,14 +16,6 @@
   let confirmClose: ConfirmClose | undefined = $state()
   const comparing = $derived(app.view === 'compare')
   const nested = $derived(app.view === 'tree' || app.view === 'waterfall')
-
-  const chips = $derived(
-    (Object.entries(app.filters) as [TextColumn, Set<number>][]).map(([col, ids]) => {
-      const names = [...ids].map((id) => t.strings[id] || '(blank)')
-      return { col, text: `${COLUMNS.find((c) => c.text === col)!.label}: ${names.slice(0, 2).join(', ')}${names.length > 2 ? ` and ${names.length - 2} more` : ''}` }
-    }),
-  )
-  const filtering = $derived(app.listing && app.matchCount !== null)
 
   function onkeydown(e: KeyboardEvent) {
     if (e.key.toLowerCase() === 'g' && !e.metaKey && !e.ctrlKey && !e.altKey && !(e.target as HTMLElement).closest('input, textarea, select, dialog, [popover]')) {
@@ -44,14 +35,14 @@
   <div class="flex min-w-min grow-999 basis-0 items-center gap-x-3 gap-y-2 max-md:flex-wrap">
     <div class="mr-auto flex items-center gap-3">
       <div>
-        <div class="flex items-center gap-1">
-          <h1 class="line-clamp-1 font-semibold break-all" title={t.fileName}>{t.fileName}</h1>
-          <button class="text-soft hover:text-ink hover:bg-pick -my-0.5 grid size-6 shrink-0 place-items-center rounded" type="button" aria-label="Close file" title="Close file" onclick={() => confirmClose?.show()}><Icon name="close" /></button>
-        </div>
+        <h1 class="line-clamp-1 font-semibold break-all" title={t.fileName}>{t.fileName}</h1>
         <p class="text-soft mt-0.5 text-xs whitespace-nowrap">{t.count.toLocaleString()} events, {bytes(t.blob.size)}</p>
       </div>
-      <!-- Named apart from the Compare view, which is listed while two traces are open. -->
-      <button class="btn shrink-0" type="button" title="Compare with another trace" onclick={() => pick(true)}><Icon name="compare" />{compare.left ? 'Compare another' : 'Compare'}</button>
+      <div class="flex shrink-0 items-center gap-1">
+        <button class="btn" type="button" title={compare.right ? 'Close both files' : 'Close this file'} onclick={() => confirmClose?.show()}><Icon name="close" />Close</button>
+        <!-- Named apart from the Compare view, which is listed while two traces are open. -->
+        <button class="btn" type="button" title="Compare with another trace" onclick={() => pick(true)}><Icon name="compare" />{compare.left ? 'Compare another' : 'Compare'}</button>
+      </div>
     </div>
 
     <div class="flex shrink-0 items-center gap-1">
@@ -95,13 +86,3 @@
 </header>
 
 {#if !comparing}<SearchBar />{/if}
-
-{#if filtering}
-  <div class="border-line flex flex-wrap items-center gap-2 border-b px-3 py-1">
-    <span role="status">{app.matchCount!.toLocaleString()} matching</span>
-    {#each chips as c (c.col)}
-      <button class="btn max-w-md" aria-label="Remove filter {c.text}" onclick={() => app.setFilter(c.col, new Set())}><span class="truncate">{c.text}</span><Icon name="close" /></button>
-    {/each}
-    <button class="text-accent hover:underline" onclick={() => app.clearFilters()}>Clear filters</button>
-  </div>
-{/if}

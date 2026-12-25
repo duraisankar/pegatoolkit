@@ -1,13 +1,14 @@
 import { type ColumnChoices, columnChoices, inOrder, isShown } from '#shared/core/columns.ts'
 import { downloadDemo } from '#shared/core/demo.ts'
 import { explain } from '#shared/core/failure.ts'
-import { highlighter } from '#shared/core/query.ts'
+import { clauses, fieldOf, highlighter } from '#shared/core/query.ts'
 import { choice, flag, group, size } from '#shared/core/settings.ts'
 import { Settings } from '#shared/ui/settings.svelte.ts'
-import { type Filters, isRow, matchRows, type Mode, PROBLEM, problemsInside, rowFlags, rowOf, scopeOf, valueCounts, visibleRows, withAncestors } from '../core/filter.ts'
+import { isRow, type Mode, PROBLEM, problemsInside, rowFlags, rowOf, scopeOf, valueCounts, visibleRows, withAncestors } from '../core/filter.ts'
 import { coverOf, during } from '../core/cover.ts'
-import { highlights } from '../core/query.ts'
-import { addFound, hitRows, type Plan, planSearch } from '../core/search.ts'
+import { fieldFor } from '../core/fields.ts'
+import { highlights, picked, pickTest, setField } from '../core/query.ts'
+import { addFound, hitRows, leftBy, OPEN, type Plan, planSearch } from '../core/search.ts'
 import { NO_ROOM } from '../core/source.ts'
 import { clampRange, extentOf, type Range, spanOf } from '../core/timeline.ts'
 import { hotPath, repeatedQueries } from '../core/totals.ts'
@@ -42,6 +43,8 @@ const FAILURES = {
   what: 'The trace',
 }
 
+const isProblem = (state: string) => state.toLowerCase() === 'problem'
+
 export type View = 'tree' | 'table' | 'waterfall' | 'overview' | 'compare'
 /** The views of one trace. Their order gives the number keys. */
 export const VIEWS: [View, string][] = [['table', 'Table'], ['tree', 'Tree'], ['waterfall', 'Waterfall'], ['overview', 'Overview']] // prettier-ignore
@@ -56,8 +59,6 @@ class AppState {
   view = $state(FIRST)
   /** Only the table lists begins and ends apart. */
   mode: Mode = $derived(this.view === 'table' ? 'table' : 'tree')
-  filters = $state.raw<Filters>({})
-  problems = $state(false)
   selected = $state(-1)
   /** The row whose contents are all that is shown, or -1 for the whole trace. */
   focus = $state(-1)
@@ -81,12 +82,12 @@ class AppState {
   /** Set to ask the grid to bring a row into view. */
   target = $state.raw<{ row: number } | null>(null)
 
+  /** The query that was run last. Filters are part of it, and only what it finds is listed. */
   query = $state('')
   /** What is wrong with the query. */
   queryError = $state('')
   /** 0 to 1 while running, null when idle. */
   searching = $state<number | null>(null)
-  hitsOnly = $state(false)
   // These are wrapped so that in-place edits can be announced by replacing the wrapper.
   #search = $state.raw<{ plan: Plan } | null>(null)
   #expanded = $state.raw({ marks: new Uint8Array(0) })
@@ -110,9 +111,9 @@ class AppState {
   cover = $derived(this.trace && coverOf(this.trace))
   /** The waterfall lists only what ran in the chosen time. Null when that is everything. */
   inTime = $derived(this.trace && this.view === 'waterfall' && this.zoomed ? during(this.trace, this.cover!, this.range) : null)
-  /** Rows that pass the filters, and those with their ancestors. Null when nothing is filtered. */
+  /** The rows to list, and those with their ancestors. Null when nothing is filtered. */
   match = $derived.by(() => {
-    const match = this.#matching(this.filters)
+    const match = this.#hits ? this.#hits.slice() : null
     if (match) for (const only of [this.scope, this.inTime]) if (only) for (let i = 0; i < match.length; i++) match[i] &= only[i]
     return match
   })
@@ -121,7 +122,6 @@ class AppState {
     return this.trace && this.match ? withAncestors(this.trace, this.match) : this.inTime
   })
   rows = $derived(this.trace ? visibleRows(this.trace, this.mode, this.#expanded.marks, this.keep, this.focus) : new Int32Array(0))
-  matchCount = $derived(this.match ? this.match.reduce((n, x) => n + x, 0) : null)
   /** Marks the rows that the search found, or null without one. */
   #hits = $derived(this.trace && this.#search && hitRows(this.trace, this.#search.plan, this.mode))
   /** The same with begins and ends apart, as in the table. */
@@ -131,6 +131,8 @@ class AppState {
     this.#hits?.forEach((hit, i) => hit && (!this.scope || this.scope[i]) && out.push(i))
     return out
   })
+  /** Whether the list shows only problems. */
+  problems = $derived(picked(this.query, 'is').only.some(isProblem))
   /** What to highlight in the text of events, or null. */
   marker = $derived(highlighter(highlights(this.query)))
   /** Colour slot by ruleset string id, or null when rows are not coloured. */
@@ -216,8 +218,6 @@ class AppState {
 
   show(t: Trace) {
     this.clearSearch()
-    this.filters = {}
-    this.problems = false
     this.view = FIRST
     this.panel = 'event'
     const marks = new Uint8Array(t.count)
@@ -243,7 +243,9 @@ class AppState {
     if (this.listing) this.#last = this.view
     if (this.view !== 'overview') this.#before = this.view
     this.view = view
-    if (this.selected >= 0) this.reveal(this.selected)
+    this.#openMatches()
+    // What a search leaves out stays hidden: another view must not end the search.
+    if (this.selected >= 0 && this.#passes(rowOf(this.trace!, this.mode, this.selected))) this.reveal(this.selected)
   }
 
   /** Opens the overview, or goes back to the view before it. */
@@ -297,34 +299,38 @@ class AppState {
     if (this.hot >= 0) this.reveal(this.hot)
   }
 
-  #matching(filters: Filters) {
-    return this.trace && matchRows(this.trace, this.mode, filters, this.problems, this.hitsOnly ? this.#hits : null)
-  }
-  /** The values to offer in a column's filter: those left by everything but that filter, and those it has picked. */
+  /** The values to offer in a column's filter: those left by the rest of the query, and those it has picked. The counts are `exact` once all of them are known. */
   valuesOf(col: TextColumn) {
-    const { [col]: picked, ...others } = this.filters
-    return valueCounts(this.trace!, this.mode, col, [this.#matching(others), this.scope, this.inTime], picked)
+    const rest = this.#search && leftBy(this.trace!, this.#search.plan, fieldFor(col), this.mode)
+    return { values: valueCounts(this.trace!, this.mode, col, [rest, this.scope, this.inTime], this.picked(col)), exact: !rest?.includes(OPEN) }
   }
-  setFilter(col: TextColumn, ids: Set<number>) {
-    if (!this.listing) this.setView(this.#last) // where the filter shows
-    const next = { ...this.filters, [col]: ids }
-    if (ids.size === 0) delete next[col]
-    this.filters = next
-    this.#openMatches()
+  /** The values of a column that the query picks. */
+  picked(col: TextColumn): number[] {
+    const passes = this.#search && pickTest(this.#search.plan.node, fieldFor(col))
+    return passes ? valueCounts(this.trace!, this.mode, col).flatMap(({ id }) => (passes(this.trace!.strings[id]) ? [id] : [])) : []
+  }
+  /** Whether the query asks something of a column. */
+  isAsked(col: TextColumn): boolean {
+    return this.#search !== null && clauses(this.#search.plan.node).some((c) => fieldOf(c) === fieldFor(col))
+  }
+  /** Lists only events with one of these values in a column, or with any for none. */
+  setFilter(col: TextColumn, values: string[]) {
+    // Letter case makes no difference to a query.
+    const different = new Map(values.map((v) => [v.toLowerCase(), v]))
+    this.#filter(setField(this.query, fieldFor(col), [...different.values()]))
   }
   toggleProblems() {
-    this.problems = !this.problems
-    this.#openMatches()
+    const { only, not } = picked(this.query, 'is')
+    this.#filter(setField(this.query, 'is', this.problems ? only.filter((v) => !isProblem(v)) : ['problem'], not))
   }
-  toggleHitsOnly() {
-    this.hitsOnly = !this.hitsOnly
-    this.#openMatches()
+  #filter(query: string) {
+    if (!this.listing) this.setView(this.#last) // where the filter shows
+    this.search(query)
   }
-  clearFilters() {
-    this.filters = {}
-    this.problems = false
-    this.hitsOnly = false
-    if (this.selected >= 0) this.reveal(this.selected)
+  /** Whether the search leaves a row in the list, for itself or, in the tree, for something in it. */
+  #passes(row: number): boolean {
+    const hits = this.#hits
+    return !hits || (this.mode === 'tree' ? withAncestors(this.trace!, hits) : hits)[row] === 1
   }
 
   /** Opens the path to every match, so filtering a tree shows its results. */
@@ -356,7 +362,7 @@ class AppState {
     }
   }
 
-  /** Selects an event wherever it is hidden: opens parents, drops focus and filters. */
+  /** Selects an event wherever it is hidden: opens parents, and drops the focus or the search that leaves it out. */
   reveal(event: number) {
     const t = this.trace!
     const row = rowOf(t, this.mode, event)
@@ -369,11 +375,7 @@ class AppState {
     const [from, to] = this.range
     if (s && (s[1] < from || s[0] > to)) this.setRange([s[0] - (to - from) / 4, s[0] + ((to - from) * 3) / 4])
     else if (this.inTime && !this.inTime[row]) this.range = this.extent // its time is unknown
-    if (this.keep && !this.keep[row]) {
-      this.filters = {}
-      this.problems = false
-      this.hitsOnly = false
-    }
+    if (!this.#passes(row)) this.clearSearch()
     if (this.mode === 'tree') {
       let changed = false
       for (let p = t.parent[row]; p >= 0; p = t.parent[p]) {
@@ -394,22 +396,25 @@ class AppState {
     this.reveal(event)
   }
 
-  /** Looks for what a query asks. The index answers what it can; workers read the file for the rest. */
+  /** Lists what a query asks for, and selects a match. The index answers what it can; workers read the file for the rest. */
   search(query: string) {
     const t = this.trace
-    const { hitsOnly } = this
+    const before = this.#search?.plan
     this.clearSearch()
     this.query = query.trim()
-    if (!t || !this.query) return
+    if (!t) return
+    if (!this.query) {
+      if (before && this.selected >= 0) this.reveal(this.selected) // among all events again
+      return
+    }
     let plan: Plan
     try {
-      plan = planSearch(t, this.query)!
+      plan = planSearch(t, this.query, before)!
     } catch (e) {
       if ((e as Error).name !== 'QueryError') throw e
       this.queryError = (e as Error).message
       return
     }
-    this.hitsOnly = hitsOnly // so that a query can be refined in the shorter list
     this.#search = { plan }
     const total = plan.events.length
     if (total === 0) return this.#found()
@@ -439,9 +444,14 @@ class AppState {
   /** The search is complete. */
   #found() {
     this.#stopSearch()
-    if (this.hitsOnly) this.#openMatches()
+    this.#openMatches()
     if (this.isHit(this.selected)) this.#showHit()
-    else this.nextHit(1)
+    else {
+      // One in the time that the waterfall shows, if there is any.
+      const listed = this.hitRows.filter((row) => this.match![row])
+      this.#next(listed.length > 0 ? listed : this.hitRows, 1)
+      this.#showHit()
+    }
   }
   #stopSearch() {
     this.#haltSearch()
@@ -450,7 +460,6 @@ class AppState {
   clearSearch() {
     this.#stopSearch()
     this.query = this.queryError = ''
-    this.hitsOnly = false
     this.#search = null
   }
   nextHit(step: 1 | -1) {

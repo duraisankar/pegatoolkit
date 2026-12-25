@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { hitRows, inputOf, planSearch, addFound, searchEvents } from '#tools/trace/core/search.ts'
-import { wantedProperties } from '#tools/trace/core/query.ts'
+import { addFound, hitRows, inputOf, leftBy, NO, OPEN, planSearch, searchEvents, YES } from '#tools/trace/core/search.ts'
+import { pickTest, setField, wantedProperties } from '#tools/trace/core/query.ts'
 import { indexTrace } from '#tools/trace/core/source.ts'
+import { fieldFor } from '#tools/trace/core/fields.ts'
 import type { Mode } from '#tools/trace/core/filter.ts'
+import { TEXT_COLUMNS } from '#tools/trace/core/trace.ts'
 import { ev, step } from './helpers.ts'
 
 const page = (inner: string) => `<PrimaryPageName>pyWorkPage</PrimaryPageName><PrimaryPageContent><pagedata>${inner}</pagedata></PrimaryPageContent>`
@@ -110,6 +112,16 @@ describe('searching a trace', () => {
     expect(hits('NOT pyStatusWork=Open')).toBe(0)
     expect(hits('is=alert OR pyStatusWork=Open')).toBe(1)
   })
+  it('does not read again what the last search read', async () => {
+    const t = await trace
+    const first = planSearch(t, 'type="DB Query" param.OrderID=O-1*')!
+    await searchEvents(inputOf(t, first), first.leaves, 0, 1, (f) => addFound(first, f))
+    const narrower = planSearch(t, 'param.OrderID=O-1* elapsed<0.1', first)!
+    expect([...narrower.events]).toEqual([])
+    expect([...hitRows(t, narrower, 'table')]).toEqual([0, 0, 1, 0, 0])
+    expect([...planSearch(t, 'customer OR param.OrderID=O-1*', first)!.events]).toEqual([0, 3, 4])
+    expect([...planSearch(t, 'param.OrderID=O-2', first)!.events]).toEqual([1, 2])
+  })
   it('reads far apart events by themselves', async () => {
     const gap = ' '.repeat(300 << 10)
     const t = await indexTrace(new Blob([[EVENTS[1], EVENTS[0], EVENTS[2]].join(gap)]), 'x')
@@ -118,6 +130,33 @@ describe('searching a trace', () => {
     await searchEvents(inputOf(t, plan), plan.leaves, 0, 1, (f) => (batches.push(f.to - f.from), addFound(plan, f)))
     expect(batches).toEqual([1, 1])
     expect([...hitRows(t, plan, 'table')]).toEqual([1, 0, 1])
+  })
+})
+
+describe('filters in a query', () => {
+  it('can ask for every text column', () => {
+    for (const c of TEXT_COLUMNS) expect(planSearch({ count: 0, text: {}, strings: [] } as never, `${fieldFor(c)}=x`)!.leaves, c).toEqual([])
+  })
+  it('picks the values it was set to, whatever is in them', () => {
+    for (const v of ['.pySections(1).pyBody(2)', '=unnamed=', '-1', '/a/', 'a, "b" \\ c', 'x*', 'OR', '<b>', '']) {
+      for (const values of [[v], ['other', v]]) {
+        const passes = pickTest(planSearch({ count: 0, text: {}, strings: [] } as never, setField('word', 'stepPage', values))!.node, 'stepPage')!
+        expect([v, 'something else', 'xy'].map(passes), v).toEqual([true, false, false])
+      }
+    }
+  })
+  it('picks nothing by leaving values out', async () => {
+    const pick = async (q: string) => pickTest(planSearch(await trace, q)!.node, 'type')
+    expect(await pick('NOT type=Step type!=Alert')).toBeNull()
+    expect(await pick('type=Step OR word')).toBeNull()
+    expect((await pick('type=S*'))!('Step')).toBe(true)
+  })
+  it('tells which events the rest of a query leaves', async () => {
+    const t = await trace
+    const rest = (q: string) => leftBy(t, planSearch(t, q)!, 'type', 'table')
+    expect(rest('type=Step')).toBeNull()
+    expect([...rest('type=Step status=*')!]).toEqual([NO, NO, NO, YES, YES])
+    expect(rest('type=Step word')).toContain(OPEN)
   })
 })
 

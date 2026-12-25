@@ -2,6 +2,7 @@
   import { type Suggestion, withValue } from '#shared/core/query.ts'
   import Icon from '#shared/ui/Icon.svelte'
   import QueryField from '#shared/ui/QueryField.svelte'
+  import SyntaxButton from '#shared/ui/SyntaxButton.svelte'
   import { FIELD } from '../core/fields.ts'
   import { COMMANDS } from '../core/pipe.ts'
   import { splitPipe, suggestFields, valueAt } from '../core/query.ts'
@@ -40,5 +41,5 @@
     <button class="btn h-8" type="button" title="Back to the search before this one" onclick={() => logs.back()}><Icon name="back" />Back</button>
   {/if}
   <QueryField bind:this={field} query={logs.query} error={logs.queryError} label="Search the logs" placeholder="level=ERROR user=* &quot;access token&quot; | stats count by logger" {suggest} run={(q) => logs.setQuery(q)} />
-  <button class="btn h-8" type="button" aria-haspopup="dialog" onclick={() => help.show()}>Syntax</button>
+  <SyntaxButton show={() => help.show()} />
 </form>

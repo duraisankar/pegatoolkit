@@ -25,6 +25,15 @@
   }
   let { tool, file, accept, multiple = true, drop, open, help, opening, children }: Props = $props()
 
+  // Leaving the page closes the file: back, refresh, closing the tab. Only the browser can ask then, in its own words.
+  // Listens only while a file is open, as browsers may not keep a page that does ready for going back to it.
+  $effect(() => {
+    if (file === null) return
+    const ask = (e: BeforeUnloadEvent) => e.preventDefault()
+    window.addEventListener('beforeunload', ask)
+    return () => window.removeEventListener('beforeunload', ask)
+  })
+
   const TITLE = document.title // from build/pages.ts
   const name = $derived(TOOLS.find((t) => t.id === tool)!.name)
   let picker: HTMLInputElement

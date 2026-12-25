@@ -41,7 +41,7 @@
     {#snippet row(g)}
       {const name = $derived(t.strings[g.id] || '(blank)')}
       <tr class="hover:bg-hover">
-        <td class="max-w-md truncate px-3 py-1"><button class="max-w-full truncate text-left hover:underline" title={name} onclick={() => app.setFilter(by, new Set([g.id]))}>{name}</button></td>
+        <td class="max-w-md truncate px-3 py-1"><button class="max-w-full truncate text-left hover:underline" title={name} onclick={() => app.setFilter(by, [t.strings[g.id]])}>{name}</button></td>
         <td class="px-3 py-1 text-right">{seconds(g.own)}</td>
         <td class="px-3 py-1">
           <div class="flex items-center gap-2">

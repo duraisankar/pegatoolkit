@@ -23,7 +23,7 @@
 
 <!-- Set apart, as it holds settings and the buttons before it change what is shown. -->
 <span class="bg-line mx-1 h-5 w-px" aria-hidden="true"></span>
-<Menu label={settings.changed ? 'Display settings, not saved' : 'Display settings'} class="text-soft hover:text-ink hover:bg-pick inline-flex h-7 items-center gap-1 rounded px-2 whitespace-nowrap">
+<Menu label={settings.changed ? 'Display settings, not saved' : 'Display settings'} class="btn-quiet">
   {#snippet button()}
     <span class="relative"><Icon name="settings" />{#if settings.changed}<span class="bg-accent border-chrome absolute -top-1 -right-1 size-2.5 rounded-full border-2"></span>{/if}</span>Display
   {/snippet}

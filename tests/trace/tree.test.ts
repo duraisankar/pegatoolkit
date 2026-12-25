@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { matchRows, problemsInside, scopeOf, valueCounts, visibleRows, withAncestors } from '#tools/trace/core/filter.ts'
+import { problemsInside, scopeOf, valueCounts, visibleRows, withAncestors } from '#tools/trace/core/filter.ts'
+import { hitRows, planSearch } from '#tools/trace/core/search.ts'
 import { Flag, type Trace } from '#tools/trace/core/trace.ts'
 import { ev, index, step } from './helpers.ts'
 
@@ -49,6 +50,7 @@ describe('rows and filters', () => {
   const t = raw as unknown as Trace
   const open = new Uint8Array(t.count).fill(1)
   const id = (s: string) => t.strings.indexOf(s)
+  const found = (q: string) => hitRows(t, planSearch(t, q)!, 'tree')
 
   it('lists tree and table rows', () => {
     expect([...visibleRows(t, 'tree', open, null)]).toEqual([0, 1, 2, 5])
@@ -56,19 +58,11 @@ describe('rows and filters', () => {
     expect([...visibleRows(t, 'table', open, null)]).toEqual([0, 1, 2, 3, 4, 5])
   })
   it('filters on the end status and keeps ancestors in the tree', () => {
-    const m = matchRows(t, 'tree', { status: new Set([id('Fail')]) }, false, null)!
-    expect([...m]).toEqual([0, 1, 0, 0, 0, 0])
-    expect([...visibleRows(t, 'tree', open, withAncestors(t, m))]).toEqual([0, 1])
-    expect([...matchRows(t, 'tree', {}, true, null)!]).toEqual([...m])
-    expect(matchRows(t, 'tree', {}, false, null)).toBeNull()
+    for (const q of ['status=Fail', 'is=problem']) expect([...found(q)], q).toEqual([0, 1, 0, 0, 0, 0])
+    expect([...visibleRows(t, 'tree', open, withAncestors(t, found('status=Fail')))]).toEqual([0, 1])
   })
   it('marks parents of problems, not the problem itself', () => {
     expect([...problemsInside(t)]).toEqual([Flag.fail, 0, 0, 0, 0, 0])
-  })
-  it('restricts to search hits', () => {
-    const hits = new Uint8Array(t.count)
-    hits[1] = 1
-    expect([...matchRows(t, 'tree', {}, false, hits)!]).toEqual([0, 1, 0, 0, 0, 0])
   })
   it('counts values per row, not per event', () => {
     const counts = valueCounts(t, 'tree', 'type').map((v) => [t.strings[v.id], v.count])
@@ -77,14 +71,14 @@ describe('rows and filters', () => {
   })
   it('counts only the values left by the other filters', () => {
     const named = (...args: Parameters<typeof valueCounts>) => valueCounts(...args).map((v) => [t.strings[v.id], v.count])
-    const failed = matchRows(t, 'tree', { status: new Set([id('Fail')]) }, false, null)
+    const failed = found('status=Fail')
     expect(named(t, 'tree', 'type', [failed, null])).toEqual([['Step', 1]])
     const inFirst = scopeOf(t, 0)
     expect(named(t, 'tree', 'type', [null, inFirst])).toEqual([['Step', 2], ['DB Query', 1]]) // prettier-ignore
     expect(named(t, 'tree', 'type', [failed, inFirst])).toEqual([['Step', 1]])
   })
   it('still lists picked values that no row is left for', () => {
-    const failed = matchRows(t, 'tree', { status: new Set([id('Fail')]) }, false, null)
+    const failed = found('status=Fail')
     const counts = valueCounts(t, 'tree', 'type', [failed], [id('DB Query')])
     expect(counts.map((v) => [t.strings[v.id], v.count])).toEqual([['Step', 1], ['DB Query', 0]]) // prettier-ignore
   })

@@ -38,9 +38,9 @@
   {#if app.open}
     <div class="flex min-w-0 flex-1 flex-col">
       <ConfirmClose bind:this={confirmClose} names={[app.open.name]} {close} />
-      <header class="bg-chrome border-line flex items-center gap-1 border-b px-3 py-2">
+      <header class="bg-chrome border-line flex items-center gap-3 border-b px-3 py-2">
         <h1 class="truncate font-semibold" title={app.open.name}>{app.open.name}</h1>
-        <button class="text-soft hover:text-ink hover:bg-pick grid size-6 shrink-0 place-items-center rounded" type="button" aria-label="Close this file" title="Close this file" onclick={() => confirmClose?.show()}><Icon name="close" /></button>
+        <button class="btn shrink-0" type="button" title="Close this file" onclick={() => confirmClose?.show()}><Icon name="close" />Close</button>
       </header>
       <ErrorBar bind:message={app.error} />
       <main class="min-h-0 flex-1 overflow-y-auto p-4">

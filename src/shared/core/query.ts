@@ -369,7 +369,7 @@ export function fieldOf<F extends string, P extends string>(node: Node<F, P>): F
 
 /** A value as it has to be typed. */
 export function quote(value: string): string {
-  return value !== '' && !/[\s",()*\\|=]/.test(value) && !value.startsWith('/') ? value : `"${value.replace(/["\\]/g, '\\$&')}"`
+  return value !== '' && !/[\s",()*\\|=]/.test(value) && !/^[/-]/.test(value) ? value : `"${value.replace(/["\\]/g, '\\$&')}"`
 }
 
 /** Whether a wanted value is one text, without a `*` or a pattern. */

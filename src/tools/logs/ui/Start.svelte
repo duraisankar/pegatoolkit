@@ -36,7 +36,7 @@
   hint="or drop them here: a zip, or any number of log files"
   formats={['.zip', '.gz', '.log', '.txt']}
   limit="Up to 1 GB in all, unzipped"
-  intro="Drop the zip with your PegaRULES logs anywhere on this page. It can hold the log of one node or of many. Single files work too, also when they are gzipped."
+  intro="Drop the zip of PegaRULES logs you downloaded from Pega Cloud or Pega Studio anywhere on this page. It can hold the log of one node or of many. Single files work too, also when they are gzipped."
   parts={{ title: 'From thousands of lines to the one that matters', items: PARTS }}
   zone={tool.zone}
   tint={tool.tint}

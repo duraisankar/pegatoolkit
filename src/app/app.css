@@ -14,12 +14,12 @@
   --color-accent: light-dark(#0055ff, #82adff);
   --color-on-accent: light-dark(#ffffff, #0c1424);
   --color-pick: light-dark(#ccddff, #2a4a85);
-  /* One for each tool: its drop zone, and its icon on the home page. The same in both themes. The blue, for new tools, shares the accent's hue. */
+  /* One for each tool: its drop zone. The same in both themes. The blue, for new tools, shares the accent's hue. */
   --color-drop: #0048d9;
   --color-drop-teal: #58bdc3;
   --color-drop-purple: #7562ea;
   --color-drop-ink: #1a1a1a;
-  /* The same hues for the icons on a tool's start page, where thin lines need more contrast. The blue is the accent. */
+  /* The same hues for the icons on a tool's start page and the picture on its home page card, where thin lines need more contrast. The blue is the accent. */
   --color-tool-teal: light-dark(#23858c, #6fced4);
   --color-tool-purple: light-dark(#7562ea, #a99df5);
   /* Problems: a strong ink for text and edges, a tint for the whole row. */
@@ -158,6 +158,11 @@
   &:disabled {
     @apply text-soft cursor-default opacity-60;
   }
+}
+
+/* For what stands apart at the end of a bar, such as settings and help. */
+@utility btn-quiet {
+  @apply text-soft hover:text-ink hover:bg-pick inline-flex h-7 items-center gap-1 rounded px-2 whitespace-nowrap;
 }
 
 /* One of a row of views, joined in a tinted bar. The border also shows the current one in forced colours. */

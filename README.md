@@ -100,7 +100,7 @@ The graph above the waterfall shows how deep the trace nests over time, where th
 
 The details of the selected event dock to the bottom or the right, or open in a window of their own. Closing that window puts them back in the page. The buttons are at the top right of the details; `I` hides or shows them.
 
-Failures and exceptions are red, warnings amber and alerts pink in every view. The step page is orange when that page has messages, and opening it lists the messages above its values, where the properties they are about come first. A coloured arrow marks a collapsed row with a problem inside. Columns, and their order, are under Display, the gear. **Save** there keeps them, with their widths and the colours, for the next time. The bar on the left switches between tools and between light and dark, lists the keyboard shortcuts, and links to the source on GitHub. To open another file, drop it on the page. The theme is light until you switch it; your choice is remembered. Beside the file name, the cross closes the file, after asking, and **Compare** opens another trace next to it.
+Failures and exceptions are red, warnings amber and alerts pink in every view. The step page is orange when that page has messages, and opening it lists the messages above its values, where the properties they are about come first. A coloured arrow marks a collapsed row with a problem inside. Columns, and their order, are under Display, the gear. **Save** there keeps them, with their widths and the colours, for the next time. The bar on the left switches between tools and between light and dark, lists the keyboard shortcuts, and links to the source on GitHub. To open another file, drop it on the page. The theme is light until you switch it; your choice is remembered. Beside the file name, **Close** closes the file, after asking, and **Compare** opens another trace next to it. The browser also asks before going back, refreshing or closing the tab while a file is open.
 
 ## Finding the cause
 
@@ -131,12 +131,13 @@ stepPage=pyWorkPage NOT pyStatusWork=*
 "access token" OR "timed out"
 ```
 
-The language is that of the [log viewer](#searching-logs), without its commands. `Enter` goes to the next match, and **Only matches** hides the rest.
+The language is that of the [log viewer](#searching-logs), without its commands. Only what it finds is listed; in the tree, so are the events that contain it. `Enter` goes to the next match. Going to an event that the search leaves out, such as from the path bar, clears the search.
 
 - **Fields** are the columns of the table, and `is`, for states such as `is=problem` or `is=begin`. Numbers and dates also take `<`, `<=`, `>` and `>=`; times can be `0.5` or `500ms`, sizes `50KB`, and `time` is a time of day such as `16:43`.
 - **Any other name is a property**, on any page and at any depth. Letter case does not matter. More of the way makes it narrower: `Address.City`, `pxResults(2).pyLabel`, or `pyWorkPage.pyStatusWork` with the name of the page.
 - **`primary.`, `param.`, `local.`, `target.` and `source.`** look at the top of that page of the event, and `page.` at the top of any. `*` stands for any levels: `primary.*.pyLabel`, or `param.*=O-1` for any parameter with that value.
 - A dot before a name makes it a property when a field has the same name: `.status=Open`.
+- **Filters**, at the head of a column, list its values with their counts. Selecting one changes the query, as in the log viewer, and so does **Problems**, which is `is=problem`.
 - **Words** are looked for in all data of an event, and all have to be there. Put text with spaces, `=` or `|` in quotes.
 
 In the tree a row stands for a begin and its end, so it matches when either does, and `NOT` leaves it out when either does. Suggestions for properties come from the selected event.

@@ -9,7 +9,18 @@ export const tool: Tool = {
   tint: 'bg-tool-teal/10 text-tool-teal',
   card: {
     opens: 'Opens the zip you save from the Tracer window in Pega, or the XML file inside it.',
-    points: ['Table, tree and waterfall', 'Slowest events, hotspots and repeated queries', 'Two traces side by side'],
+    pattern: 'cubes',
+    // A waterfall with a slow step, and a stopwatch.
+    picture: [
+      ['bar', 'M22 38h72'],
+      ['faint', 'M32 51h20'],
+      ['problem', 'M46 64h58'],
+      ['faint', 'M56 77h30'],
+      ['faint', 'M66 90h14'],
+      ['line', 'M118 66v-7M112 58h12'],
+      ['shape', 'M140 88a22 22 0 1 1-44 0a22 22 0 0 1 44 0'],
+      ['line', 'M118 75v13l8 6'],
+    ],
   },
   page: {
     title: 'Tracer viewer for Pega: open Tracer files in your browser',

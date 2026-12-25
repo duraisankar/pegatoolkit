@@ -6,8 +6,8 @@
  * Every part of a query keeps what is known of each event: NO, OPEN or YES. In
  * that order AND is the lowest, OR the highest, and NOT turns them around.
  */
-import { isExact, unquote } from '#shared/core/query.ts'
-import { knownField } from './fields.ts'
+import { clauses, fieldOf, isExact, unquote } from '#shared/core/query.ts'
+import { type FieldId, knownField } from './fields.ts'
 import { FROM_END, isRow, type Mode } from './filter.ts'
 import { eachValue, type Reference, refersTo } from './properties.ts'
 import { type FieldPart, type Node, numberTest, parseQuery, referenceOf, textTest } from './query.ts'
@@ -29,24 +29,31 @@ export interface Plan {
   events: Uint32Array<ArrayBuffer>
 }
 
-/** Works out what the index can tell. Null for an empty query; a QueryError for a wrong one. */
-export function planSearch(t: Trace, query: string): Plan | null {
+/**
+ * Works out what the index can tell. Null for an empty query; a QueryError for a wrong one.
+ * What was read for the plan `before` is not read again, so changing one filter does not repeat a text search.
+ */
+export function planSearch(t: Trace, query: string, before?: Plan): Plan | null {
   const node = parseQuery(query)
   if (!node) return null
   const plan: Plan = { node, marks: new Map(), leaves: [], events: new Uint32Array(0) }
+  const read = new Map(before?.leaves.map((leaf) => [keyOf(leaf), before.marks.get(leaf)!]))
   const visit = (n: Node) => {
     if (n.type === 'and' || n.type === 'or') n.parts.forEach(visit)
     else if (n.type === 'not') visit(n.part)
     else {
       const marks = n.type === 'field' ? fromIndex(t, n) : null
       if (!marks) plan.leaves.push(n)
-      plan.marks.set(n, marks ?? unread(t, n))
+      plan.marks.set(n, marks ?? read.get(keyOf(n))?.slice() ?? unread(t, n))
     }
   }
   visit(node)
   if (plan.leaves.length > 0) plan.events = openEvents(t, plan)
   return plan
 }
+
+/** What a leaf asks for, wherever it is in a query. */
+const keyOf = (leaf: Leaf) => JSON.stringify({ ...leaf, from: 0, to: 0, wrapped: false })
 
 function fromIndex(t: Trace, part: FieldPart): Uint8Array | null {
   const field = part.field[0] === '.' ? undefined : knownField(part.field)
@@ -107,6 +114,12 @@ function evaluate(t: Trace, plan: Plan, mode: Mode): Uint8Array {
     return out
   }
   return work(plan.node)
+}
+
+/** What is known of each row for the rest of a query, without what it asks of one field. Null when it asks nothing else. */
+export function leftBy(t: Trace, plan: Plan, field: FieldId, mode: Mode): Uint8Array | null {
+  const parts = clauses(plan.node).filter((c) => fieldOf(c) !== field)
+  return parts.length > 0 ? evaluate(t, { ...plan, node: { type: 'and', parts, from: 0, to: 0 } }, mode) : null
 }
 
 /** Marks the rows found so far. */

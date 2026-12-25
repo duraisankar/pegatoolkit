@@ -85,6 +85,9 @@ export type KnownId = (typeof FIELDS)[number]['id']
 /** A property starts with a dot, as in Pega. */
 export type FieldId = KnownId | `.${string}`
 
+/** The field that asks for what a column shows. */
+export const fieldFor = (col: TextColumn): KnownId => FIELDS.find((f: Field) => 'text' in f && f.text === col)!.id
+
 const NAMES = new Map<string, Field & { id: KnownId }>(FIELDS.flatMap((f: Field) => [f.id, ...(f.also ?? [])].map((n): [string, Field & { id: KnownId }] => [n.toLowerCase(), f as Field & { id: KnownId }])))
 /** The field with a name, in any letter case. */
 export const knownField = (name: string) => NAMES.get(name.toLowerCase())

@@ -6,14 +6,14 @@
  *
  * This file says what the names and values mean. search.ts finds the events.
  */
-import { type FieldNode, matcher, type Node as LanguageNode, type Order, QueryError, queryLanguage, unquote } from '#shared/core/query.ts'
+import { clauses, type FieldNode, matcher, type Node as LanguageNode, type Order, QueryError, queryLanguage, unquote } from '#shared/core/query.ts'
 import { type Field, type FieldId, knownField } from './fields.ts'
 import { isReference, type Reference, readReference } from './properties.ts'
 
 export type Node = LanguageNode<FieldId, 'any'>
 export type FieldPart = FieldNode<FieldId>
 
-export const { parseQuery, highlights, valueAt } = queryLanguage<FieldId, 'any'>({
+export const { parseQuery, picked, setField, highlights, valueAt } = queryLanguage<FieldId, 'any'>({
   fieldNamed: (name) => knownField(name)?.id ?? (isReference(name) ? `.${name.replace(/^\./, '')}` : undefined),
   places: {},
   anywhere: 'any',
@@ -58,6 +58,12 @@ export function textTest({ values, differs, order }: FieldPart): (value: string)
   }
   const passes = matcher(values)
   return differs ? (v) => v !== '' && !passes(v) : passes
+}
+
+/** Tells which values of a field a query picks by themselves. Null when it picks none, or only leaves some out. */
+export function pickTest(query: Node, field: FieldId): ((value: string) => boolean) | null {
+  const tests = clauses(query).flatMap((c) => (c.type === 'field' && c.field === field && !c.differs ? [textTest(c)] : []))
+  return tests.length > 0 ? (v) => tests.every((passes) => passes(v)) : null
 }
 
 /** Whether a number passes what a part asks for. One that is not known never does. */
