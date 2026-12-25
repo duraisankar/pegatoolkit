@@ -24,7 +24,7 @@
 {#if group}
   <button class="hover:bg-hover flex w-full items-center gap-2 py-0.5 text-left" style:padding-left="{indent + 4}px" aria-expanded={open} onclick={() => (toggled = !open)}>
     <Arrow {open} class="text-soft" />
-    <span class="min-w-0 font-medium break-words">{name}</span>
+    <span class="min-w-0 font-semibold break-words">{name}</span>
     {#if node.changed > 0}<span class="text-soft">{node.changed.toLocaleString()} {node.changed === 1 ? 'differs' : 'differ'}{node.left === null ? ', only on the right' : node.right === null ? ', only on the left' : ''}</span>{/if}
   </button>
 {/if}

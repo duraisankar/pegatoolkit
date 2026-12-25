@@ -25,7 +25,7 @@
   <div class="mt-3 gap-8 sm:columns-2">
     {#each groups as [title, keys] (title)}
       <section class="mb-4 break-inside-avoid">
-        <h2 class="mb-1 font-medium">{title}</h2>
+        <h2 class="mb-1 font-semibold">{title}</h2>
         <dl>
           {#each keys as [names, does] (does)}
             <div class="flex items-baseline justify-between gap-4 py-0.5">

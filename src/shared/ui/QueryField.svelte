@@ -130,5 +130,5 @@
     </ul>
   </div>
   <!-- No submit button: while disabled, it would keep Enter from submitting the form, which goes to the next match in a trace. -->
-  <button class="bg-accent text-on-accent h-8 rounded px-3 font-medium enabled:hover:opacity-90 disabled:cursor-default disabled:opacity-40" type="button" disabled={unchanged} onclick={() => (run(), input.focus())}>Search</button>
+  <button class="bg-accent text-on-accent h-8 rounded px-3 font-semibold enabled:hover:opacity-90 disabled:cursor-default disabled:opacity-40" type="button" disabled={unchanged} onclick={() => (run(), input.focus())}>Search</button>
 </div>

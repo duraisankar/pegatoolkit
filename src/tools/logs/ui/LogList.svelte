@@ -113,7 +113,7 @@
   onscroll={list.onscroll}
   {onkeydown}
 >
-  <div bind:this={head} class="bg-chrome border-line text-soft sticky top-0 z-10 grid border-b text-xs font-medium" style:grid-template-columns={template} style:min-width="{minWidth}px" style:height="{HEAD}px" role="row" aria-rowindex={1}>
+  <div bind:this={head} class="bg-chrome border-line text-soft sticky top-0 z-10 grid border-b text-xs font-semibold" style:grid-template-columns={template} style:min-width="{minWidth}px" style:height="{HEAD}px" role="row" aria-rowindex={1}>
     <div class="relative flex min-w-0 items-center pl-4" role="columnheader" aria-sort={logs.display.newestFirst ? 'descending' : 'ascending'}>
       <button class="hover:text-ink flex items-center gap-1" title={logs.display.newestFirst ? 'Newest first. Show the oldest first.' : 'Oldest first. Show the newest first.'} onclick={() => ((logs.display.newestFirst = !logs.display.newestFirst), (logs.target = { place: logs.place >= 0 ? logs.place : logs.display.newestFirst ? total - 1 : 0 }))}>Time<Icon name={logs.display.newestFirst ? 'down' : 'up'} class="size-3" /></button>
       {#if filler}<ColumnEdge label="Time" width={logs.display.columns.widths.time ?? TIME_WIDTH} start={hold} set={(to) => setWidth('time', to)} done={sized} reset={() => resetWidth('time')} />{/if}

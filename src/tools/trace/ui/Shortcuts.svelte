@@ -10,6 +10,7 @@
   const GROUPS: KeyGroup[] = [
     ['Views', [
       ...VIEWS.map(([, label], i): [string[], string] => [[String(i + 1)], label]),
+      [['L'], 'Show or hide the filters'],
       [['I'], 'Show or hide the details'],
       [['?'], 'This list'],
     ]],
@@ -50,6 +51,7 @@
     if (view) return (app.setView(view[0]), true)
     if (key === 'i') return (dock.toggle(), true)
     if (app.view === 'compare') return false
+    if (key === 'l') return (app.listing && app.toggleFilters(), true)
     if (key === 'h') return (app.goHot(), true)
     if (key === 'b') return (app.selected >= 0 && bookmarks.toggle(app.selected), true)
     if (key === 'e') return (app.nextProblem(shift ? -1 : 1), true)

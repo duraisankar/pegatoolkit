@@ -119,7 +119,7 @@
       {/if}
       {#if d.fields.rule}
         <section class="px-4 pt-3" aria-label="Rules in the stack">
-          <h3 class="font-medium">Rules in the stack <span class="text-soft font-normal">(innermost first)</span></h3>
+          <h3 class="font-semibold">Rules in the stack <span class="text-soft font-normal">(innermost first)</span></h3>
           <ol class="mt-1 flex flex-wrap gap-1">
             {#each d.fields.rule.split(', ') as r (r)}<li><button class="btn h-6 text-xs" title="Show entries with this rule in the stack" onclick={() => logs.drill(`rule="${r}"`)}>{r}</button></li>{/each}
           </ol>
@@ -131,7 +131,7 @@
       </dl>
       {#if d.body}
         <section class="px-4 pt-3" aria-label="Lines below">
-          <h3 class="mb-1 font-medium">{stack ? 'Stack trace' : 'More lines'}</h3>
+          <h3 class="mb-1 font-semibold">{stack ? 'Stack trace' : 'More lines'}</h3>
           {#key d.row}<Stack text={d.body} />{/key}
         </section>
       {/if}

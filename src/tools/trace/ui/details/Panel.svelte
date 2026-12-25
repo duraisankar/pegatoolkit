@@ -54,7 +54,7 @@
 {/snippet}
 
 <section
-  class="@container flex {dock.window ? 'h-full flex-col' : right ? 'max-w-[70vw] shrink-0' : 'max-h-[70vh] shrink-0 flex-col'}"
+  class="@container flex {dock.window ? 'h-full flex-col' : right ? 'max-w-[70vw] min-w-0' : 'max-h-[70vh] shrink-0 flex-col'}"
   style:width={right ? `${size}px` : undefined}
   style:height={dock.place === 'bottom' ? `${size}px` : undefined}
   aria-label="Details"

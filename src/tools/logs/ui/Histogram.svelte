@@ -104,7 +104,7 @@
     {#if tipped >= 0}
       {const px = $derived(LEFT + ((tipped + 0.5) * plot) / bars)}
       <div class="bg-page border-line pointer-events-none absolute z-20 rounded border px-2 py-1 text-xs whitespace-nowrap shadow-lg" style:top="{HEIGHT + 20}px" style:left={px < width / 2 ? `${px}px` : 'auto'} style:right={px < width / 2 ? 'auto' : `${width - px}px`}>
-        <p class="font-medium">{when(from + tipped * h.step, h.step)}</p>
+        <p class="font-semibold">{when(from + tipped * h.step, h.step)}</p>
         {#each KINDS as kind, k (kind)}
           {const n = $derived(h.counts[tipped * KINDS.length + k])}
           {#if n}<p class="flex items-center gap-1.5"><span class="size-2 rounded-xs {BARS[kind]}"></span>{KIND_LABELS[kind]}<span class="ml-auto pl-4">{n.toLocaleString('en')}</span></p>{/if}

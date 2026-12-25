@@ -33,7 +33,7 @@
   <table class="w-full border-collapse">
     <thead class="bg-chrome text-soft sticky top-0 z-10">
       <tr>
-        {#each ['Count', 'Over time', 'Message', 'First', 'Last', 'Nodes', 'Users'] as head (head)}<th scope="col" class="border-line border-b px-3 py-1 font-medium {['Count', 'Users'].includes(head) ? 'text-right' : 'text-left'}">{head}</th>{/each}
+        {#each ['Count', 'Over time', 'Message', 'First', 'Last', 'Nodes', 'Users'] as head (head)}<th scope="col" class="border-line border-b px-3 py-1 font-semibold {['Count', 'Users'].includes(head) ? 'text-right' : 'text-left'}">{head}</th>{/each}
       </tr>
     </thead>
     <tbody>

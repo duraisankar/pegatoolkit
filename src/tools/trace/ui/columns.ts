@@ -7,6 +7,8 @@ import { Flag, type TextColumn, type Trace } from '../core/trace.ts'
 /** Grid column registry. Add an entry to add a column. */
 export interface Column extends ColumnInfo {
   width: number
+  /** Set for a column that gives way, down to this width, when there is little room. */
+  min?: number
   /** Set for filterable columns: where its text lives. */
   text?: TextColumn
   value: (t: Trace, mode: Mode, row: number) => string
@@ -78,8 +80,8 @@ export function titleOf(t: Trace, row: number): string {
 /** The waterfall's own columns. The last one is drawn as bars, not text. */
 export const TIMELINE = 'timeline'
 export const WATERFALL: Column[] = [
-  ...['line', 'name', 'type', 'elapsed'].map((id) => COLUMNS.find((c) => c.id === id)!),
-  { id: TIMELINE, label: 'Timeline', width: 320, value: () => '' },
+  ...['line', 'name', 'type', 'elapsed'].map((id) => COLUMNS.find((c) => c.id === id)!).map((c) => (c.id === 'name' ? { ...c, min: 200 } : c)),
+  { id: TIMELINE, label: 'Timeline', width: 220, value: () => '' },
 ]
 export const TONE = { plain: 'bg-plain', rule: 'bg-rule', db: 'bg-db', alert: 'bg-alert', async: 'bg-async' }
 /** What the tones mean, for the legend. Problems have their own colours. */

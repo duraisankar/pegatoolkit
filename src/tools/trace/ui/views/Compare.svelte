@@ -120,7 +120,7 @@
 
 {#snippet trace(t: Trace, where: string)}
   <div class="min-w-0 flex-1">
-    <h2 class="truncate font-medium" title={t.fileName}>{where}: {t.fileName}</h2>
+    <h2 class="truncate font-semibold" title={t.fileName}>{where}: {t.fileName}</h2>
     <p class="text-soft truncate text-xs">{[started(t), `${t.count.toLocaleString()} events`, bytes(t.blob.size)].filter(Boolean).join(', ')}</p>
   </div>
 {/snippet}

@@ -26,16 +26,17 @@
   })
 </script>
 
-<div class="border-line flex items-center gap-3 border-b px-3 py-1">
+<!-- Wraps when the details at the right leave little room. -->
+<div class="border-line flex flex-wrap items-center gap-x-3 gap-y-1 border-b px-3 py-1">
   {#if app.focus >= 0}<button class="btn shrink-0" title="Leave focus (Shift+F)" aria-keyshortcuts="Shift+F" onclick={() => app.setFocus(-1)}><Icon name="back" />Show whole trace</button>{/if}
-  <nav class="min-w-0 flex-1" aria-label="Path to the selected event">
+  <nav class="min-w-40 flex-1" aria-label="Path to the selected event">
     <ol bind:this={crumbs} class="flex overflow-x-auto [scrollbar-width:none]">
       {#each path as row, k (row)}
         {const last = $derived(k === path.length - 1)}
         <li class="flex shrink-0 items-center">
           {#if k > 0}<span class="text-soft px-1" aria-hidden="true">&rsaquo;</span>{/if}
           <button
-            class="hover:bg-hover max-w-52 truncate rounded px-1 {last ? 'font-medium' : app.scope && !app.scope[row] ? 'text-soft' : ''} {row === app.focus ? 'bg-pick' : ''}"
+            class="hover:bg-hover max-w-52 truncate rounded px-1 {last ? 'font-semibold' : app.scope && !app.scope[row] ? 'text-soft' : ''} {row === app.focus ? 'bg-pick' : ''}"
             aria-current={last ? 'true' : undefined}
             title={titleOf(t, row)}
             onclick={() => app.reveal(row)}>{titleOf(t, row)}</button
@@ -44,7 +45,7 @@
       {/each}
     </ol>
   </nav>
-  <div class="flex shrink-0 items-center gap-1">
+  <div class="flex flex-wrap items-center gap-1">
     {#if pair.marked >= 0}
       <button class="btn text-accent" title="Right-click another event to compare it with this one. Click to cancel." aria-label="Cancel comparing line {lineOf(t, pair.marked)}" onclick={() => (pair.marked = -1)}>Compare line {lineOf(t, pair.marked)} with…<Icon name="close" /></button>
     {/if}

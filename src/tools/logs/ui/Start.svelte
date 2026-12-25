@@ -25,17 +25,11 @@
   ]
 </script>
 
-{#snippet picture()}
-  <svg width="64" height="64" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="M12 8h30l10 10v38H12zM42 8v10h10M19 26h4M27 26h18M19 33h4M27 33h12M19 40h4M27 40h18M19 47h4M27 47h9" />
-  </svg>
-{/snippet}
-
 <StartPage
   title="Open PegaRULES logs in your browser"
-  hint="or drop them here: a zip, or any number of log files"
+  hint="or drop any number here, zipped or unzipped"
   formats={['.zip', '.gz', '.log', '.txt']}
-  limit="Up to 1 GB in all, unzipped"
+  limit="Up to 1 GB in all after unzipping"
   intro="Drop the zip of PegaRULES logs you downloaded from Pega Cloud or Pega Studio anywhere on this page. It can hold the log of one node or of many. Single files work too, also when they are gzipped."
   parts={{ title: 'From thousands of lines to the one that matters', items: PARTS }}
   zone={tool.zone}
@@ -45,7 +39,6 @@
   {pick}
   {demo}
   {error}
-  {picture}
 >
   <HowTo title="How to open PegaRULES logs and find the error" steps={STEPS} image="/screenshot-logs.webp" alt="PegaRULES logs open in the log viewer: a chart of errors and warnings over time, filters, the list of entries, and the details of one error." zone={tool.zone} />
 

@@ -28,6 +28,6 @@
 <div class="flex min-w-0 flex-1 flex-wrap" role="tablist" aria-label={label} tabindex="-1" {onkeydown}>
   {#each tabs as x (x.id)}
     {const on = $derived(x.id === current)}
-    <button id="tab-{x.id}" class="border-b-2 px-3 py-1.5 whitespace-nowrap {on ? 'border-accent font-medium' : 'border-transparent'} {x.ink || (on ? '' : 'text-soft hover:text-ink')}" role="tab" aria-selected={on} aria-controls={panel} tabindex={on || (!has && x === tabs[0]) ? 0 : -1} onclick={() => pick(x.id)}>{x.label}</button>
+    <button id="tab-{x.id}" class="border-b-2 px-3 py-1.5 whitespace-nowrap {on ? 'border-accent font-semibold' : 'border-transparent'} {x.ink || (on ? '' : 'text-soft hover:text-ink')}" role="tab" aria-selected={on} aria-controls={panel} tabindex={on || (!has && x === tabs[0]) ? 0 : -1} onclick={() => pick(x.id)}>{x.label}</button>
   {/each}
 </div>

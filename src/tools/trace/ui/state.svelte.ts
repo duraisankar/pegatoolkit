@@ -1,8 +1,9 @@
 import { type ColumnChoices, columnChoices, inOrder, isShown } from '#shared/core/columns.ts'
 import { downloadDemo } from '#shared/core/demo.ts'
+import { type Facet, firstOf, type Picked } from '#shared/core/facets.ts'
 import { explain } from '#shared/core/failure.ts'
-import { clauses, fieldOf, highlighter } from '#shared/core/query.ts'
-import { choice, flag, group, size } from '#shared/core/settings.ts'
+import { clauses, fieldOf, highlighter, matcher } from '#shared/core/query.ts'
+import { choice, each, flag, group, isFlag, size } from '#shared/core/settings.ts'
 import { Settings } from '#shared/ui/settings.svelte.ts'
 import { isRow, type Mode, PROBLEM, problemsInside, rowFlags, rowOf, scopeOf, valueCounts, visibleRows, withAncestors } from '../core/filter.ts'
 import { coverOf, during } from '../core/cover.ts'
@@ -18,20 +19,21 @@ import IndexWorker from '../workers/index.worker.ts?worker'
 import { startSearch } from '../workers/search-pool.ts'
 import { COLUMNS, WATERFALL } from './columns.ts'
 import { REPORTS } from './overview/reports.ts'
-import { rulesetSlots } from './rulesets.ts'
 
 const DEMO = 'demo.zip'
 interface Display {
   columns: ColumnChoices
-  /** Colour tree rows by ruleset. */
-  rulesets: boolean
+  /** Colour the rows of the table and the tree by type. */
+  types: boolean
 }
-/** Of the details: where they are, their height at the bottom and their width at the right. */
+/** Of the details: where they are, their height at the bottom and their width at the right. Of the filters: whether they show, and which are open where that differs from the start. */
 interface Layout {
   panel: number
   panelWidth: number
-  dock: 'bottom' | 'right'
+  dock: 'right' | 'bottom'
   open: boolean
+  showFilters: boolean
+  filters: Record<string, boolean>
 }
 
 const CHANGED = 'The file moved or changed on disk since you opened it. Open it again.'
@@ -48,6 +50,8 @@ const isProblem = (state: string) => state.toLowerCase() === 'problem'
 export type View = 'tree' | 'table' | 'waterfall' | 'overview' | 'compare'
 /** The views of one trace. Their order gives the number keys. */
 export const VIEWS: [View, string][] = [['table', 'Table'], ['tree', 'Tree'], ['waterfall', 'Waterfall'], ['overview', 'Overview']] // prettier-ignore
+/** The filters at the side that are open at first. */
+const OPEN_FIRST: TextColumn[] = ['type', 'status', 'ruleset']
 /** The view a trace opens in. */
 export const FIRST = VIEWS[0][0]
 
@@ -74,8 +78,8 @@ class AppState {
   showEnd = $state(false)
   settings = new Settings<Display, Layout>(
     'tracer-viewer',
-    group({ columns: columnChoices, rulesets: flag(true) }),
-    group({ panel: size(280), panelWidth: size(480), dock: choice('bottom', 'right'), open: flag(true) }),
+    group({ columns: columnChoices, types: flag(true) }),
+    group({ panel: size(280), panelWidth: size(400), dock: choice('right', 'bottom'), open: flag(true), showFilters: flag(true), filters: each(isFlag) }),
   )
   display = this.settings.display
   layout = this.settings.layout
@@ -135,8 +139,8 @@ class AppState {
   problems = $derived(picked(this.query, 'is').only.some(isProblem))
   /** What to highlight in the text of events, or null. */
   marker = $derived(highlighter(highlights(this.query)))
-  /** Colour slot by ruleset string id, or null when rows are not coloured. */
-  slots = $derived(this.trace && this.view === 'tree' && this.display.rulesets ? rulesetSlots(this.trace) : null)
+  /** Whether rows are coloured by type. In the waterfall the bars have the colours. */
+  coloured = $derived((this.view === 'table' || this.view === 'tree') && this.display.types)
   inside = $derived(this.trace ? problemsInside(this.trace) : new Uint8Array(0))
   reports = $derived(this.trace ? REPORTS.map((r) => ({ ...r, list: r.rows(this.trace!, this.scope) })) : [])
   repeats = $derived(this.trace ? repeatedQueries(this.trace, this.scope) : [])
@@ -304,6 +308,25 @@ class AppState {
     const rest = this.#search && leftBy(this.trace!, this.#search.plan, fieldFor(col), this.mode)
     return { values: valueCounts(this.trace!, this.mode, col, [rest, this.scope, this.inTime], this.picked(col)), exact: !rest?.includes(OPEN) }
   }
+  /** Changes with whatever the values and their counts are made of. */
+  basis = $derived({ trace: this.trace, mode: this.mode, search: this.#search, scope: this.scope, inTime: this.inTime })
+  /** The first values of a column that hold a text, for the filters at the side. */
+  facet(col: TextColumn, find: string, limit: number): Facet {
+    const { values, exact } = this.valuesOf(col)
+    const named = values.map(({ id, count }) => ({ value: this.trace!.strings[id], count: exact ? count : null }))
+    return firstOf(named, find, limit, this.asked(col), matcher)
+  }
+  /** What the query asks for or excludes in a column, as it is written. */
+  asked = (col: TextColumn): Picked => picked(this.query, fieldFor(col))
+  toggleFilters() {
+    this.layout.showFilters = !this.layout.showFilters
+    this.settings.saveLayout()
+  }
+  isOpen = (col: TextColumn) => this.layout.filters[col] ?? (OPEN_FIRST.includes(col) || this.isAsked(col))
+  toggleFilter(col: TextColumn) {
+    this.layout.filters[col] = !this.isOpen(col)
+    this.settings.saveLayout()
+  }
   /** The values of a column that the query picks. */
   picked(col: TextColumn): number[] {
     const passes = this.#search && pickTest(this.#search.plan.node, fieldFor(col))
@@ -313,11 +336,11 @@ class AppState {
   isAsked(col: TextColumn): boolean {
     return this.#search !== null && clauses(this.#search.plan.node).some((c) => fieldOf(c) === fieldFor(col))
   }
-  /** Lists only events with one of these values in a column, or with any for none. */
-  setFilter(col: TextColumn, values: string[]) {
+  /** Lists only events with one of these values in a column, or with any for none, and leaves out others. */
+  setFilter(col: TextColumn, values: string[], not: string[] = []) {
     // Letter case makes no difference to a query.
     const different = new Map(values.map((v) => [v.toLowerCase(), v]))
-    this.#filter(setField(this.query, fieldFor(col), [...different.values()]))
+    this.#filter(setField(this.query, fieldFor(col), [...different.values()], not))
   }
   toggleProblems() {
     const { only, not } = picked(this.query, 'is')

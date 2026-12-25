@@ -2,6 +2,8 @@ import type { Kind } from '../core/fields.ts'
 import { toLogged, toShown } from '../core/zone.ts'
 import { logs } from './state.svelte.ts'
 
+export { short } from '#shared/core/number.ts'
+
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const two = (n: number) => String(n).padStart(2, '0')
 
@@ -28,12 +30,6 @@ export function duration(ms: number): string {
   return `${Math.floor(ms / size)} ${name}${rest ? ` ${rest} ${next[1]}` : ''}`
 }
 
-/** 1284 as 1,284 and 12900 as 12.9K. */
-export function short(n: number): string {
-  if (n < 10_000) return Number.isInteger(n) ? n.toLocaleString('en') : n.toLocaleString('en', { maximumFractionDigits: 2 })
-  for (const [size, unit] of [[1e9, 'G'], [1e6, 'M'], [1e3, 'K']] as const) if (n >= size) return `${(n / size).toFixed(1).replace(/\.0$/, '')}${unit}`
-  return String(n)
-}
 export function bytes(n: number): string {
   return n >= 1e9 ? `${(n / 1e9).toFixed(1)} GB` : n >= 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1e3))} KB`
 }

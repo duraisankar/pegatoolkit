@@ -14,8 +14,8 @@
   import { below, eventMenu, isMenuKey } from '../event-menu.svelte.ts'
   import FilterMenu from '../FilterMenu.svelte'
   import { bookmarks } from '../overview/bookmarks.svelte.ts'
-  import { COLOURS, OTHER } from '../rulesets.ts'
   import { app } from '../state.svelte.ts'
+  import { TYPE_COLOURS } from '../type-colours.ts'
   import Ruler from './Ruler.svelte'
 
   const t = $derived(app.trace!)
@@ -30,11 +30,11 @@
   const slice = $derived(rows.subarray(list.first, list.last))
   const cols = $derived(app.columns)
   // Rows must share one width, or a long name would shift its own row's columns.
-  const minWidth = $derived(cols.reduce((sum, c) => sum + (app.display.columns.widths[c.id] ?? c.width), 0))
+  const minWidth = $derived(cols.reduce((sum, c) => sum + (app.display.columns.widths[c.id] ?? c.min ?? c.width), 0))
   const template = $derived(cols.map((c) => {
     const set = app.display.columns.widths[c.id]
     // Names take the spare room until the user sizes that column.
-    return c.id === TIMELINE || (c.id === 'name' && !set && app.view !== 'waterfall') ? `minmax(${c.width}px, 1fr)` : `${set ?? c.width}px`
+    return c.id === TIMELINE || (c.id === 'name' && !set && app.view !== 'waterfall') ? `minmax(${c.width}px, 1fr)` : c.min && !set ? `minmax(${c.min}px, ${c.width}px)` : `${set ?? c.width}px`
   }).join(' '))
 
   /** In focus, the tree starts at the focused row. */
@@ -217,12 +217,12 @@
         {const open = $derived(kids && app.isExpanded(row))}
         {const note = $derived(flagNote(flags))}
         {const level = $derived(severity(flags, t.typeIndex[row]))}
-        {const slot = $derived(app.slots ? app.slots[t.text.ruleset[row]] : -1)}
+        {const colour = $derived(TYPE_COLOURS[t.typeIndex[row]])}
         {const hidden = $derived(kids && !open ? severity(app.inside[row]) : null)}
         <!-- svelte-ignore a11y_click_events_have_key_events -->
         <div
           id="r{row}"
-          class="border-ink/5 grid cursor-default items-center border-b {level ? EDGE[level] : ''} {row === app.selected ? 'bg-pick' : level ? ROW_TINT[level] : slot >= 0 ? 'ruleset-row' : 'hover:bg-hover'} {slot === OTHER ? 'ruleset-other' : COLOURS[slot]?.deep ? 'ruleset-deep' : ''} {app.isContext(row) ? 'text-soft' : ''}"
+          class="border-ink/5 grid cursor-default items-center border-b {level ? EDGE[level] : ''} {row === app.selected ? 'bg-pick' : level ? ROW_TINT[level] : app.coloured ? 'type-row' : 'hover:bg-hover'} {!app.coloured ? '' : !colour ? 'type-other' : colour.deep ? 'type-deep' : ''} {app.isContext(row) ? 'text-soft' : ''}"
           role="row"
           tabindex="-1"
           aria-rowindex={list.first + k + 2}
@@ -231,7 +231,7 @@
           aria-selected={row === app.selected}
           style:grid-template-columns={template}
           style:height="{ROW}px"
-          style:--hue={COLOURS[slot]?.hue}
+          style:--hue={app.coloured ? colour?.hue : undefined}
           onclick={() => {
             app.selected = row
             list.box.focus({ preventScroll: true })
@@ -266,12 +266,7 @@
               </div>
             {:else if c.id === 'type'}
               <div class="flex min-w-0 items-center gap-2 pr-2 pl-3" role="gridcell">
-                <span class="h-3 w-1 shrink-0 rounded-full {TONE[EVENT_TYPES[t.typeIndex[row]].tone]}" aria-hidden="true"></span>
-                <span class="truncate">{v}</span>
-              </div>
-            {:else if c.id === 'ruleset' && slot >= 0}
-              <div class="flex min-w-0 items-center gap-2 pr-2 pl-3" role="gridcell" title={v}>
-                <span class="ruleset-key h-3 w-1 shrink-0 rounded-full" aria-hidden="true"></span>
+                <span class="h-3 w-1 shrink-0 rounded-full {app.coloured ? 'type-key' : TONE[EVENT_TYPES[t.typeIndex[row]].tone]}" aria-hidden="true"></span>
                 <span class="truncate">{v}</span>
               </div>
             {:else if c.id === TIMELINE}

@@ -1,7 +1,24 @@
 @import 'tailwindcss';
 
+/* Source Sans Pro, which Adobe now calls Source Sans 3. One file has every weight. Used are normal for text, semibold for headings and labels, and bold for the title of a page; medium is too close to normal to tell apart in small text. */
+@font-face {
+  font-family: 'Source Sans 3';
+  src: url('./fonts/source-sans-3-latin.woff2') format('woff2');
+  font-weight: 200 900;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/* Letters such as those of Polish and Turkish. Only loaded when a file has them. */
+@font-face {
+  font-family: 'Source Sans 3';
+  src: url('./fonts/source-sans-3-latin-ext.woff2') format('woff2');
+  font-weight: 200 900;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
 @theme {
-  --font-sans: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-sans: 'Source Sans 3', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
   --color-*: initial;
   --color-white: #ffffff;
@@ -72,6 +89,8 @@
     @apply bg-page text-ink font-sans text-[13px] leading-5;
     overflow: hidden;
     font-variant-numeric: tabular-nums;
+    /* Source Sans has small letters for its size. This draws every font with letters as tall as the system's, so small text stays readable and little moves when the font arrives. */
+    font-size-adjust: 0.52;
   }
   button,
   label,
@@ -112,8 +131,8 @@
   }
 }
 
-/* --hue comes from src/tools/trace/ui/rulesets.ts */
-.ruleset-row {
+/* --hue comes from src/tools/trace/ui/type-colours.ts */
+.type-row {
   --tint: 0.03;
   --light: 96%;
   --dark: 27%;
@@ -121,21 +140,21 @@
   &:hover {
     filter: brightness(0.97);
   }
-  &.ruleset-deep {
+  &.type-deep {
     --tint: 0.05;
     --light: 91%;
     --dark: 35%;
   }
-  &.ruleset-other {
+  &.type-other {
     --tint: 0;
   }
 }
-.ruleset-key {
+.type-key {
   background: light-dark(oklch(60% 0.15 var(--hue, 0)), oklch(76% 0.12 var(--hue, 0)));
-  .ruleset-deep & {
+  .type-deep & {
     background: light-dark(oklch(42% 0.15 var(--hue, 0)), oklch(66% 0.16 var(--hue, 0)));
   }
-  .ruleset-other & {
+  .type-other & {
     background: var(--color-plain);
   }
 }

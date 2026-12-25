@@ -34,7 +34,7 @@
   <ol class="mt-2 space-y-3">
     {#each names as name, i (i)}
       <li>
-        <p class="truncate font-medium" title={name}>{name}</p>
+        <p class="truncate font-semibold" title={name}>{name}</p>
         <progress class="mt-1 block h-1.5 w-full" value={i < at ? 1 : i > at ? 0 : loading.read} max={i === at ? loading.size || 1 : 1} aria-label="Reading {name}"></progress>
         <p class="text-soft mt-1 text-xs">{i < at ? 'Done' : i > at ? 'Waiting' : status}</p>
       </li>

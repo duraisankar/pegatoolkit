@@ -16,10 +16,11 @@ src/
     HowTo.svelte       Its optional sections: steps beside a screenshot,
     Questions.svelte   and questions with answers
     home/              The home page
-    app.css            Colours and shared styles
+    app.css            Colours, the font and shared styles
+    fonts/             Source Sans 3, served from the site itself
   shared/            Building blocks that know no tool
     core/              Zip files, workers, strings, error messages, the query language
-    ui/                Icon, Menu, dialogs, the query field, long lists, display settings, downloads
+    ui/                Icon, Menu, dialogs, the query field, filters, long lists, display settings, downloads
   tools/<id>/        One tool, complete
     tool.ts            Its name, address, icon, home page card and page description
     main.ts            Starts its page
@@ -90,7 +91,7 @@ A zip can't be read from the middle, so a trace in one is unzipped into a `Blob`
 
 ## Security and privacy
 
-`firebase.json` sets a Content Security Policy that lets the page connect to nothing but the demo files, `public/demo.zip` and `public/demo-logs.zip`. That is what makes "Nothing is sent to a server" true, so do not widen it. The rule names the live addresses, so the demos do not load on pull request previews. It also blocks inline scripts and styles set through `style` attributes in HTML.
+`firebase.json` sets a Content Security Policy that lets the page connect to nothing but the demo files, `public/demo.zip` and `public/demo-logs.zip`. That is what makes "Nothing is sent to a server" true, so do not widen it. The rule names the live addresses, so the demos do not load on pull request previews. Fonts may only come from the site itself, never from a font service, which would learn who visits. It also blocks inline scripts and styles set through `style` attributes in HTML.
 
 Browser storage holds only how things are shown, and bookmarks with their notes. Never store anything else from a file.
 

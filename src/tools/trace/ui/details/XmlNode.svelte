@@ -25,7 +25,7 @@
 </script>
 
 {#if kids.length === 0}
-  <div class="flex gap-3 py-0.5 {message ? MESSAGES : ''}" style:padding-left="{depth * 14 + 20}px">
+  <div class="flex gap-3 py-0.5 pr-4 {message ? MESSAGES : ''}" style:padding-left="{depth * 14 + 20}px">
     <dt class="{message ? '' : 'text-soft'} w-48 shrink-0 break-words"><Marked text={el.tagName} />{index ? ` (${index})` : ''}</dt>
     <dd class="max-w-[100ch] min-w-0 break-words whitespace-pre-wrap">{#if isHit}<mark>{el.textContent}</mark>{:else}<Marked text={el.textContent ?? ''} />{/if}</dd>
   </div>
@@ -34,7 +34,7 @@
     <dt>
       <button class="{message ? MESSAGES : 'hover:bg-hover'} flex w-full items-center gap-2 py-0.5 text-left" style:padding-left="{depth * 14 + 4}px" aria-expanded={open} title={hidden ? 'Contains messages' : undefined} onclick={() => (toggled = !open)}>
         <Arrow {open} class={message ? '' : hidden ? INK.warn : 'text-soft'} />
-        <span class="font-medium">{el.tagName}{index ? ` (${index})` : ''}</span>
+        <span class="font-semibold">{el.tagName}{index ? ` (${index})` : ''}</span>
         <span class={message ? '' : 'text-soft'}>{kids.length}</span>
         {#if hidden}<span class="sr-only">Contains messages</span>{/if}
       </button>

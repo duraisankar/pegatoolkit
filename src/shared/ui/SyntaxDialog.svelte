@@ -22,7 +22,7 @@
   </form>
   <p class="text-soft mt-1">{intro}</p>
   {#each examples as { title, list, note } (title)}
-    <h2 class="mt-4 font-medium">{title}</h2>
+    <h2 class="mt-4 font-semibold">{title}</h2>
     <ul class="mt-1 space-y-0.5">
       {#each list as [query, does] (query)}
         <li>
@@ -34,7 +34,7 @@
     </ul>
     {#if note}<p class="text-soft mt-2 px-2">{note}</p>{/if}
   {/each}
-  <h2 class="mt-4 font-medium">Fields</h2>
+  <h2 class="mt-4 font-semibold">Fields</h2>
   <dl class="mt-1 grid gap-x-6 px-2 sm:grid-cols-3">
     {#each fields as [name, label] (name)}
       <div class="flex gap-2 py-0.5"><dt class="font-mono text-xs leading-5">{name}</dt><dd class="text-soft">{label}</dd></div>

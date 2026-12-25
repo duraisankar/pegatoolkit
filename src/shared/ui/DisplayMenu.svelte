@@ -32,7 +32,7 @@
     <div class="border-line flex items-center justify-between gap-3 border-t px-3 py-2">
       <p class="max-w-40 text-xs {settings.failed ? 'text-bad' : 'text-soft'}" role="status">{settings.failed ? 'Not saved: the browser’s storage is full or blocked.' : settings.changed ? 'Not saved yet' : saved ? 'Saved' : ''}</p>
       <!-- Not `disabled`, which would drop the keyboard's place in the menu right after saving. -->
-      <button class="bg-accent text-on-accent h-7 rounded px-3 font-medium {settings.changed ? 'hover:opacity-90' : 'cursor-default opacity-40'}" type="button" aria-disabled={!settings.changed} title="Keep in this browser: {saves}" onclick={save}>Save</button>
+      <button class="bg-accent text-on-accent h-7 rounded px-3 font-semibold {settings.changed ? 'hover:opacity-90' : 'cursor-default opacity-40'}" type="button" aria-disabled={!settings.changed} title="Keep in this browser: {saves}" onclick={save}>Save</button>
     </div>
   </div>
 </Menu>

@@ -12,7 +12,7 @@
 
   const VIEWS: [IconName, string, string][] = [
     ['table', 'Table', 'Every event in file order, begin and end separately.'],
-    ['tree', 'Tree', 'Activities, steps, rules and queries nested as they ran, coloured by ruleset.'],
+    ['tree', 'Tree', 'Activities, steps, rules and queries nested as they ran, coloured by type.'],
     ['waterfall', 'Waterfall', 'The tree against time, so gaps and slow steps stand out.'],
     ['overview', 'Overview', 'Failures, exceptions, alerts, the slowest and largest events, hotspots and repeated queries.'],
     ['compare', 'Compare', 'Two traces side by side, with gaps where only one of them has an event.'],
@@ -25,21 +25,11 @@
   ]
 </script>
 
-{#snippet picture()}
-  <svg width="88" height="55" viewBox="0 0 112 70" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="M34 61L5 62.5 2 5l31-1.5 8 7M10 24h16M14 32h14M18 40h10M10 48h18" />
-    <path d="M78 61l29 1.5L110 12l-8-8-31-1.5-1 8M102 4l-.5 7.5 8.5.5M84 48V34M91 48V24M98 48V38" />
-    <path d="M34 10.5h34l10 10V68H34zM68 10.5v10h10M42 28h18M48 35h20M54 42h10" />
-    <path d="M28 48h26v13H28z" fill="currentColor" />
-    <path class="stroke-drop-teal" d="M33 51.5h5l-5 6h5M42 51.5v6M46 57.5v-6h2.5a1.7 1.7 0 0 1 0 3.5H46" />
-  </svg>
-{/snippet}
-
 <StartPage
   title="Open a Pega Tracer file in your browser"
-  hint="or drop them here, 2 at most"
+  hint="or drop up to 2 here, zipped or unzipped"
   formats={['.zip', '.xml']}
-  limit="Up to 2 GB each, unzipped"
+  limit="Up to 2 GB each after unzipping"
   intro="Drop the zip you saved from Tracer anywhere on this page. An unzipped XML file works too. Open one trace, or two to compare them."
   parts={{ title: 'Four views of one trace, and a comparison of two', items: VIEWS }}
   zone={tool.zone}
@@ -49,7 +39,6 @@
   {pick}
   {demo}
   {error}
-  {picture}
 >
   <HowTo title="How to open a Pega trace and find the problem" steps={STEPS} image="/screenshot.webp" alt="A Pega trace open as a waterfall: activities, steps and database queries nested as they ran, each with a bar against time." zone={tool.zone} />
 

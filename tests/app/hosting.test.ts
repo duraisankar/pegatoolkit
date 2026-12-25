@@ -23,6 +23,7 @@ it('the deployed page can connect to nothing but its demo files', () => {
   expect(connect).toBe(`connect-src ${demos.flatMap((d) => [`${SITE}/${d}`, `https://pegatoolkit.firebaseapp.com/${d}`]).join(' ')}`)
   for (const demo of demos) expect(existsSync(root(`public/${demo}`)), demo).toBe(true)
   expect(policies[0][1]).toContain("form-action 'none'")
+  expect(policies[0][1]!.split('; ')).toContain("font-src 'self'")
 })
 
 it('search engines are given one address for each page', () => {

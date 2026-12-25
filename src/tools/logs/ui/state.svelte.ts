@@ -1,5 +1,6 @@
 import { type ColumnChoices, columnChoices, inOrder, isShown } from '#shared/core/columns.ts'
 import { downloadDemo } from '#shared/core/demo.ts'
+import { excluded } from '#shared/core/facets.ts'
 import { explain } from '#shared/core/failure.ts'
 import { highlighter } from '#shared/core/query.ts'
 import { each, flag, group, isFlag, one, size } from '#shared/core/settings.ts'
@@ -295,8 +296,8 @@ class LogState {
   }
 
   exclude(f: FieldId, value: string) {
-    const { only, not } = picked(this.query, f)
-    return this.pick(f, only.filter((v) => v !== value), not.includes(value) ? not : [...not, value]) // prettier-ignore
+    const { only, not } = excluded(picked(this.query, f), value)
+    return this.pick(f, only, not)
   }
 
   // Selecting.

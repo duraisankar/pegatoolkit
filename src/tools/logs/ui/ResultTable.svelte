@@ -59,7 +59,7 @@
     <thead class="bg-chrome text-soft sticky top-0">
       <tr>
         {#each table.columns as c, i (i)}
-          <th scope="col" class="border-line border-b px-4 py-1 font-medium {c.type === 'text' || c.type === 'time' ? 'text-left' : 'text-right'}" aria-sort={sort?.at === i ? (sort.down ? 'descending' : 'ascending') : undefined}>
+          <th scope="col" class="border-line border-b px-4 py-1 font-semibold {c.type === 'text' || c.type === 'time' ? 'text-left' : 'text-right'}" aria-sort={sort?.at === i ? (sort.down ? 'descending' : 'ascending') : undefined}>
             <button class="hover:text-ink inline-flex items-center gap-1" onclick={() => (sort = sort?.at === i ? { at: i, down: !sort.down } : { at: i, down: c.type !== 'text' })}>{c.name}{#if sort?.at === i}<Icon name={sort.down ? 'down' : 'up'} class="size-3" />{/if}</button>
           </th>
         {/each}

@@ -24,7 +24,7 @@
 </script>
 
 <form class="w-64 p-3" onsubmit={submit} novalidate>
-  <label class="font-medium" for="go-to-line">Go to line</label>
+  <label class="font-semibold" for="go-to-line">Go to line</label>
   <div class="mt-1 flex gap-2">
     <!-- svelte-ignore a11y_autofocus -->
     <input id="go-to-line" class="field min-w-0 flex-1" type="text" inputmode="numeric" enterkeyhint="go" autocomplete="off" autofocus aria-describedby="go-to-line-help" aria-invalid={error ? true : undefined} bind:value oninput={() => (error = '')} />

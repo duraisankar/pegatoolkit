@@ -35,7 +35,7 @@
     <tr>
       {#each heads as h (h.label)}
         <th scope="col" class="px-3 py-1 font-normal {h.right ? 'text-right' : 'text-left'} {h.class ?? ''}" aria-sort={h.sort?.on ? 'descending' : undefined}>
-          {#if h.sort}<button class="hover:text-ink {h.sort.on ? 'text-ink font-medium' : ''}" title={h.sort.title} onclick={h.sort.run}>{h.label}{#if h.sort.on}<span aria-hidden="true"> &#8595;</span>{/if}</button>
+          {#if h.sort}<button class="hover:text-ink {h.sort.on ? 'text-ink font-semibold' : ''}" title={h.sort.title} onclick={h.sort.run}>{h.label}{#if h.sort.on}<span aria-hidden="true"> &#8595;</span>{/if}</button>
           {:else}<span class={h.hidden ? 'sr-only' : ''}>{h.label}</span>{/if}
         </th>
       {/each}

@@ -56,7 +56,7 @@
   <div class="diff-row py-1">
     <span class="text-soft pl-5">Property</span>
     {#each events as i, k (k)}
-      <button class="min-w-0 truncate text-left font-medium hover:underline" title="{label(i)}: {titleOf(t, i)}" onclick={() => app.goTo(i)}>{label(i)}: {titleOf(t, i)}</button>
+      <button class="min-w-0 truncate text-left font-semibold hover:underline" title="{label(i)}: {titleOf(t, i)}" onclick={() => app.goTo(i)}>{label(i)}: {titleOf(t, i)}</button>
     {/each}
   </div>
 </div>

@@ -8,6 +8,16 @@ export interface Release {
 /** What the About dialog lists, newest first. A test checks that the first is the version in package.json. */
 export const CHANGELOG: Release[] = [
   {
+    version: '1.0.0',
+    date: 'December 2026',
+    changes: [
+      'Tracer viewer: filters at the left, with counts, as in the log viewer',
+      'Tracer viewer: rows of the table and tree are coloured by type, no longer by ruleset',
+      'Tracer viewer: the details open at the right',
+      'A new font, Source Sans',
+    ],
+  },
+  {
     version: '0.1.0',
     date: 'December 2026',
     changes: [

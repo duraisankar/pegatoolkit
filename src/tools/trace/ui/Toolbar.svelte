@@ -70,12 +70,13 @@
     {/if}
 
     <div class="ml-auto flex items-center gap-1">
+      {#if !comparing}<button class="btn" disabled={!app.listing} aria-pressed={app.listing && app.layout.showFilters} title="Show or hide the filters (L)" aria-keyshortcuts="l" onclick={() => app.toggleFilters()}><Icon name="filter" />Filters</button>{/if}
       {#if !comparing}<button class="btn" disabled={!app.listing} aria-pressed={app.listing && app.problems} title="Show only warnings, failures and exceptions" onclick={() => app.toggleProblems()}><Icon name="problem" />Problems</button>{/if}
       <button class="btn" aria-pressed={app.view === 'overview'} title="Overview ({VIEWS.length})" aria-keyshortcuts={String(VIEWS.length)} onclick={() => app.toggleOverview()}><Icon name="overview" />Overview</button>
       <DisplayMenu settings={app.settings} saves="the columns with their order and widths, and the colours">
         <label class="border-line flex items-center gap-2 border-b px-3 py-2">
-          <input type="checkbox" bind:checked={app.display.rulesets} />
-          <Icon name="colour" />Colour tree by ruleset
+          <input type="checkbox" bind:checked={app.display.types} />
+          <Icon name="colour" />Colour rows by type
         </label>
         {#if app.view === 'tree' || app.view === 'table'}
           <ColumnList all={COLUMNS} choices={app.display.columns} without={t.hasDxApi ? [] : COLUMNS.filter((c) => c.dxOnly).map((c) => c.id)} />

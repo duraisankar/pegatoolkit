@@ -92,13 +92,13 @@ This is a part of Splunk's language, not all of it: there is no `eval`, `join` o
 ## Views
 
 - **Table** lists every event in file order, begin and end separately. A trace opens in this view.
-- **Tree** nests events and colours rows by ruleset, in blues and purples. The six colours go to your own rulesets first, then to the most used `Pega-*` ones; the rest are grey.
+- **Tree** nests events and colours rows by type, in blues and violets: activities, steps, data transforms, their actions, when rules, and database and data pages. Other types are grey. A type has the same colour in every trace. The table has these colours too, and **Display** turns them off.
 - **Waterfall** shows the tree against time.
 - **Overview** has lists about the whole trace: failures, exceptions, alerts, the slowest and largest events, hotspots, repeated queries and bookmarks. Select an event there to see its details; any other view then shows it in place.
 
 The graph above the waterfall shows how deep the trace nests over time, where the problems are and where the selected event ran. Drag either of its edges to narrow the time, drag between them to move the window, or drag anywhere else, or across the ruler, to choose a new one; pinch to zoom. The waterfall then lists only the events that ran in that time, with what contains them.
 
-The details of the selected event dock to the bottom or the right, or open in a window of their own. Closing that window puts them back in the page. The buttons are at the top right of the details; `I` hides or shows them.
+The details of the selected event dock to the right, or to the bottom if you choose, or open in a window of their own. Closing that window puts them back in the page. The buttons are at the top right of the details; `I` hides or shows them.
 
 Failures and exceptions are red, warnings amber and alerts pink in every view. The step page is orange when that page has messages, and opening it lists the messages above its values, where the properties they are about come first. A coloured arrow marks a collapsed row with a problem inside. Columns, and their order, are under Display, the gear. **Save** there keeps them, with their widths and the colours, for the next time. The bar on the left switches between tools and between light and dark, lists the keyboard shortcuts, and links to the source on GitHub. To open another file, drop it on the page. The theme is light until you switch it; your choice is remembered. Beside the file name, **Close** closes the file, after asking, and **Compare** opens another trace next to it. The browser also asks before going back, refreshing or closing the tab while a file is open.
 
@@ -137,7 +137,7 @@ The language is that of the [log viewer](#searching-logs), without its commands.
 - **Any other name is a property**, on any page and at any depth. Letter case does not matter. More of the way makes it narrower: `Address.City`, `pxResults(2).pyLabel`, or `pyWorkPage.pyStatusWork` with the name of the page.
 - **`primary.`, `param.`, `local.`, `target.` and `source.`** look at the top of that page of the event, and `page.` at the top of any. `*` stands for any levels: `primary.*.pyLabel`, or `param.*=O-1` for any parameter with that value.
 - A dot before a name makes it a property when a field has the same name: `.status=Open`.
-- **Filters**, at the head of a column, list its values with their counts. Selecting one changes the query, as in the log viewer, and so does **Problems**, which is `is=problem`.
+- **Filters**, at the left, list the values of each column with their counts, as in the log viewer; `L` hides or shows them. The head of a column has the same list. Selecting a value changes the query, and so does **Problems**, which is `is=problem`.
 - **Words** are looked for in all data of an event, and all have to be there. Put text with spaces, `=` or `|` in quotes.
 
 In the tree a row stands for a begin and its end, so it matches when either does, and `NOT` leaves it out when either does. Suggestions for properties come from the selected event.

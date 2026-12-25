@@ -5,4 +5,8 @@ Event type rules and field derivation are ported from Pega-TracerViewer
 Apache License, Version 2.0. They were rewritten in TypeScript and changed; see
 "Differences from Pega-TracerViewer" in README.md.
 
+The fonts in src/app/fonts are Source Sans 3 (https://github.com/adobe-fonts/source-sans),
+Copyright 2023 Adobe, licensed under the SIL Open Font License, Version 1.1. See
+src/app/fonts/OFL.txt.
+
 This project is not affiliated with or endorsed by Pegasystems Inc.

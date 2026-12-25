@@ -5,6 +5,7 @@
   import { dock } from './details/dock.svelte.ts'
   import Panel from './details/Panel.svelte'
   import EventMenu from './EventMenu.svelte'
+  import Filters from './Filters.svelte'
   import Overview from './overview/Overview.svelte'
   import PathBar from './PathBar.svelte'
   import Shortcuts from './Shortcuts.svelte'
@@ -105,17 +106,20 @@
       <Shortcuts bind:this={shortcuts} />
       <EventMenu />
       <ErrorBar bind:message={app.error} />
-      <main class="flex min-h-0 flex-1 {dock.place === 'right' ? '' : 'flex-col'}">
-        <div class="flex min-h-0 min-w-0 flex-1 flex-col">
-        {#if app.view === 'compare'}<Compare />
-        {:else}
-          <PathBar />
-          {#if app.view === 'waterfall'}<TimeBar />{/if}
-          {#key app.trace}{#if app.view === 'overview'}<Overview />{:else}<Grid />{/if}{/key}
-        {/if}
-        </div>
-        {#if dock.open && !dock.window}<Panel />{/if}
-      </main>
+      <div class="flex min-h-0 flex-1">
+        {#if app.listing && app.layout.showFilters}{#key app.trace}<Filters />{/key}{/if}
+        <main class="flex min-w-0 flex-1 {dock.place === 'right' ? '' : 'flex-col'}">
+          <div class="flex min-h-0 flex-1 flex-col {dock.place === 'right' ? 'min-w-48' : 'min-w-0'}">
+            {#if app.view === 'compare'}<Compare />
+            {:else}
+              <PathBar />
+              {#if app.view === 'waterfall'}<TimeBar />{/if}
+              {#key app.trace}{#if app.view === 'overview'}<Overview />{:else}<Grid />{/if}{/key}
+            {/if}
+          </div>
+          {#if dock.open && !dock.window}<Panel />{/if}
+        </main>
+      </div>
     </div>
   {:else}
     <Start {pick} {demo} error={app.error} bind:chooser />

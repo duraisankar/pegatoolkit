@@ -12,7 +12,7 @@
 <!-- The tools come first, and only they and the link have a colour. -->
 <main class="min-w-0 flex-1 overflow-y-auto px-4 text-sm leading-6 sm:px-8">
   <div class="mx-auto max-w-5xl pt-12 pb-16 sm:pt-20">
-    <h1 class="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">Everyday tools for Pega developers <span aria-hidden="true">💪</span></h1>
+    <h1 class="text-3xl font-bold text-balance sm:text-4xl">Everyday tools for Pega developers <span aria-hidden="true">💪</span></h1>
     <p class="text-soft mt-3 text-base text-pretty">{NAME} is free, privacy-friendly and <a class="text-accent whitespace-nowrap underline" href={SOURCE} target="_blank" rel="noopener noreferrer">open source<span class="sr-only"> (opens in a new tab)</span><Icon name="newTab" class="ml-1 inline size-3.5 align-[-0.125em]" /></a>. Not affiliated with or endorsed by Pegasystems.</p>
     {#if dropped}<p class="text-bad bg-bad-row mt-6 rounded px-4 py-3" role="alert">Choose a tool first, then drop your file there.</p>{/if}
 
@@ -23,7 +23,7 @@
           <CardArt tool={t} />
           <!-- The room left free is for the picture: below the text, or beside it in a wide card. -->
           <div class="text-ink relative flex h-full flex-col p-6 pb-36 text-pretty @md:min-h-56 @md:justify-center @md:py-8 @md:pr-60 @md:pl-8">
-            <h2 class="text-2xl font-semibold tracking-tight"><a class="after:outline-accent after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2" href="/{t.path}/">{t.name}</a></h2>
+            <h2 class="text-2xl font-semibold"><a class="after:outline-accent after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2" href="/{t.path}/">{t.name}</a></h2>
             <p class="text-soft mt-2 text-base">{t.card.opens}</p>
           </div>
         </article>

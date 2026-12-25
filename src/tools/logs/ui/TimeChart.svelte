@@ -69,7 +69,7 @@
     <ul class="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-xs">
       {#each series as s (s.at)}<li class="flex min-w-0 items-center gap-1.5"><span class="size-2.5 shrink-0 rounded-xs {swatch(s.colour)}" aria-hidden="true"></span><span class="max-w-80 truncate" title={s.name}>{s.name}</span></li>{/each}
     </ul>
-  {:else if series[0]}<p class="mb-2 font-medium">{series[0].name}</p>{/if}
+  {:else if series[0]}<p class="mb-2 font-semibold">{series[0].name}</p>{/if}
   <div class="relative" bind:clientWidth={width}>
     <svg class="block w-full" height={HEIGHT + 24} aria-hidden="true">
       <g transform="translate({LEFT} 4)">
@@ -99,7 +99,7 @@
     {#if over >= 0 && table.rows[over]}
       {const px = $derived(LEFT + (over + 0.5) * slot)}
       <div class="bg-page border-line pointer-events-none absolute top-2 z-20 max-w-96 rounded border px-2 py-1 text-xs shadow-lg" style:left={px < width / 2 ? `${px + 12}px` : 'auto'} style:right={px < width / 2 ? 'auto' : `${width - px + 12}px`}>
-        <p class="font-medium whitespace-nowrap">{when(table.rows[over][0] as number, span)}, {duration(span)}</p>
+        <p class="font-semibold whitespace-nowrap">{when(table.rows[over][0] as number, span)}, {duration(span)}</p>
         {#each series as s (s.at)}
           <p class="flex items-center gap-1.5"><span class="size-2 shrink-0 rounded-xs {swatch(s.colour)}"></span><span class="truncate">{s.name}</span><span class="ml-auto pl-4">{table.rows[over][s.at] === null ? 'none' : short(table.rows[over][s.at] as number)}</span></p>
         {/each}

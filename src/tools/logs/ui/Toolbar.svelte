@@ -48,7 +48,7 @@
           <Menu label="Files that were not opened" class="text-warn hover:underline">
             {#snippet button()}{count(info.skipped.length, 'file', 'files')} not opened{/snippet}
             <ul class="max-h-80 w-96 space-y-2 overflow-y-auto p-3">
-              {#each info.skipped as s, i (i)}<li><p class="font-medium wrap-anywhere">{s.name}</p><p class="text-soft">{s.why}</p></li>{/each}
+              {#each info.skipped as s, i (i)}<li><p class="font-semibold wrap-anywhere">{s.name}</p><p class="text-soft">{s.why}</p></li>{/each}
             </ul>
           </Menu>{/if}
       </p>
@@ -69,8 +69,8 @@
       {#snippet children(done)}
         <div class="flex w-80 flex-col py-1">
           <p class="text-soft px-3 py-1">{found === info.count ? 'All entries' : `The ${count(found, 'entry', 'entries')} found`}</p>
-          <button class="hover:bg-hover px-3 py-1.5 text-left" disabled={found === 0 || saving} onclick={() => save('csv', done)}><span class="font-medium">Table (CSV)</span><br /><span class="text-soft">One line for each entry, with all fields</span></button>
-          <button class="hover:bg-hover px-3 py-1.5 text-left" disabled={found === 0 || saving} onclick={() => save('logs', done)}><span class="font-medium">Log text</span><br /><span class="text-soft">As in the files, and opens here again</span></button>
+          <button class="hover:bg-hover px-3 py-1.5 text-left" disabled={found === 0 || saving} onclick={() => save('csv', done)}><span class="font-semibold">Table (CSV)</span><br /><span class="text-soft">One line for each entry, with all fields</span></button>
+          <button class="hover:bg-hover px-3 py-1.5 text-left" disabled={found === 0 || saving} onclick={() => save('logs', done)}><span class="font-semibold">Log text</span><br /><span class="text-soft">As in the files, and opens here again</span></button>
         </div>
       {/snippet}
     </Menu>
