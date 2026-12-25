@@ -6,6 +6,7 @@ export const tool: Tool = {
   name: 'Sample viewer',
   icon: 'page', // a name from src/shared/ui/Icon.svelte
   zone: 'bg-drop', // or another of the drop colours in src/app/app.css
+  tint: 'bg-hover text-accent', // or the tool colour that goes with it, as in the other tools
   card: {
     opens: 'TODO: which files it opens, and where people get them.',
     points: ['TODO: what it shows', 'TODO: what it finds', 'TODO: what else it does'],

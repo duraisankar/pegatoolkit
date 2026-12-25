@@ -6,6 +6,7 @@ export const tool: Tool = {
   name: 'Log viewer',
   icon: 'logs',
   zone: 'bg-drop-purple',
+  tint: 'bg-tool-purple/10 text-tool-purple',
   card: {
     opens: 'Opens the zip of logs you download from Pega Studio or Pega Cloud, or single log files.',
     points: ['All nodes merged in time order', 'Repeated errors grouped, with their root cause', 'Everything one requestor or user did'],

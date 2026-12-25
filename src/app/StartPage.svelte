@@ -22,6 +22,8 @@
     intro: string
     /** The tool's colour, as a class. */
     zone: string
+    /** The colour of the icons, as classes. */
+    tint: string
     /** Drawn above the button. */
     picture?: Snippet
     /** The button that opens the tool's demo file. Without it there is none. */
@@ -32,7 +34,7 @@
     /** More sections, below the parts. */
     children?: Snippet
   }
-  let { title, error = '', pick, chooser = $bindable(), hint, formats, limit, intro, zone, picture, demoLabel, demo, parts, children }: Props = $props()
+  let { title, error = '', pick, chooser = $bindable(), hint, formats, limit, intro, zone, tint, picture, demoLabel, demo, parts, children }: Props = $props()
 </script>
 
 <!-- Four text sizes: 3xl for the title, xl for section headings, base for what is under them, sm for the rest. Headings are semibold, as in the app. -->
@@ -65,7 +67,7 @@
         <p>{intro}</p>
         <p class="mt-2">Free and <a class="text-accent underline" href={SOURCE}>open source</a>.</p>
       </div>
-      <div><Promises /></div>
+      <div><Promises {tint} /></div>
     </div>
   </div>
 
@@ -75,7 +77,7 @@
     <div class="mt-8 grid gap-x-16 gap-y-8 md:grid-cols-4">
       {#each parts.items as [icon, name, text] (name)}
         <div class="flex gap-4 md:col-span-2 md:last:odd:col-start-2">
-          <span class="bg-hover text-accent grid size-12 shrink-0 place-items-center rounded-md"><Icon name={icon} class="size-8 stroke-[1.2]" /></span>
+          <span class="{tint} grid size-12 shrink-0 place-items-center rounded-md"><Icon name={icon} class="size-8 stroke-[1.2]" /></span>
           <div class="min-w-0">
             <h3 class="text-base font-semibold">{name}</h3>
             <p class="text-pretty">{text}</p>

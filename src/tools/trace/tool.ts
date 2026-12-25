@@ -5,7 +5,8 @@ export const tool: Tool = {
   path: 'tracer-viewer',
   name: 'Tracer viewer',
   icon: 'waterfall',
-  zone: 'bg-drop',
+  zone: 'bg-drop-teal',
+  tint: 'bg-tool-teal/10 text-tool-teal',
   card: {
     opens: 'Opens the zip you save from the Tracer window in Pega, or the XML file inside it.',
     points: ['Tree, table and waterfall', 'Slowest events, hotspots and repeated queries', 'Two traces side by side'],

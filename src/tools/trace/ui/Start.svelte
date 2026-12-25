@@ -31,7 +31,7 @@
     <path d="M78 61l29 1.5L110 12l-8-8-31-1.5-1 8M102 4l-.5 7.5 8.5.5M84 48V34M91 48V24M98 48V38" />
     <path d="M34 10.5h34l10 10V68H34zM68 10.5v10h10M42 28h18M48 35h20M54 42h10" />
     <path d="M28 48h26v13H28z" fill="currentColor" />
-    <path class="stroke-drop" d="M33 51.5h5l-5 6h5M42 51.5v6M46 57.5v-6h2.5a1.7 1.7 0 0 1 0 3.5H46" />
+    <path class="stroke-drop-teal" d="M33 51.5h5l-5 6h5M42 51.5v6M46 57.5v-6h2.5a1.7 1.7 0 0 1 0 3.5H46" />
   </svg>
 {/snippet}
 
@@ -43,6 +43,7 @@
   intro="Drop the zip you saved from Tracer anywhere on this page. An unzipped XML file works too. Open one trace, or two to compare them."
   parts={{ title: 'Four views of one trace, and a comparison of two', items: VIEWS }}
   zone={tool.zone}
+  tint={tool.tint}
   demoLabel="Try with a demo trace file"
   bind:chooser
   {pick}

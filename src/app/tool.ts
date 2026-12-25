@@ -18,6 +18,8 @@ export interface Tool {
   icon: IconName
   /** Its colour, as a class: of its drop zone, and of its icon on the home page. */
   zone: string
+  /** Its colour for the icons on its start page, as classes: the lines, and a tint behind them. */
+  tint: string
   /** Its card on the home page. */
   card: {
     /** Which files it opens, and where people get them. */
