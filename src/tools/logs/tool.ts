@@ -9,7 +9,6 @@ export const tool: Tool = {
   tint: 'bg-tool-purple/10 text-tool-purple',
   card: {
     opens: 'Opens the zip of logs you download from Pega Studio or Pega Cloud, or single log files.',
-    pattern: 'arches',
     // Log entries with an error among them, under a magnifying glass.
     picture: [
       ['bar', 'M22 38v.01M22 51v.01M22 77v.01M22 90v.01'],

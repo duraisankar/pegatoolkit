@@ -1,5 +1,5 @@
 import type { IconName } from '#shared/ui/Icon.svelte'
-import type { PatternName, Stroke } from './home/CardArt.svelte'
+import type { Stroke } from './home/CardArt.svelte'
 
 /** What search engines and link previews are told about a page. build/pages.ts writes it into the HTML. */
 export interface PageInfo {
@@ -19,14 +19,12 @@ export interface Tool {
   icon: IconName
   /** Its colour, as a class: of its drop zone. */
   zone: string
-  /** Its colour for the icons on its start page and the picture on its card, as classes: the lines, and a tint behind them. */
+  /** Its colour for the icons on its start page and its card on the home page, as classes: the lines, and a tint behind them. */
   tint: string
   /** Its card on the home page. */
   card: {
     /** Which files it opens, and where people get them. */
     opens: string
-    /** The lines behind its picture. */
-    pattern: PatternName
     /** What its picture shows in a window, as SVG paths from back to front. The room inside is from 18,33 to 114,97. */
     picture: [Stroke, string][]
   }

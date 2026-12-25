@@ -9,7 +9,6 @@ export const tool: Tool = {
   tint: 'bg-tool-teal/10 text-tool-teal',
   card: {
     opens: 'Opens the zip you save from the Tracer window in Pega, or the XML file inside it.',
-    pattern: 'cubes',
     // A waterfall with a slow step, and a stopwatch.
     picture: [
       ['bar', 'M22 38h72'],

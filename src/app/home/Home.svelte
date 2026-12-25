@@ -19,11 +19,12 @@
     <div class="mt-10 grid gap-4 md:grid-cols-2 md:gap-6">
       {#each TOOLS as t (t.id)}
         <!-- The link's ::after covers the card, so a click anywhere in it opens the tool. It also shows the focus. -->
-        <article class="border-line hover:border-soft/50 active:bg-chrome relative rounded-xl border transition-[border-color] duration-150">
+        <article class="{t.tint} @container relative rounded-2xl transition-shadow duration-150 hover:ring-1 hover:ring-current/50">
           <CardArt tool={t} />
-          <div class="p-6 text-pretty sm:px-8 sm:pb-8">
-            <h2 class="text-2xl font-semibold tracking-tight"><a class="after:outline-accent after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2" href="/{t.path}/">{t.name}</a></h2>
-            <p class="mt-2 text-base">{t.card.opens}</p>
+          <!-- The room left free is for the picture: below the text, or beside it in a wide card. -->
+          <div class="text-ink relative flex h-full flex-col p-6 pb-36 text-pretty @md:min-h-56 @md:justify-center @md:py-8 @md:pr-60 @md:pl-8">
+            <h2 class="text-2xl font-semibold tracking-tight"><a class="after:outline-accent after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2" href="/{t.path}/">{t.name}</a></h2>
+            <p class="text-soft mt-2 text-base">{t.card.opens}</p>
           </div>
         </article>
       {/each}

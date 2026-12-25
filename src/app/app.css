@@ -19,7 +19,7 @@
   --color-drop-teal: #58bdc3;
   --color-drop-purple: #7562ea;
   --color-drop-ink: #1a1a1a;
-  /* The same hues for the icons on a tool's start page and the picture on its home page card, where thin lines need more contrast. The blue is the accent. */
+  /* The same hues for the icons on a tool's start page and its home page card, where thin lines need more contrast. The blue is the accent. */
   --color-tool-teal: light-dark(#23858c, #6fced4);
   --color-tool-purple: light-dark(#7562ea, #a99df5);
   /* Problems: a strong ink for text and edges, a tint for the whole row. */

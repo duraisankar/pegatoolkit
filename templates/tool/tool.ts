@@ -9,7 +9,6 @@ export const tool: Tool = {
   tint: 'bg-hover text-accent', // or the tool colour that goes with it, as in the other tools
   card: {
     opens: 'TODO: which files it opens, and where people get them.',
-    pattern: 'diamonds', // or another from src/app/home/CardArt.svelte
     picture: [['faint', 'M24 40h76M24 56h52M24 72h64M24 88h34']], // TODO: what the tool shows, drawn as in the other tools
   },
   page: {
