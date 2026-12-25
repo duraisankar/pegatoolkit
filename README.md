@@ -51,7 +51,7 @@ Then run `npm run deploy`. The free Spark plan is enough: these are static files
 - Each page's title, description, link preview and structured data come from the tool's `tool.ts`; the home page's are in `src/app/home/page.ts`. The build writes them into the HTML, and makes the sitemap.
 - The build also writes the start pages into the HTML, so crawlers that run no scripts can read them. Keep their answers true when features change.
 - If the site's address changes, change it in `src/app/project.ts`, `public/robots.txt` and `connect-src` in `firebase.json`; a test checks that they agree.
-- `public/screenshot.webp` and `public/og.png` show a synthetic trace from `npm run gen:trace`; `screenshot-logs.webp` and `og-logs.png` show synthetic logs from `npm run gen:logs`. The pictures in this file, in `docs/images/`, were made from the same generators. Never use real ones.
+- `public/screenshot.webp` and `public/og.png` show a synthetic trace from `npm run gen:trace`; `screenshot-logs.webp` and `og-logs.png` show synthetic logs from `npm run gen:logs`. The pictures in this file are in `docs/images/`: the tracer viewer shows `public/demo.zip`, the log viewer synthetic logs. Never use real ones.
 
 # Log viewer
 
@@ -94,7 +94,7 @@ This is a part of Splunk's language, not all of it: there is no `eval`, `join` o
 
 # Tracer viewer
 
-![Clip of the tracer viewer: opening a trace, following the hot path in the waterfall, zooming in on a slow query, stepping to a problem and reading its data, and listing the slowest events.](docs/images/tracer-viewer.webp)
+![Clip of the tracer viewer: filtering the demo trace by type, narrowing it to what took over a second, pasting a copied name into the search, and finding a parameter by its value.](docs/images/tracer-viewer.webp)
 
 ## Views
 
