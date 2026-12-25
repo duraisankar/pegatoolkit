@@ -4,7 +4,6 @@
   import { app } from '../state.svelte.ts'
   import Tabs from '../Tabs.svelte'
   import { compare } from '../views/compare.svelte.ts'
-  import CopyXml from './CopyXml.svelte'
   import { dock } from './dock.svelte.ts'
   import EventPanel from './EventPanel.svelte'
   import PartSwitch from './PartSwitch.svelte'
@@ -14,8 +13,6 @@
   const Content = $derived(tabs.find((x) => x.id === current)?.content)
 
   const parts = $derived(!Content && subjects().some(({ t, row }) => app.hasParts(t, row)))
-  /** The one event shown. Compared traces show two, each with its own line. */
-  const event = $derived(app.view === 'compare' || Content ? -1 : app.shown)
 
   const right = $derived(dock.place === 'right')
   const size = $derived(right ? app.layout.panelWidth : app.layout.panel)
@@ -61,9 +58,8 @@
   <div class="flex min-h-0 min-w-0 flex-1 flex-col">
     <div class="bg-chrome border-line flex shrink-0 items-start gap-2 border-b px-1">
       <div class="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-        <div class="shrink-0"><Tabs tabs={tabs.slice(0, 1)} {current} label="Details" panel="panel" {pick} /></div>
+        <div class="min-w-0"><Tabs {tabs} {current} label="Details" panel="panel" {pick} /></div>
         {#if parts}<div class="flex gap-1" role="group" aria-label="Part of the event"><PartSwitch /></div>{/if}
-        {#if event >= 0}<CopyXml t={app.trace!} {event} />{/if}
       </div>
       <div class="flex shrink-0 items-center gap-0.5 py-0.5">
         <div class="flex gap-0.5" role="group" aria-label="Place of the details">
@@ -76,11 +72,6 @@
         </button>
       </div>
     </div>
-    {#if tabs.length > 1}
-      <div class="border-line flex shrink-0 border-b px-1">
-        <Tabs tabs={tabs.slice(1)} {current} label="Pages of the event" panel="panel" {pick} />
-      </div>
-    {/if}
     <div id="panel" class="min-h-0 flex-1 {app.view === 'compare' ? 'flex flex-col @2xl:flex-row' : 'overflow-auto'}" role="tabpanel" aria-labelledby="tab-{current}" tabindex="0">
       {#if app.view === 'compare'}
         {#if compare.result}

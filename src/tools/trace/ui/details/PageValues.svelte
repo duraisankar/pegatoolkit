@@ -57,7 +57,7 @@
   </section>
 {/if}
 {#if values.length}
-  <dl class="py-2">
+  <dl class="mb-3 {name || type || count ? 'border-line mt-3 border-t' : ''}">
     {#each values.slice(0, limit) as el}<XmlNode {el} {levels} {marked} />{/each}
   </dl>
   <ShowMore total={values.length} bind:limit by={PAGE * 5} class="mb-3 ml-5" />

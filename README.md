@@ -7,6 +7,8 @@ Browser tools for Pega developers. Files are opened on your computer and never u
 
 Use it at **[pegatoolkit.web.app](https://pegatoolkit.web.app/)**, in a current Chrome or Edge on a PC or laptop.
 
+[![The PegaToolKit home page, with a card for the tracer viewer and one for the log viewer.](docs/images/home.webp)](https://pegatoolkit.web.app/)
+
 ## Run it
 
 ```sh
@@ -49,9 +51,11 @@ Then run `npm run deploy`. The free Spark plan is enough: these are static files
 - Each page's title, description, link preview and structured data come from the tool's `tool.ts`; the home page's are in `src/app/home/page.ts`. The build writes them into the HTML, and makes the sitemap.
 - The build also writes the start pages into the HTML, so crawlers that run no scripts can read them. Keep their answers true when features change.
 - If the site's address changes, change it in `src/app/project.ts`, `public/robots.txt` and `connect-src` in `firebase.json`; a test checks that they agree.
-- `public/screenshot.webp` and `public/og.png` show a synthetic trace from `npm run gen:trace`; `screenshot-logs.webp` and `og-logs.png` show synthetic logs from `npm run gen:logs`. Never use real ones.
+- `public/screenshot.webp` and `public/og.png` show a synthetic trace from `npm run gen:trace`; `screenshot-logs.webp` and `og-logs.png` show synthetic logs from `npm run gen:logs`. The pictures in this file, in `docs/images/`, were made from the same generators. Never use real ones.
 
 # Log viewer
+
+![Clip of the log viewer: opening the logs of three nodes, charting their errors with a search, grouping the errors by root cause, and reading the details of one.](docs/images/log-viewer.webp)
 
 All files are merged into one list in time order. Lines below an entry, such as a stack trace, belong to it. The line Pega adds with an exception's hash is folded into the exception, unless other threads wrote in between.
 
@@ -89,6 +93,8 @@ Words are looked for anywhere in an entry, in any letter case, and all have to b
 This is a part of Splunk's language, not all of it: there is no `eval`, `join` or subsearch.
 
 # Tracer viewer
+
+![Clip of the tracer viewer: opening a trace, following the hot path in the waterfall, zooming in on a slow query, stepping to a problem and reading its data, and listing the slowest events.](docs/images/tracer-viewer.webp)
 
 ## Views
 
@@ -145,7 +151,7 @@ In the tree a row stands for a begin and its end, so it matches when either does
 
 A search on fields alone takes no time. For properties and text only the events that the fields leave over are read from the file, so adding a field makes a search in a large trace faster.
 
-Double-click an event in a list, or press `Enter`, to see its details. **Primary Page**, **Param Page** and **Local Variables** show those values, for events that have them; clicking a step page opens its values too. Right-click an event for its options, such as its details, parameter page, focus, filters and copying.
+Double-click an event in a list, or press `Enter`, to see its details. **Step Page**, **Param Page** and **Local Variables** show those values, for events that have them; clicking a step page opens its values too. Right-click an event for its options, such as its details, parameter page, focus, filters and copying.
 Press `?` for all keyboard shortcuts.
 
 ## Keeping and sharing

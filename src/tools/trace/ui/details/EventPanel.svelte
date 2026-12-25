@@ -63,7 +63,7 @@
       <CopyXml {t} {event} />
     </div>
   {/if}
-  <div bind:this={body}>
+  <div bind:this={body} class="text-xs">
   {#if !root}
     <p class="text-warn px-4 pt-3">This event isn't valid XML, so here is its raw text.</p>
     <pre class="p-4 font-mono text-xs break-words whitespace-pre-wrap"><Marked text={whole ? xml.text : xml.text.slice(0, LIMIT)} /></pre>
@@ -75,7 +75,7 @@
       {#if page}
         {#key page}<PageValues {root} {page} />{/key}
       {:else}
-        <dl class="py-2">
+        <dl class="mb-3">
           {#each kids as kid}<XmlNode el={kid} open={false} />{/each}
         </dl>
       {/if}
