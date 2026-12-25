@@ -78,7 +78,7 @@ class AppState {
   settings = new Settings<Display, Layout>(
     'tracer-viewer',
     group({ columns: columnChoices, types: flag(true) }),
-    group({ panel: size(280), panelWidth: size(400), dock: choice('right', 'bottom'), open: flag(true), showFilters: flag(true), filters: each(isFlag) }),
+    group({ panel: size(280), panelWidth: size(400), dock: choice('right', 'bottom'), open: flag(true), showFilters: flag(false), filters: each(isFlag) }),
   )
   display = this.settings.display
   layout = this.settings.layout

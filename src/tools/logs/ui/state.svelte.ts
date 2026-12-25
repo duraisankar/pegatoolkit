@@ -87,7 +87,7 @@ class LogState {
   settings = new Settings<Display, Layout>(
     'log-viewer',
     group({ columns: columnChoices, newestFirst: flag(false), fitMessages: flag(true), zones: group<Zones>({ shown: one('', isZone), written: one('UTC', isZone) }) }),
-    group({ facets: each(isFlag), showFacets: flag(true), panel: size(520) }),
+    group({ facets: each(isFlag), showFacets: flag(false), panel: size(520) }),
   )
   display = this.settings.display
   layout = this.settings.layout

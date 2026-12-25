@@ -30,6 +30,8 @@
   })
   const slice = $derived(rows.subarray(list.first, list.last))
   const cols = $derived(app.columns)
+  /** Without a column for the step, names start with it. */
+  const hasStep = $derived(cols.some((c) => c.id === 'step'))
   // Rows must share one width, or a long name would shift its own row's columns.
   const minWidth = $derived(cols.reduce((sum, c) => sum + (app.display.columns.widths[c.id] ?? c.min ?? c.width), 0))
   const template = $derived(cols.map((c) => {
@@ -247,7 +249,7 @@
                     <span class="w-5 shrink-0"></span>
                   {/if}
                 {/if}
-                {#if t.strings[t.text.step[row]]}<span class="text-soft shrink-0 pr-2">{t.strings[t.text.step[row]]}</span>{/if}
+                {#if !hasStep && t.strings[t.text.step[row]]}<span class="text-soft shrink-0 pr-2">{t.strings[t.text.step[row]]}</span>{/if}
                 {#if bookmarks.at(row) >= 0}
                   {const about = $derived(['Bookmark', bookmarks.marks.get(bookmarks.at(row))].filter(Boolean).join(': '))}
                   <span class="text-accent shrink-0 pr-1" role="img" title={about} aria-label={about}><Icon name="bookmark" class="fill-current" /></span>

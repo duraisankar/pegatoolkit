@@ -56,9 +56,9 @@
     <button class="btn shrink-0" type="button" title="Close these logs" onclick={() => confirmClose.show()}><Icon name="close" />Close</button>
   </div>
 
-  <div class="flex items-center gap-1" role="group" aria-label="View">
+  <div class="bg-line/60 flex h-7 rounded-md p-0.5" role="group" aria-label="View">
     {#each views as [id, icon, label], i (id)}
-      <button class="btn" aria-pressed={logs.view === id} title="{label} ({i + 1})" aria-keyshortcuts={String(i + 1)} onclick={() => (logs.view = id)}><Icon name={icon} />{label}</button>
+      <button class="view-tab" aria-pressed={logs.view === id} title="{label} ({i + 1})" aria-keyshortcuts={String(i + 1)} onclick={() => (logs.view = id)}><Icon name={icon} />{label}</button>
     {/each}
   </div>
 

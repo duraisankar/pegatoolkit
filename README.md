@@ -56,7 +56,7 @@ Then run `npm run deploy`. The free Spark plan is enough: these are static files
 All files are merged into one list in time order. Lines below an entry, such as a stack trace, belong to it. The line Pega adds with an exception's hash is folded into the exception, unless other threads wrote in between.
 
 - **Search** takes Splunk-like queries; see below.
-- **Filters** list the values of a field with their counts. Selecting one changes the query, which always says what is shown. `F` hides or shows them. While they are hidden, the head of each column has the same list.
+- **Filters** list the values of a field with their counts. Selecting one changes the query, which always says what is shown. They are hidden at first; `F` shows or hides them. While they are hidden, the head of each column has the same list.
 - **The chart** shows entries over time by level. Drag across it to choose a time; press `0` for all time. Select a level above it to search for that level.
 - **Messages** are cut to fit the list. The button beside the Message heading shows them in full, and the list then scrolls sideways.
 - **Details** show all fields of an entry and its stack trace, with Pega's own frames folded. **Rules in the stack** names the activities, data transforms and other rules that were running.
@@ -101,7 +101,7 @@ The graph above the waterfall shows how deep the trace nests over time, where th
 
 The details of the selected event dock to the right, or to the bottom if you choose, or open in a window of their own. Closing that window puts them back in the page. The buttons are at the top right of the details; `I` hides or shows them.
 
-Failures and exceptions are red, warnings amber and alerts pink in every view. The step page is orange when that page has messages, and opening it lists the messages above its values, where the properties they are about come first. A coloured arrow marks a collapsed row with a problem inside. Columns, and their order, are under Display, the gear. **Save** there keeps them, with their widths and the colours, for the next time. The bar on the left switches between tools and between light and dark, lists the keyboard shortcuts, and links to the source on GitHub. To open another file, drop it on the page. The theme is light until you switch it; your choice is remembered. Beside the file name, **Close** closes the file, after asking, and **Compare** opens another trace next to it. The browser also asks before going back, refreshing or closing the tab while a file is open.
+Failures and exceptions are red, warnings amber and alerts pink in every view. The step page is orange when that page has messages, and opening it lists the messages above its values, where the properties they are about come first. A coloured arrow marks a collapsed row with a problem inside. The columns are at first those of Pega's own Tracer, in its order. Others, such as own time, and the order are under Display, the gear. **Save** there keeps them, with their widths and the colours, for the next time. The bar on the left switches between tools and between light and dark, lists the keyboard shortcuts, and links to the source on GitHub. To open another file, drop it on the page. The theme is light until you switch it; your choice is remembered. Beside the file name, **Close** closes the file, after asking, and **Compare** opens another trace next to it. The browser also asks before going back, refreshing or closing the tab while a file is open.
 
 ## Finding the cause
 
@@ -138,7 +138,7 @@ The language is that of the [log viewer](#searching-logs), without its commands.
 - **Any other name is a property**, on any page and at any depth. Letter case does not matter. More of the way makes it narrower: `Address.City`, `pxResults(2).pyLabel`, or `pyWorkPage.pyStatusWork` with the name of the page.
 - **`primary.`, `param.`, `local.`, `target.` and `source.`** look at the top of that page of the event, and `page.` at the top of any. `*` stands for any levels: `primary.*.pyLabel`, or `param.*=O-1` for any parameter with that value.
 - A dot before a name makes it a property when a field has the same name: `.status=Open`.
-- **Filters**, at the left, list the values of each column with their counts, as in the log viewer; `L` hides or shows them. While they are hidden, the head of each column has the same list. Selecting a value changes the query, and so does **Problems**, which is `is=problem`.
+- **Filters**, at the left, list the values of each column with their counts, as in the log viewer; they are hidden at first, and `L` shows or hides them. While they are hidden, the head of each column has the same list. Selecting a value changes the query, and so does **Problems**, which is `is=problem`.
 - **Words** are looked for in all data of an event, and all have to be there. Put text with spaces, `=` or `|` in quotes.
 
 In the tree a row stands for a begin and its end, so it matches when either does, and `NOT` leaves it out when either does. Suggestions for properties come from the selected event.
