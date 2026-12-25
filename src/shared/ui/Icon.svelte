@@ -46,6 +46,10 @@
     lines: 'M2 8h12M4 4h8M4 12h8M5 1.8h6M5 14.2h6',
     prev: 'M10.5 3.5L6 8l4.5 4.5',
     next: 'M6 3.5L10.5 8 6 12.5',
+    newTab: 'M9.5 2.5h4v4M13.5 2.5L7.5 8.5M11.5 9.5v4h-9v-9h4',
+    cloudOff: 'M4.5 12.5a3 3 0 0 1-.3-6a4 4 0 0 1 7.6 0a3 3 0 0 1-.3 6zM2 2l12 12',
+    storageOff: 'M13 4a5 2 0 1 1-10 0a5 2 0 0 1 10 0M3 4v8a5 2 0 0 0 10 0V4M1.5 2.5l13 11',
+    computer: 'M3 3h10v7.5H3zM1.5 13h13',
   }
   export type IconName = keyof typeof PATHS
 </script>

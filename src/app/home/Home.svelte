@@ -10,8 +10,10 @@
 <main class="min-w-0 flex-1 overflow-y-auto px-4 text-sm leading-6 sm:px-8">
   <div class="mx-auto max-w-5xl pt-12 pb-16 sm:pt-16">
     <h1 class="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">Open Pega traces and logs in your browser</h1>
-    <p class="text-soft mt-3 max-w-2xl text-base text-pretty">{NAME} is free and <a class="text-accent underline" href={SOURCE}>open source</a>. You don't need Java, an account or access to the Pega system the files came from.</p>
+    <p class="text-soft mt-3 max-w-2xl text-base text-pretty">{NAME} is free and <a class="text-accent underline" href={SOURCE}>open source</a>. Not affiliated with or endorsed by Pegasystems.</p>
     {#if dropped}<p class="text-bad bg-bad-row mt-6 rounded px-4 py-3" role="alert">Choose a tool first, then drop your file there.</p>{/if}
+
+    <div class="mt-8"><Promises class="gap-x-10 md:grid-cols-3" /></div>
 
     <div class="mt-10 grid gap-6 md:grid-cols-2">
       {#each TOOLS as t (t.id)}
@@ -27,8 +29,5 @@
         </section>
       {/each}
     </div>
-
-    <div class="border-line mt-16 border-t pt-8"><Promises class="gap-x-10 md:grid-cols-3" /></div>
-    <p class="text-soft mt-10">Not affiliated with or endorsed by Pegasystems.</p>
   </div>
 </main>

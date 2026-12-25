@@ -2,7 +2,7 @@
   import Icon, { type IconName } from '#shared/ui/Icon.svelte'
   import About from './About.svelte'
   import GitHubLogo from './GitHubLogo.svelte'
-  import { CONTACT, NAME, SOURCE } from './project.ts'
+  import { NAME, SOURCE } from './project.ts'
   import { theme } from './theme.svelte.ts'
   import { TOOLS } from './tools.ts'
 
@@ -83,10 +83,6 @@
       <GitHubLogo class="size-6" />
     </a>
     {@render tip('github', 'Source on GitHub')}
-  </div>
-  <div class="relative" role="presentation" onpointerenter={() => (shown = 'contact')} onpointerleave={hide}>
-    <a class="text-soft hover:text-ink hover:bg-pick grid size-11 place-items-center rounded" href={CONTACT} target="_blank" rel="noopener noreferrer" aria-label="Contact author on LinkedIn (opens in a new tab)" onfocus={(e) => e.currentTarget.matches(':focus-visible') && (shown = 'contact')} onblur={hide}><Icon name="contact" class="size-6" /></a>
-    {@render tip('contact', 'Contact author on LinkedIn')}
   </div>
   {@render action('about', 'info', `About ${NAME}`, () => (hide(), about.show()), undefined, 'dialog')}
 </aside>

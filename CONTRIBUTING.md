@@ -41,6 +41,7 @@ Start inside the tool that needs it. Move it to `src/shared` when a second tool 
 | **Any tool** | |
 | Its name, address, icon, home page card or search engine texts | `src/tools/<id>/tool.ts` |
 | Its start page | `src/tools/<id>/ui/Start.svelte` |
+| What's new, in the About dialog | `src/app/changelog.ts`, together with `version` in `package.json` |
 | An icon | `src/shared/ui/Icon.svelte` |
 | A colour | `src/app/app.css`, with a value for light and for dark |
 | **Tracer viewer**, in `src/tools/trace` | |

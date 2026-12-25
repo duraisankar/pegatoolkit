@@ -71,11 +71,15 @@
 
   <section class="mx-auto mt-16 max-w-5xl last:pb-16" aria-labelledby="parts-title">
     <h2 id="parts-title" class="text-center text-xl font-semibold text-balance">{parts.title}</h2>
-    <div class="mt-6 grid gap-x-16 gap-y-6 md:grid-cols-2">
+    <!-- Four half columns, so that an odd last part can stand in the middle. -->
+    <div class="mt-8 grid gap-x-16 gap-y-8 md:grid-cols-4">
       {#each parts.items as [icon, name, text] (name)}
-        <div>
-          <h3 class="flex items-center gap-2 text-base font-semibold"><Icon name={icon} class="text-accent size-5" />{name}</h3>
-          <p class="mt-1">{text}</p>
+        <div class="flex gap-4 md:col-span-2 md:last:odd:col-start-2">
+          <span class="bg-hover text-accent grid size-12 shrink-0 place-items-center rounded-md"><Icon name={icon} class="size-8 stroke-[1.2]" /></span>
+          <div class="min-w-0">
+            <h3 class="text-base font-semibold">{name}</h3>
+            <p class="text-pretty">{text}</p>
+          </div>
         </div>
       {/each}
     </div>
