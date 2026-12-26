@@ -16,6 +16,7 @@ vi.mock('#tools/trace/workers/search.worker.ts?worker', () => ({
     }
     postMessage({ id, args }: { id: number; args: [SearchInput, Leaf[], number, number] }) {
       const say = (data: unknown) => this.onmessage?.({ data })
+      say({ started: true })
       if (workers.mode === 'dies') setTimeout(() => this.onerror({ message: '' }))
       else if (workers.mode === 'can not read') setTimeout(() => say({ id, error: { name: 'NotReadableError', message: 'gone' } }))
       else if (workers.mode === 'works') searchEvents(...args, (progress) => say({ progress })).then(() => say({ id, value: undefined }))

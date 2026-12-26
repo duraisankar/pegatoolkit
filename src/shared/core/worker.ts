@@ -11,6 +11,8 @@ interface Question {
   args: unknown[]
 }
 type Answer =
+  /** Its code has loaded. */
+  | { started: true }
   | { progress: unknown }
   | { id: number; value: unknown }
   | { id: number; error: { name: string; message: string } }
@@ -64,7 +66,10 @@ export function serve<C extends Calls>(calls: C, latest?: keyof C & string) {
     waiting = data
     port2.postMessage(null)
   }
+  post({ started: true })
 }
+
+const NOT_LOADED = 'Part of this site could not be loaded. It may have been updated since you opened this page. Check your connection, reload the page and try again.'
 
 /** The answer to a question that was replaced by a newer one. */
 export class Dropped extends Error {}
@@ -73,6 +78,7 @@ export class Dropped extends Error {}
 export class WorkerClient<C extends Calls, Progress = never> {
   #worker: Worker
   #next = 0
+  #started = false
   #waiting = new Map<number, { resolve: (v: never) => void; reject: (e: Error) => void }>()
   /** Why the worker ended by itself, or null while it runs. */
   #failure: Error | null = null
@@ -82,6 +88,7 @@ export class WorkerClient<C extends Calls, Progress = never> {
     this.#worker = worker
     signal?.addEventListener('abort', () => this.close())
     worker.onmessage = ({ data }: MessageEvent<Answer>) => {
+      if ('started' in data) return void (this.#started = true)
       if ('progress' in data) return onprogress?.(data.progress as Progress)
       const call = this.#waiting.get(data.id)
       this.#waiting.delete(data.id)
@@ -90,8 +97,11 @@ export class WorkerClient<C extends Calls, Progress = never> {
       else call?.reject(Object.assign(new Error(data.error.message), { name: data.error.name }))
     }
     // A worker that runs out of memory ends without an answer, and never gives one again.
+    // One that never started has no code: a new version of the site has other files, and a page that was open before asks for the old ones.
     worker.onerror = (e) => {
-      this.#failure = Object.assign(new Error(e.message || 'out of memory'), { name: 'RangeError' })
+      this.#failure = this.#started
+        ? Object.assign(new Error(e.message || 'out of memory'), { name: 'RangeError' })
+        : Object.assign(new Error(NOT_LOADED), { name: 'FileError' }) // no real one, as the log viewer skips a file for those
       for (const { reject } of this.#waiting.values()) reject(this.#failure)
       this.#waiting.clear()
     }

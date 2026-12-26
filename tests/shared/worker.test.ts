@@ -42,10 +42,18 @@ it('passes on why a call failed, and that a newer one replaced it', async () => 
 
 it('a worker that died fails what waits and what is asked later, so that nothing waits for ever', async () => {
   const { worker, client: c } = client()
+  worker.say({ started: true })
   const waiting = c.ask('add', 1, 2)
   worker.onerror!({ message: '' })
   await expect(waiting).rejects.toMatchObject({ name: 'RangeError', message: 'out of memory' })
   await expect(c.ask('add', 1, 2)).rejects.toMatchObject({ name: 'RangeError' })
+})
+
+it('a worker whose code is gone, as after a deploy, asks for a reload and does not blame the memory', async () => {
+  const { worker, client: c } = client()
+  const waiting = c.ask('add', 1, 2)
+  worker.onerror!({ message: '' })
+  await expect(waiting).rejects.toMatchObject({ name: 'FileError', message: expect.stringContaining('reload the page') })
 })
 
 it('a signal ends the worker, and no answer follows', async () => {

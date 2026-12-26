@@ -59,7 +59,8 @@ class Compare {
       this.#pair = { left, right, result }
     } catch (e) {
       this.close()
-      app.error = `The traces could not be compared (${(e as Error).message}).`
+      const { name, message } = e as Error
+      app.error = name === 'FileError' ? message : `The traces could not be compared (${message}).`
       return
     }
     if (this.differences > 0) this.step(1)
