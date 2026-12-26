@@ -7,7 +7,7 @@ Browser tools for Pega developers. Files are opened on your computer and never u
 
 Use it at **[pegatoolkit.web.app](https://pegatoolkit.web.app/)**, in a current Chrome or Edge on a PC or laptop.
 
-[![The PegaToolKit home page, with a card for the tracer viewer and one for the log viewer.](docs/images/home.webp)](https://pegatoolkit.web.app/)
+<a href="https://pegatoolkit.web.app/"><img src="docs/images/home.webp" width="540" alt="The PegaToolKit home page, above a trace filtered by ruleset and a log filtered by errors."></a>
 
 ## Run it
 
@@ -53,11 +53,13 @@ Then run `npm run deploy`. The free Spark plan is enough: these are static files
 - Each page's title, description, link preview and structured data come from the tool's `tool.ts`; the home page's are in `src/app/home/page.ts`. The build writes them into the HTML, and makes the sitemap.
 - The build also writes the start pages into the HTML, so crawlers that run no scripts can read them. Keep their answers true when features change.
 - If the site's address changes, change it in `src/app/project.ts`, `public/robots.txt` and `connect-src` in `firebase.json`; a test checks that they agree.
-- `public/screenshot.webp` and `public/og.png` show a synthetic trace from `npm run gen:trace`; `screenshot-logs.webp` and `og-logs.png` show synthetic logs from `npm run gen:logs`. The pictures in this file are in `docs/images/`: the tracer viewer shows `public/demo.zip`, the log viewer synthetic logs. Never use real ones.
+- `public/screenshot.webp` and `public/og.png` show a synthetic trace from `npm run gen:trace`; `screenshot-logs.webp` and `og-logs.png` show synthetic logs from `npm run gen:logs`. The pictures in this file are in `docs/images/`, the same clips as videos in `docs/videos/`, and they show the demo files, `public/demo.zip` and `public/demo-logs.zip`, with the names of operators in the trace replaced. Never use real ones.
 
 # Log viewer
 
-![Clip of the log viewer: opening the logs of three nodes, charting their errors with a search, grouping the errors by root cause, and reading the details of one.](docs/images/log-viewer.webp)
+<a href="docs/videos/log-viewer.mp4"><img src="docs/images/log-viewer.webp" width="540" alt="Clip of the log viewer: dropping a zip of logs, finding the errors with a query, narrowing them to timeouts with a filter, copying those entries, and pasting them in an example AI app that explains the cause."></a>
+
+[Watch it as a video](docs/videos/log-viewer.mp4), to pause it or see it larger (30 seconds, 4 MB).
 
 All files are merged into one list in time order. Lines below an entry, such as a stack trace, belong to it. The line Pega adds with an exception's hash is folded into the exception, unless other threads wrote in between.
 
@@ -96,7 +98,9 @@ This is a part of Splunk's language, not all of it: there is no `eval`, `join` o
 
 # Tracer viewer
 
-![Clip of the tracer viewer: filtering the demo trace by type, narrowing it to what took over a second, pasting a copied name into the search, and finding a parameter by its value.](docs/images/tracer-viewer.webp)
+<a href="docs/videos/tracer-viewer.mp4"><img src="docs/images/tracer-viewer.webp" width="540" alt="Clip of the tracer viewer: dropping a zipped trace, filtering it by ruleset, removing, adding and reordering columns, and finding a value inside the page data."></a>
+
+[Watch it as a video](docs/videos/tracer-viewer.mp4), to pause it or see it larger (41 seconds, 10 MB).
 
 ## Views
 

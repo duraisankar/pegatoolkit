@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from 'svelte'
   import { PROBLEM } from '../../core/filter.ts'
   import { Flag, readEvent, type Trace } from '../../core/trace.ts'
   import { bytes, placeOf } from '../columns.ts'
@@ -38,10 +39,10 @@
   })
 
   let body: HTMLDivElement | undefined = $state()
-  // Another tab starts at its top.
+  // Another tab starts at its top. Not tracking `body`, as this would then also run when the panel appears, and undo the scrolling to a match.
   $effect(() => {
     tab
-    if (body) body.parentElement!.scrollTop = 0
+    untrack(() => body)?.parentElement!.scrollTo(0, 0)
   })
   // Bring the first match inside a found event into view.
   $effect(() => {
