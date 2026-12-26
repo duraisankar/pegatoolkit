@@ -7,7 +7,7 @@ Where things go and why: @docs/ARCHITECTURE.md. Which file to edit for what: `CO
 ## Commands
 
 ```sh
-npm run dev
+npm run dev                        # http://localhost:4000, fails if already running
 npm run check                      # types, also of Svelte files
 npm test                           # everything, in seconds
 npx vitest run tests/logs          # one part

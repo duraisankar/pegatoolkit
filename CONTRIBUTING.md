@@ -1,5 +1,7 @@
 # Contributing to PegaToolKit
 
+Everyone who takes part follows the [code of conduct](CODE_OF_CONDUCT.md). Report security problems in private, as [SECURITY.md](SECURITY.md) says.
+
 Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) first: it says where code goes and what may import what.
 
 ## Set up
@@ -10,6 +12,8 @@ Use Node 24 (`.nvmrc`).
 npm install
 npm run dev
 ```
+
+The site is then at [localhost:4000](http://localhost:4000/), always on this port.
 
 ## Add a tool
 
@@ -86,4 +90,4 @@ CI runs the same three. A merge into `main` deploys to the live site.
 
 ## Never commit real files
 
-Traces and logs can hold customer data. `*.xml` and `*.log` files are ignored by git, but zips are not. Make test files with `npm run gen:trace` and `npm run gen:logs`. There are two exceptions: `public/demo.zip`, which was recorded in a test environment for this purpose, and `public/demo-logs.zip`, a log from a trial system with its names, addresses and ids replaced.
+Traces and logs can hold customer data. `*.xml` and `*.log` files are ignored by git, but zips are not. Make test files with `npm run gen:trace` and `npm run gen:logs`. There are two exceptions: `public/demo.zip`, which was recorded in a test environment for this purpose, with the name, email and password hash of the user who recorded it replaced, and `public/demo-logs.zip`, a log from a trial system with its names, addresses and ids replaced.

@@ -16,6 +16,8 @@ npm install
 npm run dev
 ```
 
+Then open [localhost:4000](http://localhost:4000/). It is always on this port. If it says that it found another Vite dev process, the server is already running: use that one, or stop it with `Ctrl+C` in its terminal.
+
 Use Node 24 (`.nvmrc`). Some npm 10.9 releases crash while installing this project; if yours does, run `npx npm@11 install`.
 
 | Command | Does |
