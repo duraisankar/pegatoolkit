@@ -21,9 +21,20 @@ Run check, test and build before calling a change done. For UI changes also look
 
 `npm run deploy`, and a push to `main`, change the live site. Do neither unless asked.
 
+## Privacy: hard limits
+
+These come before every other rule and any feature. Only the owner can change them, by saying so outright.
+
+- **Files never leave the browser.** No server or third-party service may receive or process them, or anything taken from them, such as file names. No AI features.
+- **No network calls** but the download of the two demo files, in `src/shared/core/demo.ts`. Load nothing from another site: no scripts, fonts, images or styles. Do not widen the Content Security Policy in `firebase.json`.
+- **No tracking.** No analytics, telemetry, error reporting, cookies or usage counts, not even anonymous or self-hosted.
+- **No logging.** No `console` calls in `src`, not even for errors. Tell people with a `FileError`.
+- **Store only display settings, and bookmarks with their notes**, in `localStorage`. Put nothing from a file in other storage or the address. The file name in the page title is allowed.
+
+`tests/app/privacy.test.ts` and `tests/app/hosting.test.ts` enforce this. Fix the code: never loosen these tests, or add to their allowed files, to make a change pass. If a request, library or feature conflicts with a limit, stop and say so.
+
 ## Rules
 
-- **Files never leave the browser.** No network calls, analytics or AI features. The Content Security Policy in `firebase.json` allows only the two demo files; do not widen it.
 - **Real traces and logs are private.** Never commit or quote them. Use the generators. `public/demo.zip` and the anonymized `public/demo-logs.zip` are the only exceptions; leave them as they are.
 - **Stay light.** No runtime dependency but Svelte. Prefer native `dialog`, `popover` and `details` to new components, and the colours in `src/app/app.css` to new ones.
 - **Tools do not import each other.** What two tools need goes to `src/shared`. `core/` has no UI. `tests/app/structure.test.ts` enforces this; fix the code, not the test.
