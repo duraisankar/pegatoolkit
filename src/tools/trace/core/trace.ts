@@ -3,7 +3,7 @@ import { readStore, type Store } from '#shared/core/packed.ts'
 /** Columns whose cells are string ids into `Trace.strings`. */
 export const TEXT_COLUMNS = [
   'type', 'eventName', 'name', 'status', 'stepMethod', 'stepPage', 'step', 'thread', 'requestor',
-  'interaction', 'ruleNo', 'ruleset', 'dxId', 'dxPath',
+  'interaction', 'ruleNo', 'ruleset', 'dxId', 'dxPath', 'node',
 ] as const // prettier-ignore
 export type TextColumn = (typeof TEXT_COLUMNS)[number]
 

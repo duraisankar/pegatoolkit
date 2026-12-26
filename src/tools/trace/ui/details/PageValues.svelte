@@ -2,6 +2,7 @@
   import ShowMore from '#shared/ui/ShowMore.svelte'
   import Marked from '../Marked.svelte'
   import { useFound } from './found.ts'
+  import MessageBox from './MessageBox.svelte'
   import { findProperty, messagesOf } from './messages.ts'
   import type { Page } from './pages.ts'
   import { levelsWithin } from './xml.ts'
@@ -40,21 +41,10 @@
   </p>
 {/if}
 {#if count}
-  <section class="bg-warn-row border-message mx-5 mt-3 rounded border px-3 py-2" aria-label="Messages">
-    <p class="font-semibold">{count.toLocaleString()} {count === 1 ? 'message' : 'messages'} on this page</p>
-    <dl>
-      {#each messages as { property, texts } (property)}
-        <div class="flex flex-wrap gap-x-6 pt-1">
-          <dt class="text-bad font-semibold break-all"><Marked text={[name, property].filter(Boolean).join('.') || 'Page'} /></dt>
-          <dd class="min-w-0">
-            <ol class="list-decimal pl-5">
-              {#each texts as text}<li class="break-words whitespace-pre-wrap"><Marked {text} /></li>{/each}
-            </ol>
-          </dd>
-        </div>
-      {/each}
-    </dl>
-  </section>
+  <MessageBox
+    title="{count.toLocaleString()} {count === 1 ? 'message' : 'messages'} on this page"
+    messages={messages.map((m) => ({ ...m, property: [name, m.property].filter(Boolean).join('.') || 'Page' }))}
+  />
 {/if}
 {#if values.length}
   <dl class="mb-3 {name || type || count ? 'border-line mt-3 border-t' : ''}">

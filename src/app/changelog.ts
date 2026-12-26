@@ -11,6 +11,8 @@ export const CHANGELOG: Release[] = [
     version: '1.0.0',
     date: 'December 2026',
     changes: [
+      'Tracer viewer: events of Constellation traces are grouped by request',
+      'Tracer viewer: the details of a failed event start with its error message',
       'Tracer viewer: filters at the left, with counts, as in the log viewer',
       'Tracer viewer: rows of the table and tree are coloured by type, no longer by ruleset',
       'Tracer viewer: the details open at the right',

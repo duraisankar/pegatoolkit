@@ -11,7 +11,7 @@
   let { pick, demo, error, chooser = $bindable() }: { pick?: () => void; demo?: () => void; error?: string; chooser?: HTMLButtonElement } = $props()
 
   const VIEWS: [IconName, string, string][] = [
-    ['table', 'Table', 'Every event in file order, begin and end separately.'],
+    ['table', 'Table', 'Every event in file order, begin and end separately. Constellation requests are kept apart.'],
     ['tree', 'Tree', 'Activities, steps, rules and queries nested as they ran, coloured by type.'],
     ['waterfall', 'Waterfall', 'The tree against time, so gaps and slow steps stand out.'],
     ['overview', 'Overview', 'Failures, exceptions, alerts, the slowest and largest events, hotspots and repeated queries.'],
@@ -48,6 +48,7 @@
     <Question title="Is it safe to open my client's trace here?">The trace is read on your computer, and this site does not send it anywhere or keep a copy. Bookmarks you add, with their notes, stay in this browser. Traces from production can hold real customer data, so before opening one, check that your client's or employer's policy allows using a tool like this.</Question>
     <Question title="How do I find what is slow?">Open the Overview and look at Slowest, which ranks events by their own time, or at Hotspots, which adds that time up by rule, ruleset or query. In the tree, press H to follow the slowest events down from the selected one.</Question>
     <Question title="How do I find why something failed?">Press E to step through warnings, failures and exceptions. They are coloured in every view, and an arrow marks a collapsed row that has a problem inside.</Question>
+    <Question title="Can I open a trace of a Constellation app?">Yes. A Constellation page sends several requests at once, so their events are mixed in the file. The table and the tree put the events of each request together, below its resource, interaction ID and node. To see them in file order, turn off Group by request under Display.</Question>
     <Question title="Can I search for a value on a page?">Yes. Type a property and its value, such as <code>pyStatusWork=Open</code>, to find it on any page. Put <code>primary.</code>, <code>param.</code> or <code>local.</code> before it to look on one page only. Combine it with fields of the event, as in <code>type=Step elapsed&gt;0.5</code>. Syntax, beside the search, has examples to run.</Question>
     <Question title="Can I compare two traces?">Yes. Drop both files at once. The two runs show side by side, with gaps where only one of them has an event. This helps when a flow works in one environment and fails in another.</Question>
     <Question title="How large can a trace be?">Up to 2 GB of XML after unzipping. The page reads the file in pieces instead of loading it all into memory. What was in a zip is kept compressed.</Question>

@@ -79,6 +79,7 @@ export const FIELDS = [
   { id: 'ruleNo', label: 'Rule number', text: 'ruleNo' },
   { id: 'dxId', label: 'DX API interaction', text: 'dxId' },
   { id: 'dxPath', label: 'DX API path', text: 'dxPath' },
+  { id: 'node', label: 'Node', text: 'node' },
 ] as const satisfies Field[] // prettier-ignore
 
 export type KnownId = (typeof FIELDS)[number]['id']

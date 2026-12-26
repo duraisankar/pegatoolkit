@@ -45,7 +45,7 @@ for (let n = 0; n < Number(nodeCount); n++) {
   let bytes = 0
   const add = (level: string, logger: string, message: string, o: { thread?: string; app?: string; ctx?: string; req?: string; user?: string } = {}) => {
     const stamp = new Date(ms).toISOString().replace('T', ' ').replace('.', ',').slice(0, 23)
-    const s = `${stamp} [${fit(o.thread ?? 'PegaRULES-Batch-' + int(9), 20)}] [${fit(pick(['STANDARD', 'STANDARD', 'TABTHREAD1']), 10)}] [${fit('', 20)}] [${fit(o.app ?? '', 20)}] (${fit(logger, 30)}) ${level} ${o.ctx ?? ''} ${o.req ?? ''} ${o.user ?? ''} - ${message}\n`
+    const s = `${stamp} [${fit(o.thread ?? 'PegaRULES-Batch-' + int(9), 20)}] [${fit(pick(['STANDARD', 'STANDARD', 'TABTHREAD1']), 10)}] [${fit('', 20)}] [${fit(o.app ?? '', 20)}] (${fit(logger, 30)}) ${level.padEnd(5)} ${o.ctx ?? ''} ${o.req ?? ''} ${o.user ?? ''} - ${message}\n`
     buf.push(s)
     bytes += s.length
     entries++

@@ -5,7 +5,7 @@ interface Parts { thread?: string; tab?: string; tenant?: string; app?: string; 
 /** A line as Pega's log layout writes it: padded, and cut on the left. */
 export function line(time: string, message: string, p: Parts = {}): string {
   const fit = (s: string, n: number) => s.slice(-n).padStart(n)
-  return `2026-01-05 ${time} [${fit(p.thread ?? 'http-nio-8080-exec-1', 20)}] [${fit(p.tab ?? 'STANDARD', 10)}] [${fit(p.tenant ?? '', 20)}] [${fit(p.app ?? '', 20)}] (${fit(p.logger ?? 'com.example.Demo', 30)}) ${p.level ?? 'INFO'} ${p.ctx ?? ''} ${p.req ?? ''} ${p.user ?? ''} - ${message}`
+  return `2026-01-05 ${time} [${fit(p.thread ?? 'http-nio-8080-exec-1', 20)}] [${fit(p.tab ?? 'STANDARD', 10)}] [${fit(p.tenant ?? '', 20)}] [${fit(p.app ?? '', 20)}] (${fit(p.logger ?? 'com.example.Demo', 30)}) ${(p.level ?? 'INFO').padEnd(5)} ${p.ctx ?? ''} ${p.req ?? ''} ${p.user ?? ''} - ${message}`
 }
 export const REQ = 'HDEMO00000000000000000000000000001'
 export const STACK = [

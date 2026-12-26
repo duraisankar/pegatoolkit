@@ -93,6 +93,8 @@ Both search with the language in `src/shared/core/query.ts`. It reads the text o
 
 In a trace, a name that is no field is a property of the event or its pages. Properties are not in the index, as there are millions of values; `core/properties.ts` finds them in the XML. `core/search.ts` keeps for each part of a query what is known of each event: no, yes, or not read yet. That tells which events have to be read, and gives right results for `NOT` while a search still runs. The column filters and Problems have no state of their own: they change the text of the query. What one search read is handed to the next, so that this does not read the file again.
 
+In a trace with DX API calls, `core/requests.ts` works out the request of each event from the index, and puts the rows of the table and tree in that order. The row of a request is a number below -1 among the event numbers, so anything that reads `app.rows` has to expect those.
+
 A zip can't be read from the middle, so a trace in one is packed again in blocks of 1 MB that can, by `src/shared/core/packed.ts`. The log viewer keeps its texts in such blocks too.
 
 ### Memory

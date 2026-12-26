@@ -36,3 +36,15 @@ export function findProperty(values: Element[], property: string): Element | und
   }
   return el
 }
+
+/** The fields of an event that say what went wrong. Steps that were skipped or left early also give a reason, so that counts only for a `problem`. */
+export const errorFields = (fields: Element[], problem: boolean) =>
+  fields.filter((el) => (el.tagName === 'ExceptionTrace' || (problem && el.tagName === 'mStepStatusInfo')) && el.textContent!.trim() !== '')
+
+/** What such a field says. Of a stack trace only the exceptions, without the calls that led to them. */
+export function errorTexts(field: Element): string[] {
+  const text = field.textContent!.trim()
+  if (field.tagName !== 'ExceptionTrace') return [text]
+  const [first, ...rest] = text.split(/\r?\n/)
+  return [first, ...rest.filter((line) => line.startsWith('Caused by:'))]
+}

@@ -4,8 +4,9 @@
  *   2026-01-05 09:00:00,123 [thread] [Pega thread] [tenant] [app:version] (logger) LEVEL context requestor user - message
  *
  * followed by any number of lines without a time, such as a stack trace. Names
- * are padded to a fixed width, and cut on the left when longer. Context,
- * requestor and user may each be empty, but their spaces stay.
+ * are padded to a fixed width, and cut on the left when longer. The level is
+ * padded on the right, to five characters. Context, requestor and user may each
+ * be empty, but their spaces stay.
  */
 import type { LogWriter } from '../writer.ts'
 import type { LogFormat } from './format.ts'
@@ -79,7 +80,9 @@ function parse(b: Uint8Array, out: LogWriter) {
     const level = close + 2
     p = space(level, end)
     out.set('level', level, p)
-    const context = p + 1
+    // INFO and WARN are padded to five characters. That space is not an empty context.
+    let context = p + 1
+    while (context < level + 6 && b[context] === SPACE) context++
     const requestor = space(context, end) + 1
     const user = space(requestor, end) + 1
     // The user ends at the dash before the message, and may hold spaces.

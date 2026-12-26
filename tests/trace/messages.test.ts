@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { findProperty, messagesOf } from '#tools/trace/ui/details/messages.ts'
+import { errorFields, errorTexts, findProperty, messagesOf } from '#tools/trace/ui/details/messages.ts'
 
 /** Stands in for an element. */
 const el = (tagName: string, inside: string | Element[] = '', attrs: Record<string, string> = {}) =>
@@ -33,4 +33,18 @@ test('finds a property on the page, on embedded pages and in lists', () => {
   expect(findProperty(values, 'Items(2).Name')).toBe(name)
   expect(findProperty(values, 'Items(3).Name')).toBeUndefined()
   expect(findProperty(values, '')).toBeUndefined()
+})
+
+test('takes the reason of a step for an error only when the step has a problem', () => {
+  const fields = [el('mStepStatus', 'FAIL'), el('mStepStatusInfo', 'No access token')]
+  expect(errorFields(fields, true)).toEqual([fields[1]])
+  expect(errorFields(fields, false)).toEqual([])
+  expect(errorFields([el('mStepStatusInfo', ' ')], true)).toEqual([])
+})
+
+test('always takes an exception for an error, and shows it without its calls', () => {
+  const trace = el('ExceptionTrace', 'a.MappingException: No client\n\tat a.B.c(B.java:1)\nCaused by: a.LoginException: Expired\n\t... 9 more')
+  expect(errorFields([trace], false)).toEqual([trace])
+  expect(errorTexts(trace)).toEqual(['a.MappingException: No client', 'Caused by: a.LoginException: Expired'])
+  expect(errorTexts(el('mStepStatusInfo', 'One\ntwo'))).toEqual(['One\ntwo'])
 })

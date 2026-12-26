@@ -159,6 +159,15 @@
   }
 }
 
+/* The bar above the events of a request, light blue as in Pega's own tracer. */
+.request-row {
+  background: color-mix(in oklab, var(--color-accent) 16%, var(--color-page));
+  border-color: color-mix(in oklab, var(--color-accent) 40%, var(--color-page));
+  &:hover {
+    background: color-mix(in oklab, var(--color-accent) 24%, var(--color-page));
+  }
+}
+
 .timeline {
   background-image: linear-gradient(to right, var(--color-line) 1px, transparent 1px);
   background-repeat: repeat-x;

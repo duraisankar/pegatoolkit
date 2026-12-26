@@ -66,6 +66,7 @@ export const COLUMNS: Column[] = [
   number('size', 'Size', 80, (t, _, i) => bytes(t.length[i])),
   text('dxId', 'DX API interaction', 160, { dxOnly: true, initial: true }),
   text('dxPath', 'DX API path', 200, { dxOnly: true, initial: true }),
+  text('node', 'Node', 200),
 ]
 
 /** Only for the list of unmatched events. */

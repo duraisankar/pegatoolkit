@@ -10,6 +10,7 @@ it('the demo log opens, with errors to look at', async () => {
   const { log, skipped } = await openLogs([{ name: 'demo-logs.zip', blob: zip }])
   expect(skipped).toEqual([])
   expect(log.time.length).toBeGreaterThan(1000)
+  expect(log.columns.user.strings.filter((u) => u.includes('@'))).toEqual(['anna.demo@example.com'])
   expect(nodeOf((await listEntries(zip))[0].name)).toBe('pega-web-7d9c5b6f4a-demo1')
 })
 

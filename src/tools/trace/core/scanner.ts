@@ -14,7 +14,7 @@ const FIELDS = [
   'ActivityNumber', 'StepMethod', 'DBTSQLOperation', 'PrimaryPageName', 'StepPageName', 'DBTTableName',
   'StepNumber', 'mStepStatus', 'WhenStatus', 'DBTSize', 'EventType', 'EventName', 'Elapsed', 'EventKey',
   'InstanceName', 'InteractionBytes', 'InteractionQueryParam', 'AlertLabel', 'DBTNote', 'DBTHighLevelOp',
-  'ActionTargetPageName', 'ActionSourcePageName',
+  'ActionTargetPageName', 'ActionSourcePageName', 'NodeName',
   // Nested under OptionalProperties:
   'optActivityNumber', 'ADPLoadPageName', 'BGTracerKey',
   // Attributes of TraceEvent:

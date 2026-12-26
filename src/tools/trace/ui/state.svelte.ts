@@ -12,6 +12,7 @@ import { coverOf, during } from '../core/cover.ts'
 import { listedEvents } from '../core/extract.ts'
 import { fieldFor } from '../core/fields.ts'
 import { highlights, picked, pickTest, setField } from '../core/query.ts'
+import { groupRows, requestsOf, requestTotals } from '../core/requests.ts'
 import { hitRows, leftBy, OPEN } from '../core/search.ts'
 import { clampRange, extentOf, type Range, spanOf } from '../core/timeline.ts'
 import { hotPath, repeatedQueries } from '../core/totals.ts'
@@ -27,6 +28,8 @@ interface Display {
   columns: ColumnChoices
   /** Colour the rows of the table and the tree by type. */
   types: boolean
+  /** Put the events of each request together, in traces with DX API calls. */
+  requests: boolean
 }
 /** Of the details: where they are, their height at the bottom and their width at the right. Of the filters: whether they show, and which are open where that differs from the start. */
 interface Layout {
@@ -78,7 +81,7 @@ class AppState {
   showEnd = $state(false)
   settings = new Settings<Display, Layout>(
     'tracer-viewer',
-    group({ columns: columnChoices, types: flag(true) }),
+    group({ columns: columnChoices, types: flag(true), requests: flag(true) }),
     group({ panel: size(280), panelWidth: size(400), dock: choice('right', 'bottom'), open: flag(true), showFilters: flag(false), filters: each(isFlag) }),
   )
   display = this.settings.display
@@ -121,9 +124,18 @@ class AppState {
     if (this.mode === 'table') return this.match ?? this.scope
     return this.trace && this.match ? withAncestors(this.trace, this.match) : this.inTime
   })
-  rows = $derived(this.trace ? visibleRows(this.trace, this.mode, this.#expanded.marks, this.keep, this.focus) : new Int32Array(0))
+  /** The requests of a trace with DX API calls. Others have one request at a time, so file order tells them apart. */
+  requests = $derived(this.trace?.hasDxApi ? requestsOf(this.trace) : null)
+  #openRequests = $state.raw({ marks: new Uint8Array(0) })
+  /** The requests that the list is grouped by, or null when it is not. What is in focus is part of one request. */
+  grouped = $derived(this.display.requests && this.focus < 0 && (this.view === 'table' || this.view === 'tree') ? this.requests : null)
+  #events = $derived(this.trace ? visibleRows(this.trace, this.mode, this.#expanded.marks, this.keep, this.focus) : new Int32Array(0))
+  /** The rows of the list: events, and when grouped also those that `headOf` makes. */
+  rows = $derived(this.grouped ? groupRows(this.grouped, this.#events, this.#openRequests.marks) : this.#events)
   /** Marks the events that the view lists, also those in collapsed rows. */
   listed = $derived(this.trace ? listedEvents(this.trace, this.mode, this.keep, this.scope) : new Uint8Array(0))
+  /** What is listed of each request. */
+  totals = $derived(this.trace && this.grouped ? requestTotals(this.trace, this.grouped, this.listed) : [])
   /** Marks the rows that the search found, or null without one. */
   #hits = $derived(this.trace && this.#search.plan && hitRows(this.trace, this.#search.plan, this.mode))
   /** The same with begins and ends apart, as in the table. */
@@ -167,6 +179,12 @@ class AppState {
   }
   isHit = (row: number) => this.#hits?.[row] === 1
   isExpanded = (row: number) => this.#expanded.marks[row] === 1
+  isOpenRequest = (request: number) => this.#openRequests.marks[request] === 1
+  /** The request whose row stands in for an event that is hidden as that request is closed, or -1. */
+  closedAround(event: number): number {
+    const request = this.grouped && event >= 0 ? this.grouped.of[event] : -1
+    return request >= 0 && !this.isOpenRequest(request) ? request : -1
+  }
   isContext = (row: number) => this.match !== null && this.match[row] === 0
 
   /** Indexes files one after the other, and hands over each trace once it is there. */
@@ -211,7 +229,10 @@ class AppState {
     this.showEnd = false
     this.trace = t
     this.range = this.extent
-    this.selected = 0
+    // Several requests are closed at first, which shows at a glance what the trace has.
+    const requests = this.requests?.list.length ?? 0
+    this.#openRequests = { marks: new Uint8Array(requests).fill(requests === 1 ? 1 : 0) }
+    this.selected = this.closedAround(0) >= 0 ? -1 : 0
     this.target = { row: 0 }
   }
 
@@ -228,8 +249,16 @@ class AppState {
     if (this.view !== 'overview') this.#before = this.view
     this.view = view
     this.#openMatches()
-    // What a search leaves out stays hidden: another view must not end the search.
+    this.#keepSelected()
+  }
+  /** Shows the selected event in a list that has changed. What a search leaves out stays hidden: another view must not end the search. */
+  #keepSelected() {
     if (this.selected >= 0 && this.#passes(rowOf(this.trace!, this.mode, this.selected))) this.reveal(this.selected)
+  }
+  groupByRequest(on: boolean) {
+    this.display.requests = on
+    this.#openMatches()
+    this.#keepSelected()
   }
 
   /** Opens the overview, or goes back to the view before it. */
@@ -354,6 +383,11 @@ class AppState {
       for (let i = 0; i < t.count; i++) if (keep[i] && t.parent[i] >= 0) marks[t.parent[i]] = 1
       this.#expanded = { marks }
     }
+    if (this.grouped) {
+      const { marks } = this.#openRequests
+      for (let i = 0; i < t.count; i++) if (keep[i]) marks[this.grouped.of[i]] = 1
+      this.#openRequests = { marks }
+    }
     const row = keep[this.selected] ? this.selected : this.rows[0]
     if (row !== undefined) this.target = { row }
   }
@@ -362,7 +396,16 @@ class AppState {
     this.#expanded.marks[row] = open ? 1 : 0
     this.#expanded = { marks: this.#expanded.marks }
   }
+  toggleRequest(request: number, open = !this.isOpenRequest(request)) {
+    this.#openRequests.marks[request] = open ? 1 : 0
+    this.#openRequests = { marks: this.#openRequests.marks }
+  }
   expandAll(open: boolean) {
+    if (this.grouped) this.#openRequests = { marks: new Uint8Array(this.grouped.list.length).fill(open ? 1 : 0) }
+    if (this.mode === 'table') {
+      this.target = { row: this.selected }
+      return
+    }
     this.#expanded = { marks: new Uint8Array(this.trace!.count).fill(open ? 1 : 0) }
     if (this.focus >= 0) this.#expanded.marks[this.focus] = 1
     if (this.selected >= 0) {
@@ -397,6 +440,8 @@ class AppState {
       }
       if (changed) this.#expanded = { marks: this.#expanded.marks }
     }
+    const closed = this.closedAround(row)
+    if (closed >= 0) this.toggleRequest(closed, true)
     this.selected = row
     this.target = { row }
   }

@@ -1,11 +1,14 @@
 <script lang="ts">
-  import { readEvent, type Trace } from '../../core/trace.ts'
+  import { PROBLEM } from '../../core/filter.ts'
+  import { Flag, readEvent, type Trace } from '../../core/trace.ts'
   import { bytes, placeOf } from '../columns.ts'
   import { wantedProperties } from '../../core/query.ts'
   import Marked from '../Marked.svelte'
   import { app, UNREADABLE } from '../state.svelte.ts'
   import CopyXml from './CopyXml.svelte'
   import { foundIn, NOTHING, shareFound } from './found.ts'
+  import MessageBox from './MessageBox.svelte'
+  import { errorFields, errorTexts } from './messages.ts'
   import { PAGES } from './pages.ts'
   import PageValues from './PageValues.svelte'
   import { parseXml } from './xml.ts'
@@ -50,6 +53,8 @@
   const found = $derived(root ? foundIn(root, wanted) : NOTHING)
   shareFound(() => found)
   const kids = $derived(root ? [...root.children] : [])
+  const flags = $derived(xml ? t.flags[xml.event] : 0)
+  const errors = $derived(errorFields(kids, (flags & PROBLEM) !== 0))
 </script>
 
 {#if event < 0}
@@ -75,8 +80,11 @@
       {#if page}
         {#key page}<PageValues {root} {page} />{/key}
       {:else}
-        <dl class="mb-3">
-          {#each kids as kid}<XmlNode el={kid} open={false} />{/each}
+        {#if errors.length}
+          <MessageBox title={(flags & PROBLEM) === Flag.warn ? 'Warning' : 'Error'} messages={errors.map((el) => ({ property: el.tagName, texts: errorTexts(el) }))} />
+        {/if}
+        <dl class="mb-3 {errors.length ? 'border-line mt-3 border-t' : ''}">
+          {#each kids as kid}<XmlNode el={kid} open={false} marked={errors} />{/each}
         </dl>
       {/if}
     {/key}

@@ -59,6 +59,7 @@ Start inside the tool that needs it. Move it to `src/shared` when a second tool 
 | How properties on pages are found | `core/properties.ts` |
 | Search examples | `ui/QueryHelp.svelte` |
 | What counts as the same event | `core/compare.ts` |
+| Which request an event belongs to | `core/requests.ts` |
 | How two events are compared | `core/event-diff.ts` |
 | What is saved or copied from a trace | `core/extract.ts` |
 | **Log viewer**, in `src/tools/logs` | |

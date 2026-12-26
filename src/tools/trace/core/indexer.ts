@@ -84,6 +84,7 @@ export class Indexer {
     set('interaction', id(F.Interaction))
     set('dxId', id(F.DxAPIInteractionId))
     set('dxPath', id(F.DxAPIPathInfo))
+    set('node', id(F.NodeName))
     if (str[this.#text.dxId[i]] !== '') this.#hasDxApi = true
 
     let elapsed = has(F.Elapsed) ? num(buf, at[F.Elapsed * 2], at[F.Elapsed * 2 + 1]) : -1

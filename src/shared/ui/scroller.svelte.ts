@@ -14,6 +14,7 @@ export class Scroller {
   scroll = $state(0)
   top = $state(0)
   #count: () => number
+  #covered: () => number
 
   view = $derived(Math.max(0, this.height - HEAD))
   full = $derived.by(() => this.#count() * ROW)
@@ -27,8 +28,10 @@ export class Scroller {
   /** Where the drawn rows go inside the spacer. */
   shift = $derived(this.scroll + this.first * ROW - this.top)
 
-  constructor(count: () => number) {
+  /** `covered` is the height, at the top of the list, of what is drawn over the rows there. */
+  constructor(count: () => number, covered = () => 0) {
     this.#count = count
+    this.#covered = covered
   }
 
   onscroll = () => {
@@ -44,14 +47,15 @@ export class Scroller {
   /** Scrolls just enough to show the row at this position. */
   show(at: number) {
     const y = at * ROW
-    if (y < this.top) this.scrollTo(y)
+    const covered = this.#covered()
+    if (y < this.top + covered) this.scrollTo(y - covered)
     else if (y + ROW > this.top + this.view) this.scrollTo(y + ROW - this.view)
   }
   /** Brings a row that is out of view to the upper third, once the list is drawn. */
   jump(at: number) {
     const y = at * ROW
     requestAnimationFrame(() => {
-      if (y < this.top || y + ROW > this.top + this.view) this.scrollTo(y - this.view / 3)
+      if (y < this.top + this.#covered() || y + ROW > this.top + this.view) this.scrollTo(y - this.view / 3)
     })
   }
   /** A shorter list can leave the offset past its end. */

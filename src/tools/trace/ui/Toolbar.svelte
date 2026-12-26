@@ -67,8 +67,8 @@
         {/if}
       </div>
       {#if !comparing}
-        <button class="btn ml-2" aria-label="Expand all" title="Expand all" disabled={!nested} onclick={() => app.expandAll(true)}><Icon name="expand" /></button>
-        <button class="btn" aria-label="Collapse all" title="Collapse all" disabled={!nested} onclick={() => app.expandAll(false)}><Icon name="collapse" /></button>
+        <button class="btn ml-2" aria-label="Expand all" title="Expand all" disabled={!nested && !app.grouped} onclick={() => app.expandAll(true)}><Icon name="expand" /></button>
+        <button class="btn" aria-label="Collapse all" title="Collapse all" disabled={!nested && !app.grouped} onclick={() => app.expandAll(false)}><Icon name="collapse" /></button>
       {/if}
     </div>
   </div>
@@ -98,11 +98,17 @@
           ]}
         />
       {/if}
-      <DisplayMenu settings={app.settings} saves="the columns with their order and widths, and the colours">
+      <DisplayMenu settings={app.settings} saves="the columns with their order and widths, the colours, and whether requests are grouped">
         <label class="border-line flex items-center gap-2 border-b px-3 py-2">
           <input type="checkbox" bind:checked={app.display.types} />
           <Icon name="colour" />Colour rows by type
         </label>
+        {#if t.hasDxApi}
+          <label class="border-line flex items-center gap-2 border-b px-3 py-2" title="In the table and the tree. The calls of a Constellation page run side by side, and so are mixed in the file.">
+            <input type="checkbox" checked={app.display.requests} onchange={(e) => app.groupByRequest(e.currentTarget.checked)} />
+            <Icon name="tree" />Group by request
+          </label>
+        {/if}
         {#if app.view === 'tree' || app.view === 'table'}
           <ColumnList all={COLUMNS} choices={app.display.columns} without={t.hasDxApi ? [] : COLUMNS.filter((c) => c.dxOnly).map((c) => c.id)} />
         {/if}

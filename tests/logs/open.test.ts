@@ -27,6 +27,17 @@ describe('reading PegaRULES logs', () => {
     expect(await messages(log)).toEqual(['Hello - world'])
     expect(log.time[0]).toBe(Date.UTC(2026, 0, 5, 9, 0, 0, 123))
   })
+  it('reads context, requestor and user the same at every level, also when some are empty', async () => {
+    const levels = ['ERROR', 'WARN', 'INFO', 'DEBUG']
+    const cases = [{ ctx: 'web-1|10.0.0.7', req: REQ, user: 'Ann' }, { req: REQ, user: 'Ann' }, { req: REQ }, { user: 'Ann' }, {}]
+    for (const parts of cases)
+      for (const level of levels) {
+        const { log } = await open({ a: line('09:00:00,000', 'Hello', { ...parts, level }) })
+        const got = Object.fromEntries((['level', 'host', 'requestor', 'user'] as const).map((k) => [k, valueOf(log.columns[k], 0)]))
+        expect(got).toEqual({ level, host: parts.ctx ? 'web-1' : '', requestor: parts.req ?? '', user: parts.user ?? '' })
+        expect(await messages(log)).toEqual(['Hello'])
+      }
+  })
   it('keeps lines below with their entry, and the hash with its exception', async () => {
     const text = [line('09:00:00,000', 'Broke', { level: 'ERROR' }), ...STACK, line('09:00:00,001', HASH, { level: 'ERROR' }), line('09:00:01,000', 'Next')].join('\n')
     for (const [name, t] of [['unix', text], ['windows', text.replaceAll('\n', '\r\n')], ['ending', text + '\n']]) {
