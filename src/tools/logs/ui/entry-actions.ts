@@ -82,7 +82,7 @@ function share({ row, column }: Target): Action[] {
   const value = column === null || column === 'message' ? '' : column === 'time' ? stamp(toShown(row.time, logs.display.zones)) : row.fields[column]
   return [
     ...when(!isBlank(value), () => ({ label: `Copy ${column === 'time' ? 'time' : 'value'}`, icon: 'copy', run: () => void logs.copy(value) })),
-    { label: 'Copy text', icon: 'copy', run: () => void logs.copy(details(row.row).then(entryText)) },
+    { label: 'Copy message', icon: 'copy', run: () => void logs.copy(details(row.row).then(entryText)) },
     { label: 'Copy as JSON', icon: 'copy', run: () => void logs.copy(details(row.row).then((d) => entryJson(d, logs.display.zones))) },
   ]
 }

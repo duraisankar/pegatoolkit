@@ -91,7 +91,7 @@
         <button class="btn" title="Show what the file has before and after this entry" onclick={() => logs.surroundings(d!.row, d!.fields.file)}><Icon name="lines" />Surrounding lines</button>
         {#if d.fields.requestor}<button class="btn" title="Show all this requestor did, on every node" onclick={() => logs.follow('requestor', d!.fields.requestor)}><Icon name="path" />Follow requestor</button>{/if}
         <button class="btn" title="Show entries that say the same" onclick={() => logs.drill(`group=${d!.fields.group}`)}><Icon name="groups" />Same message</button>
-        <button class="btn" onclick={() => copy('all', entryText(d!))}><Icon name={copied === 'all' ? 'check' : 'copy'} />{copied === 'all' ? 'Copied' : 'Copy text'}</button>
+        <button class="btn" onclick={() => copy('all', entryText(d!))}><Icon name={copied === 'all' ? 'check' : 'copy'} />{copied === 'all' ? 'Copied' : 'Copy message'}</button>
       </div>
       {#if d.undated}<p class="text-warn px-4 pt-3">{UNDATED}</p>{/if}
       <section class="border-line mx-4 mt-3 flex overflow-hidden rounded border" aria-label="Message">
