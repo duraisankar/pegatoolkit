@@ -10,6 +10,8 @@ export interface Context {
 
 const IP = /^(?:\d{1,3}(?:\.\d{1,3}){3}|[\da-f]*:[\da-f:.]+)$/i
 const ID = /^[A-Z\d]{30,40}$/
+/** What a listener adds for each file it reads. */
+const RUN = /^-?\d+\.\d+$/
 /** The same for bytes. */
 export function isId(b: Uint8Array, from: number, to: number): boolean {
   if (to - from < 30 || to - from > 40) return false
@@ -20,7 +22,8 @@ export function isId(b: Uint8Array, from: number, to: number): boolean {
 /**
  * Reads the part of a line that says where a request came from, such as
  * `host|10.0.0.1|Rest|application|v2|cases_var<hash>|<request ID>`. Pega adds
- * a connector's rule at the end while that runs.
+ * a connector's rule at the end while that runs. Services other than REST have
+ * no host, as in `Java|<package>|<class>|<method>`.
  */
 export function readContext(context: string): Context {
   const out: Context = { host: '', ip: '', service: '', request: '', connector: '' }
@@ -32,25 +35,41 @@ export function readContext(context: string): Context {
     if (part.startsWith('Rule-Connect-')) out.connector = part
     else if (IP.test(part)) out.ip = part
     else if (ID.test(part)) out.request = part
-    else if (i === 0 && parts.length > 1) out.host = part
-    else service.push(part)
+    // Without an address after it, it is the kind of a service, such as Java, or a listener.
+    else if (i === 0 && (IP.test(parts[1] ?? '') || parts[1] === 'null')) out.host = part
+    else if (part !== 'null' && !RUN.test(part)) service.push(part)
   })
   // Without the hash that Pega adds to an endpoint's name.
   out.service = service.join('/').replace(/^Rest\//, '').replace(/[\da-f]{32}$/, '')
   return out
 }
 
+/** Pega logs this right after an exception, with the hash behind it. It is kept as a field of that entry. */
+export const HASHED = 'The EXCEPTION-HASH generated for this exception is: '
+
 const REQUESTORS: Record<string, string> = { H: 'Browser', B: 'Batch', A: 'Service', P: 'Portal' }
 /** Pega starts a requestor's ID with a letter for its kind. */
 export const requestorType = (id: string) => (ID.test(id) ? (REQUESTORS[id[0]] ?? 'Other') : '')
 
-/** The node a file is from: its name without what all PegaRULES logs share. Else its folder, or the name itself. */
+/** The logs that Pega writes, by the start of their file's name. A name comes before one that it starts with. */
+const LOGS = ['PegaRULES-ALERTSECURITY', 'PegaRULES-ALERT', 'PegaRULES-SECURITYEVENT', 'PegaRULES', 'PegaMOBILEBUILD', 'PegaMOBILE', 'PegaCLUSTER', 'PegaDATAFLOW', 'PegaBIX'] as const
+const LOG = new RegExp(`^(.*)(${LOGS.join('|')})(.*)$`, 'i')
+
+/** The parts of a path, and of the file's name without its ending: before the name of the log, that name, and after it. */
+function readName(path: string) {
+  const folders = path.split(/[\\/]/)
+  const plain = folders.pop()!.replace(/\.(log|txt|gz)\b.*$/i, '')
+  const [, before = plain, name = '', after = ''] = LOG.exec(plain) ?? []
+  return { folder: folders.pop(), before, log: LOGS.find((l) => l.toLowerCase() === name.toLowerCase()) ?? '', after }
+}
+/** Which of Pega's logs a file is, from its name, or empty. */
+export const logOf = (path: string): string => readName(path).log
+
+/** The node a file is from: its name without that of the log. Else its folder, or the name itself, which is the same for an alert log as for the PegaRULES log beside it. */
 export function nodeOf(path: string): string {
-  const parts = path.split(/[\\/]/)
-  const name = parts.pop()!
-  const plain = name.replace(/\.(log|txt|gz)\b.*$/i, '')
-  const own = plain.replace(/PegaRULES.*$/i, '').replace(/[._-]+$/, '').replace(/\.pega[\w-]*-tomcat$/, '') // the container
-  return own || parts.pop() || plain
+  const { folder, before, log, after } = readName(path)
+  const own = before.replace(/[._-]+$/, '').replace(/\.pega[\w-]*-tomcat$/, '') // the container
+  return own || folder || log.replace(/-.*/, '') + after
 }
 
 /** The kind of node, from the name Kubernetes gives a pod: `pega-web` of `pega-web-f9dfd5d5c-8zl6l`. */

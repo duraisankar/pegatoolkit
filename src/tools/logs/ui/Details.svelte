@@ -5,7 +5,7 @@
   import type { Details } from '../core/engine.ts'
   import { entryText } from '../core/entry.ts'
   import { FIELD, FIELDS, type Field, type FieldId, KINDS } from '../core/fields.ts'
-  import { BARS, clock, day } from './format.ts'
+  import { BARS, clock, day, UNDATED } from './format.ts'
   import Marks from './Marks.svelte'
   import Stack from './Stack.svelte'
   import { logs } from './state.svelte.ts'
@@ -102,6 +102,7 @@
         <button class="btn" title="Show entries that say the same" onclick={() => logs.drill(`group=${d!.fields.group}`)}><Icon name="groups" />Same message</button>
         <button class="btn" onclick={() => copy('all', entryText(d!))}><Icon name={copied === 'all' ? 'check' : 'copy'} />{copied === 'all' ? 'Copied' : 'Copy text'}</button>
       </div>
+      {#if d.undated}<p class="text-warn px-4 pt-3">{UNDATED}</p>{/if}
       <section class="px-4 pt-3" aria-label="Message">
         {#if json}{#if json.before}<p class="font-mono text-xs">{json.before}</p>{/if}<pre class="font-mono text-xs leading-5 wrap-anywhere whitespace-pre-wrap"><Marks text={json.text} /></pre>
         {:else}<p class="font-mono text-xs leading-5 wrap-anywhere whitespace-pre-wrap"><Marks text={d.message.trim() || '(no message)'} /></p>{/if}
@@ -127,6 +128,14 @@
         {#each fields as f (f.id)}{@render value(f.id, d.fields[f.id])}{/each}
         <div class="flex gap-3 py-0.5 pl-4"><dt class="text-soft w-28 shrink-0">Line</dt><dd>{d.line.toLocaleString('en')}</dd></div>
       </dl>
+      {#if d.data.length}
+        <section class="pt-3" aria-label={d.fields.alert ? 'Alert data' : 'Event data'}>
+          <h3 class="px-4 font-semibold">{d.fields.alert ? 'Alert data' : 'Event data'}</h3>
+          <dl class="mt-1">
+            {#each d.data as [name, text], i (i)}<div class="flex gap-3 py-0.5 pr-4 pl-4"><dt class="text-soft w-28 shrink-0 wrap-anywhere">{name}</dt><dd class="min-w-0 flex-1 wrap-anywhere whitespace-pre-wrap"><Marks {text} /></dd></div>{/each}
+          </dl>
+        </section>
+      {/if}
       {#if d.body}
         <section class="px-4 pt-3" aria-label="Lines below">
           <h3 class="mb-1 font-semibold">{stack ? 'Stack trace' : 'More lines'}</h3>

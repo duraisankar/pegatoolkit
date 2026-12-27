@@ -13,6 +13,13 @@ export interface Zones {
 /** A time as the log writes it. */
 export const stamp = (ms: number) => new Date(ms).toISOString().replace('T', ' ').replace('.', ',').slice(0, 23)
 
+const STAMP = /^(\d{4})-(\d\d)-(\d\d)(?:[T ](\d\d):(\d\d)(?::(\d\d)(?:[.,:](\d{1,3}))?)?)?/
+/** The time that a text starts with, such as `2026-01-05 09:00:00,123` or a part of it from the left. NaN when it is none. */
+export function readStamp(text: string): number {
+  const m = STAMP.exec(text)
+  return m ? Date.UTC(+m[1], +m[2] - 1, +m[3], +(m[4] ?? 0), +(m[5] ?? 0), +(m[6] ?? 0), +(m[7] ?? '').padEnd(3, '0')) : NaN
+}
+
 /** Whether this browser knows a zone. */
 export function isZone(zone: unknown): zone is string {
   try {

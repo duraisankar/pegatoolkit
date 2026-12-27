@@ -56,6 +56,15 @@ describe('reading PegaRULES logs', () => {
     const { log } = await open({ a: [line('09:00:00,000', 'Broke'), line('09:00:00,001', HASH, { thread: 'other' })].join('\n') })
     expect(await messages(log)).toEqual(['Broke', HASH])
   })
+  it.each([['level', { level: 'WARN' }], ['request', { ctx: `web-1|10.0.0.1|${'A1'.repeat(16)}` }], ['user', { user: 'Ann' }], ['application', { app: 'Shop:1' }]])('does not join a hash to an entry with another %s', async (_, other) => {
+    const { log } = await open({ a: [line('09:00:00,000', 'Broke', other), line('09:00:00,001', HASH, { level: 'ERROR' })].join('\n') })
+    expect(await messages(log)).toEqual(['Broke', HASH])
+  })
+  it('joins only one hash to an entry, and none with lines below', async () => {
+    const [entry, first, second] = [line('09:00:00,000', 'Broke'), line('09:00:00,001', HASH), line('09:00:00,002', HASH.replace('abc123', 'def456'))]
+    expect(await messages((await open({ a: [entry, first, second].join('\n') })).log)).toEqual(['Broke', HASH.replace('abc123', 'def456')])
+    expect(await messages((await open({ a: [entry, first, 'and more', line('09:00:01,000', 'Next')].join('\n') })).log)).toEqual(['Broke', HASH, 'Next'])
+  })
   it('loses nothing of lines in an unknown layout', async () => {
     const { log } = await open({ a: ['\tat cut.off.Frame(X.java:1)', '\tat Y', line('09:00:00,000', 'One'), '2026-01-05 09:00:02,000 [odd line', '2026-01-05 09:00:03,000 plain'].join('\n') })
     expect(await messages(log)).toEqual(['\tat cut.off.Frame(X.java:1)', 'One', '[odd line', 'plain'])
@@ -194,6 +203,9 @@ describe('what names mean', () => {
   it('reads a context without a request', () => {
     expect(readContext('EMAIL.Shop.Listener')).toMatchObject({ service: 'EMAIL.Shop.Listener', host: '' })
     expect(readContext('Rule-Connect-REST.Shop.Pay')).toMatchObject({ connector: 'Rule-Connect-REST.Shop.Pay', service: '' })
+    expect(readContext('web-1|null')).toMatchObject({ host: 'web-1', ip: '', service: '' })
+    expect(readContext('Java|Shop|Shop-Work|Notify')).toMatchObject({ service: 'Java/Shop/Shop-Work/Notify', host: '' })
+    expect(readContext(`File.Shop|${REQ}|-12.34`)).toMatchObject({ service: 'File.Shop', request: REQ, host: '' })
     expect(readContext('shop.example|10.0.0.1')).toMatchObject({ host: 'shop.example', ip: '10.0.0.1', service: '' })
   })
   it('names rules from generated classes', () => {

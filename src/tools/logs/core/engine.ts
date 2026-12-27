@@ -1,11 +1,14 @@
 /** Answers questions about an open log, one at a time. It runs in a worker. */
 import { Interner } from '#shared/core/interner.ts'
-import { FIELDS, type FieldId, fieldNamed, KINDS } from './fields.ts'
+import { type Named, partsOf, readData } from './data.ts'
+import { type Field, FIELDS, type FieldId, fieldNamed, KINDS } from './fields.ts'
 import { addGroups, type Group, groupsIn } from './groups.ts'
 import { BLANK, type Column, type Log, valueOf } from './log.ts'
-import { parsePipe, runPipe, type Source, type Stage, type Table } from './pipe.ts'
-import { clauses, fieldOf, matcher, type Node, parseQuery, splitPipe } from './query.ts'
+import { HASHED } from './meaning.ts'
+import { entryCommands, parsePipe, runPipe, type Source, type Stage, type Table } from './pipe.ts'
+import { clauses, fieldOf, fieldTest, type Node, parseQuery, splitPipe } from './query.ts'
 import type { Texts } from './texts.ts'
+import { stamp } from './zone.ts'
 
 /** From one time up to and including another, ms. */
 export type Range = readonly [from: number, to: number]
@@ -58,8 +61,12 @@ export interface Row {
   /** Lines below the first one. */
   below: number
   fields: Record<string, string>
+  /** Its time is that of the entry next to it, as it has none itself. */
+  undated?: boolean
 }
 export interface Details extends Omit<Row, 'below'> {
+  /** The values of an alert or event. */
+  data: Named[]
   body: string
   file: string
   line: number
@@ -70,8 +77,15 @@ const MESSAGE = 600
 const FULL_MESSAGE = 10_000
 /** Bar lengths that read well, in seconds. */
 const STEPS = [0.001, 0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600, 7200, 10800, 21600, 43200, 86400, 604800]
-/** Fields that plain words look in. The exception and what follows from it are in the stack trace already. */
-const SEARCHED = FIELDS.map((f) => f.id).filter((f) => !['group', 'exception', 'cause'].includes(f))
+/**
+ * Fields that plain words look in, besides the message and what is below it.
+ * All hold text of the entry itself. A name that comes from elsewhere, such as
+ * that of the file, or a word of this viewer, such as Browser for a requestor,
+ * would find entries that do not have the word.
+ */
+const SEARCHED: FieldId[] = ['level', 'thread', 'pegaThread', 'tenant', 'app', 'logger', 'requestor', 'user', 'request', 'host', 'ip', 'service', 'connector', 'alert', 'hash']
+/** A text that can only be a time, or a part of one that has minutes or a month. A number alone is not, or 404 would find what was logged in that millisecond. */
+const TIME = /^(?=.*(?:\d\d:\d\d|\d{4}-\d\d))[\d :-]+(?:[.,]\d{0,3})?$/
 const stepFor = (length: number, bars: number) => 1000 * (STEPS.find((s) => length / 1000 / s <= bars) ?? STEPS[STEPS.length - 1])
 /** Bytes of marks kept for the next query. There is a byte for each entry and part of a query. */
 const KEPT = 8 << 20
@@ -124,11 +138,12 @@ export class Engine {
     const { entries: matched, table } = runPipe(stages, all, await this.#sourceFor(stages, all, q.ahead ?? 0))
     this.matched = matched
     const { time } = this.log
+    const before = pipe === null ? [] : entryCommands(pipe).stages
     const facets: Facet[] = []
     for (const f of q.facets) {
       // A facet counts what its other values would add, so it leaves out its own part of the query.
       const others = marks.filter((_, i) => fieldOf(parts[i]) !== f.field)
-      facets.push(await this.facet(f.field, others.length === marks.length ? matched : this.#all(others, lo, hi), f.find, f.limit))
+      facets.push(await this.facet(f.field, others.length === marks.length ? matched : await this.#after(before, this.#all(others, lo, hi), q.ahead), f.find, f.limit))
     }
     return {
       count: matched.length,
@@ -143,7 +158,12 @@ export class Engine {
   async choices(query: string, range: Range | null, field: FieldId, find: string, limit: number): Promise<Facet> {
     const marks: Uint8Array[] = []
     for (const p of clauses(parseQuery(query))) if (fieldOf(p) !== field) marks.push(await this.#mark(p))
-    return this.facet(field, this.#all(marks, ...this.between(range)), find, limit)
+    const pipe = splitPipe(query)[1]
+    return this.facet(field, await this.#after(pipe === null ? [] : entryCommands(pipe).stages, this.#all(marks, ...this.between(range))), find, limit)
+  }
+  /** What commands that only pass entries on leave of some. */
+  async #after(stages: Stage[], entries: Uint32Array, ahead = 0): Promise<Uint32Array> {
+    return stages.length === 0 ? entries : runPipe(stages, entries, await this.#sourceFor(stages, entries, ahead)).entries
   }
 
   /** What the commands after a `|` can ask. What has to be unpacked for them is read first, as they run in one go. */
@@ -210,6 +230,13 @@ export class Engine {
     return { field, values: found.slice(0, limit), total: found.length }
   }
 
+  /** The facets with something to choose from: at least two values in the whole log. */
+  async choosable(): Promise<FieldId[]> {
+    const out: FieldId[] = []
+    for (const f of FIELDS as readonly Field[]) if (f.facet && (await this.facet(f.id as FieldId, null, '', 0)).total > 1) out.push(f.id as FieldId)
+    return out
+  }
+
   /** The entries at some places in the last search, for the list. */
   async rows(places: number[], fields: FieldId[], full = false): Promise<Row[]> {
     const { log } = this
@@ -223,16 +250,20 @@ export class Engine {
       kind: log.kind[row],
       message: titles[i],
       below: log.below[row],
+      ...(this.#isUndated(row) && { undated: true }),
       fields: Object.fromEntries(columns.map(([f, c]) => [f, valueOf(c, row)])),
     }))
   }
+  #isUndated = (row: number) => this.log.undated.has(row) || !this.log.files[this.log.file[row]].dated
   /** The messages, or where one says nothing, the first line below that does. */
   async #titles(rows: number[], limit: number): Promise<string[]> {
     const { log } = this
     const messages = (await log.messages.read(rows.map((r) => log.message[r]), limit)).map((s) => s.trim())
     const empty = messages.map((s) => !s || /^\S*:$/.test(s))
     const bodies = await log.bodies.read(rows.map((r, i) => (empty[i] ? log.body[r] : 0)), limit)
+    const { alert } = log.columns
     return messages.map((message, i) => {
+      if (alert.key[rows[i]] !== BLANK) message = `${valueOf(alert, rows[i])}: ${message}`
       if (!empty[i]) return log.messages.sizeOf(log.message[rows[i]]) > limit ? `${message}…` : message
       const below = bodies[i].split('\n').map((l) => l.trim()).filter(Boolean)
       // The status that Pega logs every few minutes says something on each line.
@@ -246,14 +277,16 @@ export class Engine {
     const [message] = await log.messages.read([log.message[row]])
     const [body] = await log.bodies.read([log.body[row]])
     await addGroups(log)
+    const holdsData = log.columns.alert.key[row] !== BLANK || log.columns.event.key[row] !== BLANK
     return {
       row,
       time: log.time[row],
       kind: log.kind[row],
       message,
-      body: body.replace(/\r/g, ''),
+      ...(holdsData ? readData(body.replace(/\r/g, '')) : { data: [], body: body.replace(/\r/g, '') }),
       file: log.files[log.file[row]].name,
       line: log.line[row],
+      ...(this.#isUndated(row) && { undated: true }),
       fields: Object.fromEntries(FIELDS.map((f) => [f.id, valueOf(log.columns[f.id]!, row)])),
     }
   }
@@ -323,10 +356,8 @@ export class Engine {
       const m = await this.#mark(node.part)
       for (let i = 0; i < count; i++) out[i] = m[i] ^ 1
     } else if (node.type === 'field') {
-      const passes = matcher(node.field, node.values)
-      await this.#byField(node.field, node.differs ? (v) => v !== '' && !passes(v) : passes, out)
-    }
-    else {
+      await this.#byField(node.field, fieldTest(node), out)
+    } else {
       const low = node.type === 'text' ? node.text.toLowerCase() : ''
       if (node.type === 'text' && !low) return out.fill(1)
       const pattern = node.type === 'regex' ? new RegExp(node.source, 'i') : null
@@ -339,18 +370,49 @@ export class Engine {
         const m = await find(bodies)
         for (let i = 0; i < count; i++) out[i] |= m[body[i]]
       }
-      if (node.place === 'any') for (const f of SEARCHED) await this.#byField(f, (v) => (pattern ? pattern.test(v) : v.toLowerCase().includes(low)), out)
+      if (node.place === 'any') {
+        const passes = (v: string) => (pattern ? pattern.test(v) : v.toLowerCase().includes(low))
+        for (const f of SEARCHED) await this.#byField(f, passes, out)
+        this.#byColumn(this.log.context, passes, out)
+        this.#byHash(passes, out)
+        this.#byTime(pattern, low, out)
+      }
     }
     return out
   }
 
+  /** The line with the hash of an exception is not an entry of its own, and an alert for one is taken apart, but their words are in the file. */
+  #byHash(passes: (text: string) => boolean, out: Uint8Array) {
+    const { hash, alert } = this.log.columns
+    const [line, parts] = [new Uint8Array(out.length), new Uint8Array(out.length)]
+    this.#byColumn(hash, (v) => v !== '' && passes(HASHED + v), line)
+    this.#byColumn(hash, (v) => v !== '' && partsOf(v).some(passes), parts)
+    for (let i = 0; i < out.length; i++) out[i] |= alert.key[i] === BLANK ? line[i] : parts[i]
+  }
+  /** Marks the entries whose time, as the log writes it, has a text that looks like one, or matches a pattern with a `:`. */
+  #byTime(pattern: RegExp | null, low: string, out: Uint8Array) {
+    if (pattern ? !pattern.source.includes(':') : !TIME.test(low)) return
+    const [clock, ms] = low.trim().split(/[.,]/)
+    const { time } = this.log
+    let second = NaN
+    let hit = false
+    for (let i = 0; i < time.length; i++) {
+      const now = Math.floor(time[i] / 1000)
+      if (now !== second) {
+        second = now
+        const text = stamp(now * 1000).slice(0, 19)
+        hit = pattern ? pattern.test(text) : ms === undefined ? text.includes(clock) : text.endsWith(clock)
+      }
+      if (hit && !out[i] && !this.#isUndated(i) && (!ms || String(time[i] % 1000).padStart(3, '0').startsWith(ms))) out[i] = 1
+    }
+  }
   /** Marks the entries with a value that passes. */
   async #byField(field: FieldId, passes: (value: string) => boolean, out: Uint8Array) {
-    await this.#byValue(field, Uint8Array.from((await this.column(field)).strings, (s, i) => (i > 0 && passes(s) ? 1 : 0)), out)
+    this.#byColumn(await this.column(field), passes, out)
   }
-  async #byValue(field: FieldId, good: Uint8Array, out: Uint8Array) {
+  #byColumn({ strings, key, value, values }: Column, passes: (value: string) => boolean, out: Uint8Array) {
+    const good = Uint8Array.from(strings, (s, i) => (i > 0 && passes(s) ? 1 : 0))
     if (!good.includes(1)) return
-    const { key, value, values } = await this.column(field)
     let byKey = good
     if (value) byKey = Uint8Array.from(value, (v) => good[v])
     else if (values) byKey = Uint8Array.from(values, (list) => (list.length ? (list.some((v) => good[v]) ? 1 : 0) : good[1]))
@@ -374,6 +436,6 @@ async function wholeTexts(texts: Texts, key: Column['key'], entries: Uint32Array
 function keyOf(n: Node): string {
   if (n.type === 'and' || n.type === 'or') return `${n.type}(${n.parts.map(keyOf).join(' ')})`
   if (n.type === 'not') return `-${keyOf(n.part)}`
-  if (n.type === 'field') return `${n.field}${n.differs ? '!' : ''}=${JSON.stringify(n.values)}`
+  if (n.type === 'field') return `${n.field}${n.differs ? '!' : ''}${n.order ?? '='}${JSON.stringify(n.values)}`
   return n.type === 'text' ? `${n.place}"${n.text.toLowerCase()}"` : `${n.place}/${n.source}/`
 }

@@ -1,5 +1,5 @@
 /**
- * PegaRULES.log as Pega's own log layout writes it:
+ * The logs that Pega writes with its own log layout, such as PegaRULES.log:
  *
  *   2026-01-05 09:00:00,123 [thread] [Pega thread] [tenant] [app:version] (logger) LEVEL context requestor user - message
  *
@@ -7,16 +7,28 @@
  * are padded to a fixed width, and cut on the left when longer. The level is
  * padded on the right, to five characters. Context, requestor and user may each
  * be empty, but their spaces stay.
+ *
+ * Pega Cloud writes all logs like this. Elsewhere some have less:
+ *
+ *   PegaCLUSTER    no Pega thread
+ *   PegaBIX        no Pega thread and no requestor
+ *   PegaDATAFLOW   nothing in brackets, and nothing between the level and the dash
+ *   alerts         only the alert, which starts with a time itself
  */
+import { isAlert, readEvent, writeAlert, writeEvent } from '../data.ts'
+import { HASHED } from '../meaning.ts'
 import type { LogWriter } from '../writer.ts'
 import type { LogFormat } from './format.ts'
 
 const [NEWLINE, RETURN, SPACE, DASH, COLON, OPEN, CLOSE, PAREN, PAREN_END] = [10, 13, 32, 45, 58, 91, 93, 40, 41]
 const STAMP = 23 // characters in the time
-const BRACKETS = ['thread', 'pegaThread', 'tenant', 'app'] as const
+type Name = 'thread' | 'pegaThread' | 'tenant' | 'app'
+const BRACKETS: Name[] = ['thread', 'pegaThread', 'tenant', 'app']
+/** What is in the brackets, by how many there are. */
+const LAYOUTS: Record<number, Name[]> = { 0: [], 3: ['thread', 'tenant', 'app'], 4: BRACKETS }
+const WIDTHS = [20, 10] // of names in brackets
 
-/** Pega logs this right after an exception. It is kept as a field of that entry. */
-const HASH = new TextEncoder().encode('The EXCEPTION-HASH generated for this exception is: ')
+const HASH = new TextEncoder().encode(HASHED)
 
 const digit = (b: number) => b >= 48 && b <= 57
 
@@ -42,14 +54,17 @@ function parse(b: Uint8Array, out: LogWriter) {
     return midnight + ((two(b, i + 11) * 60 + two(b, i + 14)) * 60 + two(b, i + 17)) * 1000 + (b[i + 20] - 48) * 100 + two(b, i + 21)
   }
   /** Sets a field from a stretch of the line, without its padding. */
-  function field(id: (typeof BRACKETS)[number] | 'logger', from: number, to: number) {
+  function field(id: Name | 'logger', from: number, to: number) {
     while (from < to && b[from] === SPACE) from++
     while (to > from && b[to - 1] === SPACE) to--
     out.set(id, from, to)
   }
-  /** Where `a`, a space and `c` come next, or -1. */
-  function gap(a: number, c: number, from: number, end: number): number {
-    for (let i = from; i + 2 < end; i++) if (b[i] === a && b[i + 1] === SPACE && b[i + 2] === c) return i
+  /** Whether a bracket closes here, and another or the logger follows. */
+  const closes = (i: number) => b[i] === CLOSE && b[i + 1] === SPACE && (b[i + 2] === OPEN || b[i + 2] === PAREN)
+  /** Where the bracket that was opened before `from` closes, or -1. A name may hold brackets itself, so its usual widths are tried first. */
+  function closing(from: number, end: number): number {
+    for (const width of WIDTHS) if (from + width + 2 < end && closes(from + width)) return from + width
+    for (let i = from; i + 2 < end; i++) if (closes(i)) return i
     return -1
   }
   const space = (from: number, end: number) => {
@@ -61,20 +76,26 @@ function parse(b: Uint8Array, out: LogWriter) {
 
   /** Reads the line after its time. False when it is laid out in another way. */
   function rest(from: number, end: number): boolean {
+    if (isAlert(b, from)) {
+      writeAlert(b, from - STAMP, end, out, true)
+      return true
+    }
     let p = from + 1
-    if (b[p] !== OPEN) return false
-    // A thread name may hold brackets itself, so a field ends where the next one starts.
     const ends: number[] = []
-    for (let k = 0; k < BRACKETS.length; k++) {
-      const stop = gap(CLOSE, k < BRACKETS.length - 1 ? OPEN : PAREN, p + 1, end)
+    while (b[p] === OPEN) {
+      const stop = closing(p + 1, end)
       if (stop < 0) return false
       ends.push(p + 1, stop)
       p = stop + 2
     }
+    // More than four when correlation IDs are logged too. They stay with the application, after them.
+    if (ends.length > 8) ends.splice(7, ends.length - 8)
+    const names = LAYOUTS[ends.length / 2]
+    if (!names || b[p] !== PAREN) return false
     let close = p + 1
     while (close < end && !(b[close] === PAREN_END && b[close + 1] === SPACE)) close++
     if (close >= end) return false
-    for (let k = 0; k < BRACKETS.length; k++) field(BRACKETS[k], ends[k * 2], ends[k * 2 + 1])
+    names.forEach((name, k) => field(name, ends[k * 2], ends[k * 2 + 1]))
     field('logger', p + 1, close)
 
     const level = close + 2
@@ -83,6 +104,7 @@ function parse(b: Uint8Array, out: LogWriter) {
     // INFO and WARN are padded to five characters. That space is not an empty context.
     let context = p + 1
     while (context < level + 6 && b[context] === SPACE) context++
+    if (b[context] === DASH && b[context + 1] === SPACE) return said(context + 2, end)
     const requestor = space(context, end) + 1
     const user = space(requestor, end) + 1
     // The user ends at the dash before the message, and may hold spaces.
@@ -93,11 +115,27 @@ function parse(b: Uint8Array, out: LogWriter) {
       return true
     }
     out.context(context, requestor - 1)
-    out.set('requestor', requestor, user - 1)
-    out.set('user', user, dash - 1)
-    const message = Math.min(dash + 2, end)
-    if (starts(HASH, message) && out.fold('hash', message + HASH.length, end)) return true
-    out.message(message, end)
+    if (dash === user) out.set('user', requestor, user - 1) // there is no requestor
+    else {
+      out.set('requestor', requestor, user - 1)
+      out.set('user', user, dash - 1)
+    }
+    return said(Math.min(dash + 2, end), end)
+  }
+  /** Whether nothing is below a line that ends here. */
+  function isAlone(end: number): boolean {
+    while (b[end] === NEWLINE || b[end] === RETURN) end++
+    return end >= b.length || stamped(b, end)
+  }
+  /** Reads the message. */
+  function said(from: number, end: number): true {
+    if (starts(HASH, from) && isAlone(end) && out.fold('hash', from + HASH.length, end)) return true
+    if (stamped(b, from) && isAlert(b, from + STAMP)) writeAlert(b, from, end, out)
+    else {
+      const event = readEvent(b, from, end)
+      if (event) writeEvent(event, from, end, out)
+      else out.message(from, end)
+    }
     return true
   }
 
@@ -129,11 +167,11 @@ function parse(b: Uint8Array, out: LogWriter) {
 
 export const pegarules: LogFormat = {
   id: 'pegarules',
-  label: 'PegaRULES log',
+  label: 'PegaRULES and other Pega logs',
   matches(sample) {
-    // Any line with a time and then a bracket. The first lines may be the end of an older entry.
+    // Any line with a time, and then a bracket or an alert. The first lines may be the end of an older entry.
     for (let i = 0; i >= 0 && i < sample.length; ) {
-      if (stamped(sample, i) && sample[i + STAMP] === SPACE && sample[i + STAMP + 1] === OPEN) return true
+      if (stamped(sample, i) && ((sample[i + STAMP] === SPACE && (sample[i + STAMP + 1] === OPEN || sample[i + STAMP + 1] === PAREN)) || isAlert(sample, i + STAMP))) return true
       const next = sample.indexOf(NEWLINE, i)
       i = next < 0 ? -1 : next + 1
     }

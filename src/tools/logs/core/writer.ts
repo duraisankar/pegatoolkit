@@ -1,11 +1,12 @@
 import { EMPTY_ID, grow, IdList, type Ids, Interner } from '#shared/core/interner.ts'
 import { release } from '#shared/core/release.ts'
-import { isId, readBody, readContext } from './meaning.ts'
+import { type Body, isId, readBody, readContext } from './meaning.ts'
 import { type NewTexts, TextFinder } from './texts.ts'
 
 const BLANK = EMPTY_ID
-const IN_LINE = ['level', 'thread', 'pegaThread', 'tenant', 'app', 'logger', 'requestor', 'user', 'hash'] as const
-const IN_CONTEXT = ['host', 'ip', 'service', 'connector'] as const
+const IN_LINE = ['level', 'thread', 'pegaThread', 'tenant', 'app', 'logger', 'requestor', 'user', 'hash', 'alert', 'kpi', 'activity', 'event', 'outcome', 'run'] as const
+/** `context` is all of it as it is in the file, but for the ID of the request, to find text in. */
+const IN_CONTEXT = ['host', 'ip', 'service', 'connector', 'context'] as const
 /** What is written of an entry: values, of which many entries have the same, and numbers. All rules in a stack trace are one value, a line for each. */
 export const VALUES = [...IN_LINE, ...IN_CONTEXT, 'request', 'exception', 'cause', 'rules'] as const
 export const NUMBERS = ['start', 'end', 'line', 'below'] as const
@@ -24,6 +25,7 @@ export interface Batch {
 
 const BAR = 124
 const CONTEXT = 1 << 12 // bytes of a context that are read
+const NOTHING: Body = { exception: '', cause: '', rules: [] }
 const NAMED = 300 // bytes of a message in which an exception is looked for
 
 /** Takes entries from a format, a stretch of a file at a time, and hands them on in batches. */
@@ -46,13 +48,16 @@ export class LogWriter {
   #context = new Uint8Array(CONTEXT)
   #inContext: number[][] = []
   #folded = false
-  /** Where the last message is. */
-  #said: [from: number, to: number] = [0, 0]
+  /** Where the last message is, and in what. */
+  #said: [bytes: Uint8Array, from: number, to: number] = [this.#buf, 0, 0]
+  /** What `data` was given for the current entry. */
+  #data: { from: number; to: number; lines: string } | null = null
 
   startFile() {
     this.#count = this.from = 0
     this.line = 1
     this.#folded = false
+    this.#data = null
   }
   /** Reads a stretch, which starts with an entry. */
   read(bytes: Uint8Array<ArrayBuffer>, parse: (bytes: Uint8Array, out: LogWriter) => void) {
@@ -103,6 +108,11 @@ export class LogWriter {
   set(id: (typeof IN_LINE)[number] | 'request', from: number, to: number) {
     this.#ids[id].set(this.#count - 1, this.#values[id].bytes(this.#buf, from, to))
   }
+  /** Sets a field to a text that is not in the file as such. */
+  put(id: (typeof IN_LINE)[number] | 'ip', text: string) {
+    this.#ids[id].set(this.#count - 1, this.#values[id].string(text))
+  }
+  has = (id: (typeof IN_LINE)[number] | 'ip') => this.#ids[id].get(this.#count - 1) !== BLANK
   /** Sets the fields that are in the context. */
   context(from: number, to: number) {
     to = Math.min(to, from + CONTEXT)
@@ -123,14 +133,28 @@ export class LogWriter {
     }
     const id = this.#contexts.bytes(this.#context, 0, used)
     if (!this.#inContext[id]) {
-      const read = readContext(this.#contexts.strings[id])
+      const context = this.#contexts.strings[id]
+      const read = { ...readContext(context), context }
       this.#inContext[id] = IN_CONTEXT.map((k) => this.#values[k].string(read[k]))
     }
     IN_CONTEXT.forEach((k, i) => this.#ids[k].set(this.#count - 1, this.#inContext[id][i]))
   }
   message(from: number, to: number) {
-    this.#said = [from, to]
-    this.#ids.message.set(this.#count - 1, this.#texts.message.add(this.#buf, from, to))
+    this.#say(this.#buf, from, to)
+  }
+  /** Sets the message to a text that is not in the file as such. */
+  say(text: string) {
+    const bytes = this.#encoder.encode(text)
+    this.#say(bytes, 0, bytes.length)
+  }
+  #encoder = new TextEncoder()
+  #say(bytes: Uint8Array, from: number, to: number) {
+    this.#said = [bytes, from, to]
+    this.#ids.message.set(this.#count - 1, this.#texts.message.add(bytes, from, to))
+  }
+  /** Puts a stretch of the entry's first line below it, before the lines that are there and any given here. `readData` reads it. */
+  data(from: number, to: number, lines = '') {
+    this.#data = { from, to, lines }
   }
   /** Ends the entry. The lines below it are from `below` up to `next`, where the next entry starts, on `line`. */
   end(below: number, next: number, line: number) {
@@ -141,21 +165,31 @@ export class LogWriter {
       this.#folded = false
       return
     }
-    const b = this.#buf
+    let b = this.#buf
     while (next > below && (b[next - 1] === 10 || b[next - 1] === 13)) next--
-    const body = this.#texts.body.add(b, below, next)
+    const data = this.#data
+    this.#data = null
+    let stored = below
+    if (data) {
+      const lines = [data.lines, this.#text(b, below, next)].filter(Boolean).join('\n')
+      if (lines) {
+        b = this.#encoder.encode(`${this.#text(b, data.from, data.to)}\n${lines}`)
+        ;[stored, below, next] = [0, b.indexOf(10) + 1, b.length]
+      } else [stored, below, next] = [data.from, data.to, data.to]
+    }
+    const body = this.#texts.body.add(b, stored, next)
     if (body === 0) return
     const valueOf = (id: 'exception' | 'cause' | 'rules', s: string) => this.#values[id].string(s)
     if (body === this.#inBody.length) {
-      const { exception, cause, rules } = readBody(this.#text(below, next))
-      let lines = 1
+      const { exception, cause, rules } = below < next ? readBody(this.#text(b, below, next)) : NOTHING
+      let lines = below < next ? 1 : 0
       for (let i = below; i < next; i++) if (b[i] === 10) lines++
-      this.#inBody.push({ exception: valueOf('exception', exception), cause: valueOf('cause', cause), rules: valueOf('rules', rules.join('\n')), below: lines })
+      this.#inBody.push(lines === 0 ? this.#inBody[0] : { exception: valueOf('exception', exception), cause: valueOf('cause', cause), rules: valueOf('rules', rules.join('\n')), below: lines })
     }
     const found = this.#inBody[body]
     // An exception may also be named by the message, with only its frames below.
-    const [from, to] = this.#said
-    const exception = found.exception !== BLANK ? found.exception : valueOf('exception', readBody(this.#text(from, Math.min(to, from + NAMED))).exception)
+    const [said, from, to] = this.#said
+    const exception = found.exception !== BLANK || found.below === 0 ? found.exception : valueOf('exception', readBody(this.#text(said, from, Math.min(to, from + NAMED))).exception)
     this.#ids.body.set(row, body)
     this.#ids.below.set(row, found.below)
     this.#ids.rules.set(row, found.rules)
@@ -163,17 +197,18 @@ export class LogWriter {
     this.#ids.exception.set(row, exception)
   }
   #decoder = new TextDecoder()
-  #text = (from: number, to: number) => this.#decoder.decode(this.#buf.subarray(from, Math.max(from, to)))
+  #text = (b: Uint8Array, from: number, to: number) => this.#decoder.decode(b.subarray(from, Math.max(from, to)))
 
   /**
-   * Makes the current entry part of the one before it, when that has the same
-   * thread and logger, and keeps a stretch of it as a field there. False when
-   * it has to stay an entry.
+   * Makes the current entry part of the one before it, and keeps a stretch of
+   * it as a field there. False when it has to stay an entry, as it says
+   * anything else that is not in the one before.
    */
   fold(id: (typeof IN_LINE)[number], from: number, to: number): boolean {
     const row = this.#count - 1
     if (row === 0) return false
-    for (const k of ['thread', 'logger'] as const) if (this.#ids[k].get(row) !== this.#ids[k].get(row - 1)) return false
+    if (this.#ids[id].get(row - 1) !== BLANK) return false
+    for (const k of [...IN_LINE, ...IN_CONTEXT, 'request'] as const) if (this.#ids[k].get(row) !== this.#ids[k].get(row - 1)) return false
     this.#count--
     this.set(id, from, to)
     this.#folded = true

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addText, highlights, matcher, parseQuery, picked, quote, setField, splitPipe, suggestFields, valueAt } from '#tools/logs/core/query.ts'
+import { addText, doubts, highlights, matcher, parseQuery, picked, quote, setField, splitPipe, suggestFields, valueAt } from '#tools/logs/core/query.ts'
 
 const bare = (q: string) => JSON.parse(JSON.stringify(parseQuery(q), (k, v) => (['from', 'to', 'wrapped'].includes(k) ? undefined : v)))
 const text = (t: string, place = 'any') => ({ type: 'text', text: t, place })
@@ -50,8 +50,16 @@ describe('query language', () => {
     expect(matcher('level', ['/^err|warn/'])('WARNING')).toBe(true)
     for (const q of ['level=/(/', 'level IN (a, /(/)']) expect(() => parseQuery(q), q).toThrow(/not valid/)
   })
-  it('has no numbers to compare, so < and > are text', () => {
-    for (const t of ['level>3', 'level<=ERROR', 'List<String>']) expect(bare(t), t).toEqual(text(t))
+  it('compares numbers, and says so when a field has none', () => {
+    for (const q of ['kpi>2000', 'kpi > 2000']) expect(bare(q), q).toEqual({ ...field('kpi', '2000'), order: '>' })
+    expect(() => parseQuery('level>3')).toThrow(/level is not a number/)
+    expect(() => parseQuery('kpi>high')).toThrow(/Add a number/)
+    for (const t of ['List<String>', 'a->b', '"level>3"']) expect(bare(t), t).toEqual(text(t.replaceAll('"', '')))
+  })
+  it('tells what may be wrong with a query that finds nothing', () => {
+    expect(doubts('levle=ERROR x')).toEqual([expect.stringContaining('There is no field levle')])
+    expect(doubts('"INFO  web-1 - Hello"')).toEqual([expect.stringContaining('one part of an entry')])
+    expect(doubts('level=ERROR timeout -(x=1 OR "a b")')).toEqual([])
   })
   it('matches values', () => {
     const m = (f: 'logger', ...v: string[]) => matcher(f, v)

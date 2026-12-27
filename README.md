@@ -3,7 +3,7 @@
 Browser tools for Pega developers. Files are opened on your computer and never uploaded.
 
 - **Tracer viewer** (`/tracer-viewer/`) opens Pega Tracer files: the `.zip` you save from Tracer, or the `.xml` inside it, up to 2 GB.
-- **Log viewer** (`/log-viewer/`) opens PegaRULES logs: a `.zip` with the logs of one node or of many, or any number of log files, also gzipped, up to 1 GB unzipped.
+- **Log viewer** (`/log-viewer/`) opens Pega's logs (PegaRULES, alerts, security events, data flows and more): a `.zip` with the logs of one node or of many, or any number of log files, also gzipped, up to 1 GB unzipped.
 
 Use it at **[pegatoolkit.web.app](https://pegatoolkit.web.app/)**, in a current Chrome or Edge on a PC or laptop.
 
@@ -63,8 +63,9 @@ Then run `npm run deploy`. The free Spark plan is enough: these are static files
 
 All files are merged into one list in time order. Lines below an entry, such as a stack trace, belong to it. The line Pega adds with an exception's hash is folded into the exception, unless other threads wrote in between.
 
+- **Logs** of all kinds that Pega writes are in one list; the **Log** filter and column tell them apart. Alerts and security and data flow events show their text, and the details name each of their values. Alerts count as warnings, so **Errors only** and `E` pass them by.
 - **Search** takes Splunk-like queries; see below.
-- **Filters** list the values of a field with their counts. Selecting one changes the query, which always says what is shown. They are hidden at first; `F` shows or hides them. While they are hidden, the head of each column has the same list.
+- **Filters** list the values of a field with their counts. A field with no values in the open logs, or only one, has no filter. Selecting one changes the query, which always says what is shown. They are hidden at first; `F` shows or hides them. While they are hidden, the head of each column has the same list.
 - **The chart** shows entries over time by level. Drag across it to choose a time; press `0` for all time. Select a level above it to search for that level.
 - **Messages** are cut to fit the list. The button beside the Message heading shows them in full, and the list then scrolls sideways.
 - **Details** show all fields of an entry and its stack trace, with Pega's own frames folded. **Rules in the stack** names the activities, data transforms and other rules that were running.
@@ -77,6 +78,8 @@ All files are merged into one list in time order. Lines below an entry, such as 
 
 Times are shown as they are in the file, until you choose a time zone above the chart. Logs do not name the zone they were written in, so check that too: it is UTC until you change it. All times then follow, also those in a table saved as CSV; times inside messages, and exported log text, stay as they are. Your choice is remembered.
 
+What the viewer had to assume is always said. An entry without a time of its own, such as a last line that was cut off, shows that of its neighbour in italics. Files without any time, files that could not be opened, and files with some of the same entries are named under the title. Logs often have the same entries when they were saved twice, or rolled over in between: these are listed and counted once. Entries are only taken for the same when all that is known of them is, and only when one file is all in the other, or both have the same stretch without a gap up to where one of them ends. It has to have more than one time, or ten when the files name different nodes, as two nodes often log the same at the same moment. Where files have the same entries but may really have logged them twice, all stay, and the page says so. Files in UTF-8, UTF-16 and Windows-1252 are read; saved entries are in UTF-8.
+
 Pega cuts long logger, thread and application names on the left; the viewer shows what is left of them.
 
 ## Searching logs
@@ -84,6 +87,9 @@ Pega cuts long logger, thread and application names on the left; the viewer show
 ```
 level=ERROR user!=PegaRULES "access token"
 level IN (ERROR, WARN) (timeout OR refused) NOT logger=*Cache*
+alert=PEGA0005 kpi>2000
+"2026-01-05 09:15"
+event=Login outcome=Failure
 exception=*NullPointer* rule=pxCallConnector*
 /took \d{4,} ms/
 user=/^ann|^bo/
@@ -92,7 +98,11 @@ level=ERROR | stats count by logger, node | sort -count
 | rex "took (?<ms>\d+) ms" | stats avg(ms) p95(ms) by logger
 ```
 
-Words are looked for anywhere in an entry, in any letter case, and all have to be there. `field:value` works like `field=value`, and `-` like `NOT`. The commands are `stats`, `timechart`, `top`, `rare`, `table`, `rex`, `where`, `sort`, `head`, `tail`, `dedup` and `search`. **Syntax**, beside the search, lists the fields and has examples to run.
+Words are looked for in the text of an entry, in any letter case, and all have to be there: its message, the lines below, and each part of the start of its line, such as the thread or logger. What is not in the entry itself, such as the name of its file or node, is only found by its field. A quoted text has to be in one of these parts, so a whole line copied from a file is not found. A time is found as the log writes it, but a number alone, such as `404`, is not looked for in times.
+
+`field:value` works like `field=value`, and `-` like `NOT`. The commands are `stats`, `timechart`, `top`, `rare`, `table`, `rex`, `where`, `sort`, `head`, `tail`, `dedup` and `search`. **Syntax**, beside the search, lists the fields and has examples to run.
+
+As in Splunk, commands take the newest entry first, whatever way the list is sorted: `head` and `dedup` keep the newest, `tail` the oldest. In `where`, `=` ignores letter case and `==` does not. **Show entries** beside a row of a table opens exactly the entries that the row counts; a row that no longer tells which those are does not have it.
 
 This is a part of Splunk's language, not all of it: there is no `eval`, `join` or subsearch.
 

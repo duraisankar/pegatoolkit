@@ -33,6 +33,16 @@ These come before every other rule and any feature. Only the owner can change th
 
 `tests/app/privacy.test.ts` and `tests/app/hosting.test.ts` enforce this. Fix the code: never loosen these tests, or add to their allowed files, to make a change pass. If a request, library or feature conflicts with a limit, stop and say so.
 
+## Accuracy: not negotiable
+
+People debug production problems with these tools and act on what they show, so they must be able to trust it. After privacy, this comes before features, speed and polish.
+
+- **What is shown is what is in the file.** A search finds what a plain look at the file finds, no more and no less.
+- **A number is the number of entries or events that open behind it.** If they can't be opened exactly, do not offer to.
+- **Never guess in silence.** What is assumed, left out, cut off or not understood is said on the page.
+- **Test it.** Every change to reading, searching, filtering, counting, grouping or exporting needs tests in the same change, and every bug a test that fails without its fix. Check rules against the raw text for many inputs, as `tests/logs/accuracy.test.ts` does, not only single examples. Never loosen a test to make a change pass.
+- If something can't be made exact, or a request would make a result less exact, stop and say so. Report known gaps openly.
+
 ## Rules
 
 - **Real traces and logs are private.** Never commit or quote them. Use the generators. `public/demo.zip` and the anonymized `public/demo-logs.zip` are the only exceptions; leave them as they are.

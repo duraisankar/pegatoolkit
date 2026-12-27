@@ -4,6 +4,9 @@ import { logs } from './state.svelte.ts'
 
 export { short } from '#shared/core/number.ts'
 
+/** What to say of a time that is not the entry's own. */
+export const UNDATED = 'This entry has no time in the log, so the time shown is that of an entry near it.'
+
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const two = (n: number) => String(n).padStart(2, '0')
 

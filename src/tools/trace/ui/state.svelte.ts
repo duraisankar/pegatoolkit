@@ -232,7 +232,7 @@ class AppState {
     // Several requests are closed at first, which shows at a glance what the trace has.
     const requests = this.requests?.list.length ?? 0
     this.#openRequests = { marks: new Uint8Array(requests).fill(requests === 1 ? 1 : 0) }
-    this.selected = this.closedAround(0) >= 0 ? -1 : 0
+    this.selected = -1 // no details until someone chooses an event
     this.target = { row: 0 }
   }
 

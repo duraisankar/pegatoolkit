@@ -68,8 +68,13 @@ Start inside the tool that needs it. Move it to `src/shared` when a second tool 
 | What is saved or copied from a trace | `core/extract.ts` |
 | **Log viewer**, in `src/tools/logs` | |
 | Another kind of log file | `core/formats/`: one file for it, and a line in `index.ts` |
+| How alerts and events are read, and the names of their values | `core/data.ts` |
+| The names of Pega's logs, by which files are told apart | `core/meaning.ts` |
 | A field of log entries | `core/fields.ts`, and where it is read: `meaning.ts` and `writer.ts` |
 | A search command | `core/pipe.ts` |
+| When files have the same entries | `core/overlap.ts` |
+| Which entries open behind a row or a group | `core/behind.ts` |
+| How numbers are read and compared | `core/numbers.ts` |
 | What makes errors the same | `core/groups.ts` |
 | A keyboard shortcut | `ui/Shortcuts.svelte` |
 | An option when right-clicking an entry | `ui/entry-actions.ts` |

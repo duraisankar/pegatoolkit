@@ -2,7 +2,8 @@ import { report, serve } from '#shared/core/worker.ts'
 import { Engine, type Range, type Request, type Result, type Row } from '../core/engine.ts'
 import { toLogs, toText } from '../core/export.ts'
 import type { FieldId } from '../core/fields.ts'
-import type { LogFile } from '../core/log.ts'
+import { BLANK, type LogFile } from '../core/log.ts'
+import type { Shared } from '../core/overlap.ts'
 import { type Input, openLogs, type Skipped, type Source } from '../core/open.ts'
 import { readersFor } from './readers.ts'
 
@@ -13,9 +14,15 @@ export interface LogInfo {
   size: number
   files: LogFile[]
   skipped: Skipped[]
+  /** Files that had some of the same entries. */
+  shared: Shared[]
   extent: Range
   /** The different levels, as written. */
   levels: string[]
+  /** The different kinds of logs, such as PegaRULES-ALERT. */
+  logs: string[]
+  /** The fields worth a filter, as these logs have several values for them. */
+  filters: FieldId[]
 }
 
 export interface Progress {
@@ -40,7 +47,7 @@ let logSources: Source[]
 const calls = {
   async open(files: Input[]): Promise<LogInfo> {
     let last = 0
-    const { log, sources, skipped } = await openLogs(files, {
+    const { log, sources, skipped, shared } = await openLogs(files, {
       readersFor,
       onProgress(read, found) {
         const now = performance.now()
@@ -57,8 +64,11 @@ const calls = {
       size: log.files.reduce((n, f) => n + f.size, 0),
       files: log.files,
       skipped,
+      shared,
       extent: [log.time[0], log.time[log.count - 1]],
       levels: engine.levels(),
+      logs: log.columns.log.strings.slice(BLANK + 1),
+      filters: await engine.choosable(),
     }
   },
   /** One answer with all that the page needs, so that it never shows the rows of one search with the counts of another. */

@@ -2,9 +2,11 @@
 import { grow } from '#shared/core/interner.ts'
 import { release } from '#shared/core/release.ts'
 import { type Entry, FileError, inflate, listEntries, packedEntry, readBlob } from '#shared/core/zip.ts'
+import { toUtf8 } from './encoding.ts'
 import { FORMATS } from './formats/index.ts'
 import { type Log, LogBuilder, Rows, type Whole } from './log.ts'
 import { nodeOf } from './meaning.ts'
+import { isTwin, leaveOutShared, type Shared } from './overlap.ts'
 import { type Batch, LogWriter } from './writer.ts'
 
 /** What is kept of each entry is held in memory. */
@@ -38,6 +40,8 @@ export interface Opened {
   /** By file of the log. */
   sources: Source[]
   skipped: Skipped[]
+  /** Files that had some of the same entries, which are in the log once. */
+  shared: Shared[]
 }
 /** What a reader tells of a job, in order. A file that is skipped may have had entries before. */
 export type Piece = { read: number; entries: Batch } | { whole: Omit<Whole, 'rows'>; nth: number } | { skipped: Skipped }
@@ -81,7 +85,7 @@ async function* unpack(name: string, chunks: Chunks, skip: (s: Skipped) => void,
   const all = prepend(first, chunks)
   const zip = isZip(first)
   const gzip = first[0] === 0x1f && first[1] === 0x8b
-  if (!zip && !gzip) return yield { name, chunks: all }
+  if (!zip && !gzip) return yield { name, chunks: toUtf8(all, first.slice(0, 2)) }
   if (depth > 2) return skip({ name, why: 'It is a zip inside a zip inside a zip. Unzip it first.' })
   const parts: Blob[] = []
   for await (const chunk of all) parts.push(new Blob([chunk]))
@@ -246,15 +250,51 @@ export async function openLogs(
   }
 
   const skipped = found.flatMap((f) => f.skipped)
-  const whole = found.flatMap((f) => f.files)
+  let whole: Whole[] = []
+  let sources: Source[] = []
+  for (const f of found) {
+    f.files.forEach((file, i) => {
+      // Listed twice, every count would be wrong.
+      const twin = whole.find((w) => isTwin(w, file))
+      if (twin) return file.rows.release(), void skipped.push({ name: file.name, why: `It is the same as ${twin.name}, which is open.` })
+      whole.push(file)
+      sources.push(f.sources[i])
+    })
+  }
+  const had = whole.map((f) => f.rows.count)
+  const all = await leaveOutShared(whole, (file, from, to) => bytesOf(sources[file], from, to))
+  // A file with nothing left would be in the list for no reason.
+  const left = whole.map((f, i) => f.rows.count > 0 || had[i] === 0)
+  const lost = new Set(whole.filter((_, i) => !left[i]))
+  for (const { name, rows } of lost) {
+    const others = all.filter((s) => !s.unsure).flatMap((s) => (s.other === name ? [s.kept] : s.kept === name ? [s.other] : []))
+    rows.release()
+    skipped.push({ name, why: `All its entries are in ${[...new Set(others)].join(' and ')}, which ${others.length > 1 ? 'are' : 'is'} open.` })
+  }
+  const names = new Set([...lost].map((f) => f.name))
+  const shared = all.filter((s) => !names.has(s.kept) && !names.has(s.other))
+  ;[whole, sources] = [whole.filter((_, i) => left[i]), sources.filter((_, i) => left[i])]
   if (!whole.some((f) => f.rows.count > 0)) throw new FileError(explain(skipped))
-  return { log: await builder.finish(whole), sources: found.flatMap((f) => f.sources), skipped }
+  return { log: await builder.finish(whole), sources, skipped, shared }
 }
 
 /** The bytes of a log that is open, from the file it came from. */
 export async function* readAgain({ job, nth }: Source): Chunks {
   let n = 0
   for await (const { chunks } of filesIn(job, () => {})) if (n++ === nth) return yield* chunks
+}
+
+/** A stretch of an open log. */
+async function bytesOf(source: Source, from: number, to: number): Promise<Uint8Array> {
+  const out = new Uint8Array(to - from)
+  let at = 0
+  for await (const chunk of readAgain(source)) {
+    const [start, end] = [Math.max(from, at), Math.min(to, at + chunk.length)]
+    if (start < end) out.set(chunk.subarray(start - at, end - at), start - from)
+    at += chunk.length
+    if (at >= to) break
+  }
+  return out
 }
 
 function explain(skipped: Skipped[]): string {

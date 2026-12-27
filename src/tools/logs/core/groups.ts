@@ -121,11 +121,12 @@ export function groupsIn(log: Log, rows: Uint32Array, limit: number): { groups: 
   const groups = [...shown].map(([g, more]): Group => {
     const row = last[g]
     const c = log.columns
+    const alert = valueOf(c.alert, row)
     return {
       id: strings[g],
       count: count[g],
       kind: log.kind[row],
-      title: text.get(strings[g])!,
+      title: `${alert && `${alert}: `}${text.get(strings[g])!}`,
       logger: valueOf(c.logger, row),
       exception: valueOf(c.exception, row),
       cause: valueOf(c.cause, row),

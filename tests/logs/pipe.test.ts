@@ -26,7 +26,7 @@ describe('commands after a |', () => {
       ['count(ms)', 'min(ms)', 'max(ms)', 'avg(ms)', 'median(ms)', 'p90(ms)', 'sum(ms)'],
       [3, 100, 1000, 1400 / 3, 300, 1000, 1400],
     ])
-    expect(await table('| rex field=message "took (?P<ms>[\\d,]+)" | where ms >= 300 | table user ms')).toEqual([['user', 'ms'], ['Bo', '300'], ['Ann', '1,000']])
+    expect(await table('| rex field=message "took (?P<ms>[\\d,]+)" | where ms >= 300 | table user ms')).toEqual([['user', 'ms'], ['Ann', '1,000'], ['Bo', '300']])
     expect(await table('level=ERROR | rex "(?<ms>\\d+)" | stats max(ms)')).toEqual([['max(ms)'], [null]])
   })
   it('sorts, filters and cuts tables', async () => {
@@ -40,7 +40,9 @@ describe('commands after a |', () => {
   })
   it('gives times', async () => {
     expect(await table('| stats earliest(_time) latest(_time) latest(user) values(level)')).toEqual([['earliest(_time)', 'latest(_time)', 'latest(user)', 'values(level)'], [at(9), at(11), 'Ann', 'ERROR, INFO, WARN']])
-    expect(await table('| table _time user | tail 1')).toEqual([['_time', 'user'], [at(11), '']])
+    expect(await table('| table _time user | head 1')).toEqual([['_time', 'user'], [at(11), '']])
+    expect(await table('| where _time < "2026-01-05 09:10" | table _time')).toEqual([['_time'], [at(9)]])
+    expect(await table('| table _time | where _time > "2026-01-05 09:20"')).toEqual([['_time'], [at(11)], [at(11)]])
   })
   it('charts over time, with empty bars', async () => {
     expect(await table('| timechart span=1h count')).toEqual([['_time', 'count'], [at(9), 3], [at(10), 0], [at(11), 2]])
@@ -53,16 +55,29 @@ describe('commands after a |', () => {
     const t = (await ask((await open({ a: FILE })).engine, '| timechart span=1d count', { ahead })).table!
     expect(t.rows).toEqual([[at(-14), 3], [at(10), 2]])
   })
-  it('passes entries on to the list', async () => {
+  it('takes the newest entries first, as Splunk does, and passes them on to the list', async () => {
     const { engine } = await open({ a: FILE })
     const rows = async (q: string) => (expect((await ask(engine, q)).table).toBeNull(), Array.from(engine.matched))
-    expect(await rows('| head 2')).toEqual([0, 1])
-    expect(await rows('| tail 2')).toEqual([3, 4])
-    expect(await rows('| dedup user')).toEqual([0, 1])
+    expect(await rows('| head 2')).toEqual([3, 4])
+    expect(await rows('| head 0')).toEqual([])
+    expect(await rows('| tail 2')).toEqual([0, 1])
+    expect(await rows('| dedup user')).toEqual([1, 3])
+    expect(await table('| stats first(user) last(user) earliest(level) latest(level)')).toEqual([['first(user)', 'last(user)', 'earliest(level)', 'latest(level)'], ['Ann', 'Ann', 'INFO', 'INFO']])
     expect(await rows('user=* | search took | where level != INFO')).toEqual([3])
   })
+  it('tells letter case apart only when asked to', async () => {
+    const { engine } = await open({ a: FILE })
+    expect([(await ask(engine, '| where user = ann')).count, (await ask(engine, '| where user == ann')).count, (await ask(engine, '| where user == Ann')).count]).toEqual([3, 0, 3])
+  })
+  it('says how many values a chart has no room for', async () => {
+    const file = Array.from({ length: 9 }, (_, i) => line(`09:00:0${i},000`, `took ${i} ms`, { user: `u${i}` })).join('\n')
+    const chart = async (q: string) => (await ask((await open({ a: file })).engine, q)).table!
+    expect((await chart('| rex "took (?<ms>\\d+)" | timechart avg(ms) by user')).omitted).toBe(2)
+    const counted = await chart('| timechart span=1h count by user')
+    expect([counted.omitted, counted.columns.at(-1)!.name, counted.rows[0].at(-1)]).toEqual([undefined, 'OTHER', 2])
+  })
   it.each([
-    ['|', /Add a command/], ['| evil x', /no command evil/], ['| stats', /written like this/], ['| stats count by', /written like this/], ['| stats count by nope', /no field nope/],
+    ['|', /Add a command/], ['| where _time > 5', /Write a time/], ['| evil x', /no command evil/], ['| stats', /written like this/], ['| stats count by', /written like this/], ['| stats count by nope', /no field nope/],
     ['| stats sum', /written like this/], ['| rex "a"', /written like this/], ['| rex "(?<a>"', /not valid/], ['| sort x', /works on a table/], ['| top user | sort nope', /no column nope/],
     ['| top user | rex "(?<a>x)"', /works on entries/], ['| timechart span=1x count', /written like this/], ['| timechart span=1s count | head 1', /never/], ['| where a', /written like this/],
   ] as [string, RegExp][])('explains %s', async (q, message) => {

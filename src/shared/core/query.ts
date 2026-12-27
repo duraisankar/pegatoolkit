@@ -300,6 +300,8 @@ export function queryLanguage<F extends string, P extends string>(vocabulary: Vo
     }
   }
 
+  const listed = (field: F, values: string[]) => (values.length === 1 ? `${field}=${quote(values[0])}` : `${field} IN (${values.map(quote).join(', ')})`)
+
   /** Replaces what a query asks of a field. */
   function setField(query: string, field: F, only: string[], not: string[] = []): string {
     let { q, node, pipe } = opened(query)
@@ -316,8 +318,13 @@ export function queryLanguage<F extends string, P extends string>(vocabulary: Vo
     }
     // An AND may be left without one of its sides.
     q = q.replace(/^AND(?:\s+|$)|(?:^|\s+)AND$/g, '').replace(/ AND AND /g, ' AND ')
-    const list = (values: string[]) => (values.length === 1 ? `${field}=${quote(values[0])}` : `${field} IN (${values.map(quote).join(', ')})`)
-    return [q, only.length ? list(only) : '', not.length ? `NOT ${list(not)}` : '', pipe].filter(Boolean).join(' ')
+    return [q, only.length ? listed(field, only) : '', not.length ? `NOT ${listed(field, not)}` : '', pipe].filter(Boolean).join(' ')
+  }
+
+  /** Asks for a value of a field on top of what a query asks of it already. Without values, any value will do. */
+  function addField(query: string, field: F, values: string[]): string {
+    const { q, pipe } = opened(query)
+    return [q.trim(), values.length ? listed(field, values) : `${field}=*`, pipe].filter(Boolean).join(' ')
   }
 
   /** Asks for a text as well, or leaves out what has it. */
@@ -356,7 +363,7 @@ export function queryLanguage<F extends string, P extends string>(vocabulary: Vo
     return field ? { field, typed: m![2].replace(/"/g, ''), from: cursor - m![2].length } : null
   }
 
-  return { parseQuery, picked, setField, addText, highlights, valueAt }
+  return { parseQuery, picked, setField, addField, addText, highlights, valueAt }
 }
 
 /** Splits a query at its first `|`. The second part is null without one. */

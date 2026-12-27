@@ -16,7 +16,7 @@ export interface Target {
   text: string
 }
 
-const FOLLOW: [FieldId, string][] = [['requestor', 'Follow requestor'], ['user', 'Follow user'], ['request', 'Follow request'], ['thread', 'Follow thread']] // prettier-ignore
+const FOLLOW: [FieldId, string][] = [['requestor', 'Follow requestor'], ['user', 'Follow user'], ['request', 'Follow request'], ['thread', 'Follow thread'], ['run', 'Follow data flow run']] // prettier-ignore
 /** The fields to look up for the menu, as the list has only those of its columns. */
 export const fieldsFor = (column: Target['column']): FieldId[] => [...new Set([...FOLLOW.map(([f]) => f), 'file' as const, ...(column && column !== 'time' && column !== 'message' ? [column] : [])])]
 

@@ -1,9 +1,13 @@
 /**
  * What follows a `|` in a query: commands that work on the entries found, as in
- * Splunk. Some pass entries on, others turn them into a table.
+ * Splunk. Some pass entries on, others turn them into a table. Like Splunk they
+ * take the newest entry first, whatever way the list is sorted.
  */
+import { type Field, FIELD, fieldNamed } from './fields.ts'
 import { BLANK, type Column } from './log.ts'
+import { compare, readNumber } from './numbers.ts'
 import { QueryError, unquote } from './query.ts'
+import { readStamp } from './zone.ts'
 
 interface Aggregate {
   /** count, dc, values, min, max, avg, sum, median, earliest, latest or p1 to p99. */
@@ -28,6 +32,20 @@ export type Stage =
   | { does: 'timechart'; aggregates: Aggregate[]; by: string | null; span: number | null }
   | { does: 'table'; fields: string[] }
   | { does: 'sort'; keys: { column: string; down: boolean }[]; limit: number }
+
+/** Commands that make a table. */
+const MAKERS = ['stats', 'top', 'rare', 'timechart', 'table']
+/** Commands for which it matters which entries come before. */
+const ORDERED = ['head', 'tail', 'dedup']
+/** The commands before the one that makes a table, as typed, and what they do. */
+export function entryCommands(pipe: string): { texts: string[]; stages: Stage[]; ordered: boolean } {
+  const all = parsePipe(pipe)
+  const made = all.findIndex((s) => MAKERS.includes(s.does))
+  const stages = made < 0 ? all : all.slice(0, made)
+  return { texts: cut(pipe).slice(0, stages.length), stages, ordered: stages.some((s) => ORDERED.includes(s.does)) }
+}
+/** The names that a pattern gives to what it finds. */
+export const namesIn = (pattern: RegExp) => [...new Set([...pattern.source.matchAll(/\(\?<(\w+)>/g)].map((m) => m[1]))]
 
 export const COMMANDS: [name: string, example: string][] = [
   ['stats', 'stats count by logger'],
@@ -115,7 +133,7 @@ function read(name: string, rest: string): Stage | null {
       for (let i = 0; i < tokens.length; i += 4) {
         const [column, sign, value, and] = tokens.slice(i, i + 4)
         if (value === undefined || !/^(?:[<>]=?|==?|!=)$/.test(sign) || (and !== undefined && (!/^and$/i.test(and) || i + 4 >= tokens.length))) return null
-        tests.push({ column: unquote(column), sign: sign === '==' ? '=' : sign, value: unquote(value) })
+        tests.push({ column: unquote(column), sign, value: unquote(value) })
       }
       return tests.length ? { does: 'where', tests } : null
     }
@@ -160,7 +178,7 @@ function readSpan(text: string): number {
   return m ? Number(m[1]) * (UNITS[m[2].toLowerCase()] ?? 0) : 0
 }
 
-const SAME: Record<string, string> = { c: 'count', distinct_count: 'dc', mean: 'avg', first: 'earliest', last: 'latest' }
+const SAME: Record<string, string> = { c: 'count', distinct_count: 'dc', mean: 'avg', first: 'latest', last: 'earliest' }
 const KNOWN = /^(?:count|dc|values|min|max|avg|sum|median|earliest|latest|p(?:erc)?\d\d?)$/
 function readAggregates(tokens: string[]): Aggregate[] | null {
   const out: Aggregate[] = []
@@ -194,6 +212,10 @@ export type Cell = string | number | null
 export interface TableColumn {
   name: string
   type: 'text' | 'number' | 'time' | 'percent'
+  /** What the entries behind a row have in common: this has the value in the row. Not there for a column that was worked out. */
+  by?: string
+  /** Values of `by` that a search can't tell from another one, as they differ in letter case only. */
+  alike?: string[]
 }
 export interface Table {
   columns: TableColumn[]
@@ -202,6 +224,10 @@ export interface Table {
   total: number
   /** Length of a bar in ms, when this is a chart over time. */
   span: number | null
+  /** What a chart is split by. Entries without it are not in the chart. */
+  series?: string
+  /** How many values of that are not in the chart. */
+  omitted?: number
 }
 /** Rows of a table that are sent to the page. */
 export const MAX_ROWS = 10_000
@@ -222,7 +248,6 @@ export interface Source {
 }
 
 const isTime = (name: string) => /^_?time$/i.test(name)
-const number = (s: string) => (/^\s*-?[\d,]*\.?\d+\s*$/.test(s) ? Number(s.replace(/,/g, '')) : NaN)
 
 /** Runs the commands over entries. Gives the entries left, or a table. */
 export function runPipe(stages: Stage[], entries: Uint32Array, log: Source): { entries: Uint32Array; table: Table | null } {
@@ -236,18 +261,31 @@ export function runPipe(stages: Stage[], entries: Uint32Array, log: Source): { e
   const idOf = (c: Column, row: number) => (c.value ? c.value[c.key[row]] : c.key[row])
   const text = (c: Column, row: number) => (c.values ? Array.from(c.values[c.key[row]], (v) => c.strings[v]).join(', ') : c.strings[idOf(c, row)])
 
+  /** A column with the values that entries were split by. */
+  function keyColumn(name: string): TableColumn {
+    if (isTime(name)) return { name, type: 'time', by: '_time' }
+    const { strings } = column(name)
+    const short = extracted.has(name) ? undefined : (fieldNamed(name) && FIELD[fieldNamed(name)!].short) as Field['short']
+    const spellings = new Map<string, number>()
+    const waysOf = (v: string) => new Set([v, short?.(v) ?? v].map((s) => s.toLowerCase()))
+    for (const v of strings.slice(BLANK + 1)) for (const s of waysOf(v)) spellings.set(s, (spellings.get(s) ?? 0) + 1)
+    const alike = strings.filter((v, i) => i > BLANK && spellings.get(v.toLowerCase())! > 1)
+    return { name, type: 'text', by: name, ...(alike.length && { alike }) }
+  }
+
   /** Splits entries by fields. Those without a value are left out, and one with several counts for each, as in Splunk. */
-  function split(rows: Uint32Array, by: (Column | { bucket: (row: number) => number })[]) {
+  function split(rows: Uint32Array, by: (Column | { bucket: (row: number) => number; buckets: number })[]) {
     let at = rows
     let group = new Uint32Array(rows.length)
     let ids: number[][] = [[]]
     for (const c of by) {
       const next = new Map<number, number>()
+      const most = 'bucket' in c ? c.buckets : c.strings.length
       const nextIds: number[][] = []
       const nextAt: number[] = []
       const nextGroup: number[] = []
       const put = (i: number, id: number) => {
-        const key = group[i] * 2 ** 32 + id
+        const key = group[i] * most + id
         let g = next.get(key)
         if (g === undefined) {
           next.set(key, (g = nextIds.length))
@@ -313,7 +351,7 @@ export function runPipe(stages: Stage[], entries: Uint32Array, log: Source): { e
       if (a.does === 'dc') return seen.map((s) => s.size)
       return seen.map((s) => [...s].slice(0, 100).map((id) => c.strings[id]).sort().join(', ') + (s.size > 100 ? `, and ${s.size - 100} more` : ''))
     }
-    const numbers = c.strings.map(number)
+    const numbers = c.strings.map(readNumber)
     const all = Array.from({ length: groups }, (): number[] => [])
     for (let i = 0; i < at.length; i++) {
       const v = c.values ? NaN : numbers[idOf(c, at[i])]
@@ -327,7 +365,8 @@ export function runPipe(stages: Stage[], entries: Uint32Array, log: Source): { e
       v.sort((x, y) => x - y)
       if (a.does === 'min') return v[0]
       if (a.does === 'max') return v[v.length - 1]
-      const share = a.does === 'median' ? 0.5 : Number(a.does.slice(1)) / 100
+      if (a.does === 'median') return (v[(v.length - 1) >> 1] + v[v.length >> 1]) / 2
+      const share = Number(a.does.slice(1)) / 100
       return v[Math.max(0, Math.ceil(share * v.length) - 1)]
     })
   }
@@ -349,32 +388,38 @@ export function runPipe(stages: Stage[], entries: Uint32Array, log: Source): { e
       }
       case 'where':
         for (const t of s.tests) {
+          if (isTime(t.column)) {
+            const passes = timeTest(t)
+            entries = entries.filter((r) => passes(log.time[r]))
+            continue
+          }
           const c = column(t.column)
-          const good = c.strings.map((v) => compare(v, t))
+          const good = c.strings.map((v) => (t.sign === '==' ? v === t.value : compare(v, t.sign, t.value)))
           entries = entries.filter((r) => (c.values ? c.values[c.key[r]].some((v) => good[v]) : good[idOf(c, r)]))
         }
         break
       case 'head':
-        entries = entries.subarray(0, s.count)
+        entries = entries.subarray(Math.max(0, entries.length - s.count))
         break
       case 'tail':
-        entries = entries.subarray(Math.max(0, entries.length - s.count))
+        entries = entries.subarray(0, s.count)
         break
       case 'dedup': {
         const columns = s.fields.map(column)
         const seen = new Set<string>()
-        entries = entries.filter((r) => {
+        const isNew = (r: number) => {
           const key = columns.map((c) => (c.values ? c.key[r] : idOf(c, r)))
           if (key.some((k) => k <= BLANK)) return false
           const id = key.join(' ')
-          return !seen.has(id) && seen.add(id)
-        })
+          return !seen.has(id) && !!seen.add(id)
+        }
+        entries = entries.toReversed().filter(isNew).reverse()
         break
       }
       case 'rex': {
         const from = column(s.from)
         // Once for each different text, and only for those in the entries left.
-        const names = [...new Set([...s.pattern.source.matchAll(/\(\?<(\w+)>/g)].map((m) => m[1]))]
+        const names = namesIn(s.pattern)
         const made = names.map(() => ({ strings: ['', ''], ids: new Map([['', BLANK]]), value: new Uint32Array(from.strings.length).fill(BLANK) }))
         const done = new Uint8Array(from.strings.length)
         for (const r of entries) {
@@ -397,8 +442,8 @@ export function runPipe(stages: Stage[], entries: Uint32Array, log: Source): { e
       case 'table': {
         const columns = s.fields.map((f) => (isTime(f) ? null : column(f)))
         table = {
-          columns: s.fields.map((name, i) => ({ name, type: columns[i] ? 'text' : 'time' })),
-          rows: Array.from(entries, (r) => columns.map((c) => (c ? text(c, r) : log.time[r]))),
+          columns: s.fields.map(keyColumn),
+          rows: Array.from(entries.toReversed(), (r) => columns.map((c) => (c ? text(c, r) : log.time[r]))),
           total: entries.length,
           span: null,
         }
@@ -411,7 +456,7 @@ export function runPipe(stages: Stage[], entries: Uint32Array, log: Source): { e
         const values = s.aggregates.map((a) => aggregate(a, at, group, groups))
         const rows = Array.from({ length: groups }, (_, g): Cell[] => [...by.map((c, k) => c.strings[ids[g][k]]), ...values.map((v) => v[g])])
         table = {
-          columns: [...s.by.map((name): TableColumn => ({ name, type: 'text' })), ...s.aggregates.map((a): TableColumn => ({ name: a.as, type: typeOf(a) }))],
+          columns: [...s.by.map(keyColumn), ...s.aggregates.map((a): TableColumn => ({ name: a.as, type: typeOf(a) }))],
           rows: order(rows, by.map((_, k) => ({ at: k, down: false }))),
           total: rows.length,
           span: null,
@@ -425,7 +470,7 @@ export function runPipe(stages: Stage[], entries: Uint32Array, log: Source): { e
         const counts = aggregate({ does: 'count', of: null, as: '' }, group, group, ids.length) as number[]
         const rows = ids.map(([id], g): Cell[] => [c.strings[id], counts[g], (counts[g] / Math.max(1, group.length)) * 100])
         table = {
-          columns: [{ name: s.field, type: 'text' }, { name: 'count', type: 'number' }, { name: 'percent', type: 'percent' }],
+          columns: [keyColumn(s.field), { name: 'count', type: 'number' }, { name: 'percent', type: 'percent' }],
           rows: order(rows, [{ at: 1, down: s.does === 'top' }, { at: 0, down: false }]).slice(0, s.limit),
           total: Math.min(s.limit, rows.length),
           span: null,
@@ -443,17 +488,18 @@ export function runPipe(stages: Stage[], entries: Uint32Array, log: Source): { e
   return { entries, table }
 
   function timechart(s: Stage & { does: 'timechart' }, rows: Uint32Array): Table {
-    if (rows.length === 0) return { columns: [{ name: '_time', type: 'time' }], rows: [], total: 0, span: s.span ?? 1 }
+    if (rows.length === 0) return { columns: [{ name: '_time', type: 'time', by: '_time' }], rows: [], total: 0, span: s.span ?? 1 }
     const [from, to] = [log.time[rows[0]], log.time[rows[rows.length - 1]]]
     const span = s.span ?? log.span(from, to)
     const barOf = (ms: number) => Math.floor((ms + log.ahead) / span)
     const start = barOf(from)
     const bars = barOf(to) - start + 1
     if (bars > MAX_ROWS) throw new QueryError(`That span gives ${bars.toLocaleString('en')} bars. Use a longer one.`)
-    const bucket = { bucket: (r: number) => barOf(log.time[r]) - start }
+    const bucket = { bucket: (r: number) => barOf(log.time[r]) - start, buckets: bars }
     const empty = (a: Aggregate) => (a.does === 'count' || a.does === 'dc' || a.does === 'sum' ? 0 : null)
     const out = Array.from({ length: bars }, (_, i): Cell[] => [(start + i) * span - log.ahead])
-    const columns: TableColumn[] = [{ name: '_time', type: 'time' }]
+    const columns: TableColumn[] = [{ name: '_time', type: 'time', by: '_time' }]
+    let omitted = 0
     if (s.by === null) {
       const { at, group, ids } = split(rows, [bucket])
       for (const a of s.aggregates) {
@@ -470,6 +516,7 @@ export function runPipe(stages: Stage[], entries: Uint32Array, log: Source): { e
       const kept = [...sizes].sort((x, y) => y[1] - x[1]).slice(0, SERIES).map(([id]) => id)
       const adds = a.does === 'count' || a.does === 'sum' // others can't be added up
       const other = adds && sizes.size > kept.length
+      if (!adds) omitted = sizes.size - kept.length
       for (const id of kept) columns.push({ name: c.strings[id], type: typeOf(a) })
       if (other) columns.push({ name: 'OTHER', type: 'number' })
       for (const row of out) for (let k = 1; k < columns.length; k++) row.push(empty(a))
@@ -479,21 +526,18 @@ export function runPipe(stages: Stage[], entries: Uint32Array, log: Source): { e
         else if (other) out[ids[g][0]][kept.length + 1] = (out[ids[g][0]][kept.length + 1] as number) + ((v as number) ?? 0)
       })
     }
-    return { columns, rows: out, total: bars, span }
+    return { columns, rows: out, total: bars, span, ...(s.by !== null && { series: s.by }), ...(omitted && { omitted }) }
   }
 }
 
-function compare(value: Cell, { sign, value: wanted }: { sign: string; value: string }): boolean {
-  if (value === null || value === '') return false
-  const [a, b] = [typeof value === 'number' ? value : number(value), number(wanted)]
-  const order = Number.isNaN(a) || Number.isNaN(b) ? collator.compare(String(value), wanted) : a - b
-  if (sign === '=') return order === 0
-  if (sign === '!=') return order !== 0
-  if (sign === '<') return order < 0
-  if (sign === '<=') return order <= 0
-  return sign === '>' ? order > 0 : order >= 0
-}
 const collator = new Intl.Collator('en', { sensitivity: 'base', numeric: true })
+
+/** Compares times with one as the log writes it. */
+function timeTest({ sign, value }: Test): (ms: number | null) => boolean {
+  const wanted = readStamp(value)
+  if (Number.isNaN(wanted)) throw new QueryError('Write a time as the log does, such as "2026-01-05 09:00:00,123".')
+  return (ms) => ms !== null && compare(ms, sign, String(wanted))
+}
 
 function order(rows: Cell[][], keys: { at: number; down: boolean }[]): Cell[][] {
   return rows.sort((x, y) => {
@@ -530,11 +574,19 @@ function onTable(s: Stage, t: Table): Table {
       return give(t.rows.slice(-s.count))
     case 'where': {
       const tests = s.tests.map((x) => ({ ...x, at: at(x.column) }))
-      return give(t.rows.filter((r) => tests.every((x) => compare(r[x.at], x))))
+      const checks = tests.map((x) => {
+        const { type } = t.columns[x.at]
+        if (type === 'time') return timeTest(x)
+        return (v: Cell) => (x.sign === '==' && typeof v === 'string' ? v === x.value : compare(v, x.sign, x.value))
+      })
+      return give(t.rows.filter((r) => tests.every((x, i) => checks[i](r[x.at] as never))))
     }
     case 'table': {
       const picks = s.fields.map(at)
-      return { ...t, columns: picks.map((i) => t.columns[i]), rows: t.rows.map((r) => picks.map((i) => r[i])), span: null }
+      // Without all it was split by, a row no longer tells which entries it stands for.
+      const whole = t.columns.every((c, i) => !c.by || picks.includes(i))
+      const columns = picks.map((i) => (whole ? t.columns[i] : { name: t.columns[i].name, type: t.columns[i].type }))
+      return { ...t, columns, rows: t.rows.map((r) => picks.map((i) => r[i])), span: null }
     }
     case 'dedup': {
       const picks = s.fields.map(at)

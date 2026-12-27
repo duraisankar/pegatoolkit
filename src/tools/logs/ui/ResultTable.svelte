@@ -3,9 +3,8 @@
   import { download } from '#shared/ui/download.ts'
   import Icon from '#shared/ui/Icon.svelte'
   import ShowMore from '#shared/ui/ShowMore.svelte'
-  import { fieldNamed } from '../core/fields.ts'
+  import { behindRow } from '../core/behind.ts'
   import type { Cell, Table } from '../core/pipe.ts'
-  import { quote, setField } from '../core/query.ts'
   import { when } from './format.ts'
   import { logs } from './state.svelte.ts'
   import { tableCsv } from './table-csv.ts'
@@ -36,23 +35,14 @@
     if (type === 'percent') return `${(v as number).toFixed(1)}%`
     return typeof v === 'number' ? v.toLocaleString('en', { maximumFractionDigits: 2 }) : v
   }
-  /** Fields whose values can be searched for. Columns made by a command are not among them. */
-  const fields = $derived(table.columns.map((c) => (c.type === 'text' ? fieldNamed(c.name) : undefined)))
-  const canDrill = $derived(table.span !== null || fields.some(Boolean))
-  function drill(row: Cell[]) {
-    let query = logs.searchPart
-    fields.forEach((f, i) => {
-      if (f && row[i]) query = f === 'rule' ? `${query} rule=${quote(String(row[i]))}` : setField(query, f, [String(row[i])])
-    })
-    const at = row[0] as number
-    logs.drill(query, table.span !== null ? [at, at + table.span - 1] : logs.range)
-  }
+  const canDrill = $derived(table.columns.some((c) => c.by))
 </script>
 
 <div class="min-h-0 flex-1 overflow-auto">
   {#if table.span !== null && table.rows.length > 0}<TimeChart {table} {stacked} />{/if}
   <div class="flex items-center gap-3 px-4 py-2">
     <span class="text-soft">{table.total.toLocaleString('en')} {table.total === 1 ? 'row' : 'rows'}{table.total > table.rows.length ? `, the first ${table.rows.length.toLocaleString('en')} are here` : ''}</span>
+    {#if table.omitted}<span class="text-warn">{table.omitted.toLocaleString('en')} more {table.omitted === 1 ? 'value' : 'values'} of {table.series} {table.omitted === 1 ? 'is' : 'are'} not in this chart. It has those with the most entries.</span>{/if}
     <button class="btn" disabled={table.rows.length === 0} onclick={() => download(tableCsv({ ...table, rows }), 'log-table.csv')}><Icon name="save" />Save as CSV</button>
   </div>
   <table class="min-w-1/2 border-collapse">
@@ -75,7 +65,10 @@
               {:else}{show(r[i], c.type)}{/if}
             </td>
           {/each}
-          {#if canDrill}<td class="px-2 py-1"><button class="text-accent whitespace-nowrap hover:underline" onclick={() => drill(r)}>Show entries</button></td>{/if}
+          {#if canDrill}
+            {const behind = $derived(behindRow(logs.query, table, r, logs.range))}
+            <td class="px-2 py-1">{#if behind}<button class="text-accent whitespace-nowrap hover:underline" onclick={() => logs.drill(behind.query, behind.range)}>Show entries</button>{/if}</td>
+          {/if}
         </tr>
       {:else}
         <tr><td class="text-soft px-4 py-3" colspan={table.columns.length + 1}>Nothing to show.</td></tr>

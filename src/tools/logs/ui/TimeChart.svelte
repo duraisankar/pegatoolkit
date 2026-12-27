@@ -1,5 +1,6 @@
 <!-- What timechart makes: columns stacked over time for counts, lines for other numbers. -->
 <script lang="ts">
+  import { behindRow } from '../core/behind.ts'
   import { KINDS, kindOf } from '../core/fields.ts'
   import type { Table } from '../core/pipe.ts'
   import { duration, roundUp, short, tickLabel, timeTicks, when } from './format.ts'
@@ -61,6 +62,10 @@
     })
     return out
   })
+  function open() {
+    const behind = table.rows[over] && behindRow(logs.query, table, table.rows[over], logs.range)
+    if (behind) logs.drill(behind.query, behind.range)
+  }
   const swatch = (colour: string) => colour.split(' ')[2]
 </script>
 
@@ -92,7 +97,7 @@
       title="Show the entries of this time"
       onpointermove={(e) => (over = Math.min(table.rows.length - 1, Math.floor((e.clientX - e.currentTarget.getBoundingClientRect().left) / slot)))}
       onpointerleave={() => (over = -1)}
-      onclick={() => over >= 0 && logs.drill(logs.searchPart, [table.rows[over][0] as number, (table.rows[over][0] as number) + span - 1])}
+      onclick={open}
     >
       {#if over >= 0}<span class="bg-ink/10 absolute inset-y-0" style:left="{over * slot}px" style:width="{slot}px"></span>{/if}
     </div>

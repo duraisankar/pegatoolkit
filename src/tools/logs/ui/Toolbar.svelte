@@ -6,7 +6,6 @@
   import ExportMenu from '#shared/ui/ExportMenu.svelte'
   import Icon, { type IconName } from '#shared/ui/Icon.svelte'
   import Menu from '#shared/ui/Menu.svelte'
-  import { COLUMNS } from './columns.ts'
   import { bytes, count } from './format.ts'
   import { logs, type View } from './state.svelte.ts'
 
@@ -16,6 +15,8 @@
 
   const VIEWS: [View, IconName, string][] = [['list', 'logs', 'List'], ['groups', 'groups', 'Groups']]
   const views = $derived<[View, IconName, string][]>(logs.result?.table ? [VIEWS[0], ['table', 'table', 'Table'], ...VIEWS.slice(1)] : VIEWS)
+  const leftOut = $derived(info.shared.reduce((n, s) => n + (s.unsure ? 0 : s.entries), 0))
+  const undated = $derived(info.files.filter((f) => !f.dated))
   const found = $derived(logs.result?.count ?? 0)
 
   async function save() {
@@ -42,6 +43,22 @@
             <ul class="max-h-80 w-96 space-y-2 overflow-y-auto p-3">
               {#each info.skipped as s, i (i)}<li><p class="font-semibold wrap-anywhere">{s.name}</p><p class="text-soft">{s.why}</p></li>{/each}
             </ul>
+          </Menu>{/if}{#if info.shared.length},
+          <Menu label="Entries that several files have" class="text-warn hover:underline">
+            {#snippet button()}{#if leftOut}{count(leftOut, 'repeated entry', 'repeated entries')} left out{:else}Some entries may be repeated{/if}{/snippet}
+            <div class="w-96 space-y-2 p-3">
+              <p>These files have some of the same entries.</p>
+              <ul class="max-h-80 space-y-2 overflow-y-auto">
+                {#each info.shared as s, i (i)}<li><p class="font-semibold wrap-anywhere">{s.kept}</p><p class="font-semibold wrap-anywhere">{s.other}</p><p class="text-soft">{count(s.entries, 'entry', 'entries')} in both, {#if s.unsure}but they may really have been logged twice, so they are listed for each file.{:else}listed and counted once.{/if}</p></li>{/each}
+              </ul>
+            </div>
+          </Menu>{/if}{#if undated.length},
+          <Menu label="Files without times" class="text-warn hover:underline">
+            {#snippet button()}{count(undated.length, 'file', 'files')} without times{/snippet}
+            <div class="w-96 space-y-2 p-3">
+              <p>No time could be read in these files, so their entries are listed at the start of the log.</p>
+              <ul class="max-h-80 overflow-y-auto">{#each undated as f, i (i)}<li class="font-semibold wrap-anywhere">{f.name}</li>{/each}</ul>
+            </div>
           </Menu>{/if}
       </p>
     </div>
@@ -64,7 +81,7 @@
       texts={[{ name: 'Copy text', hint: 'To paste in an AI assistant or elsewhere', copy: () => logs.copy(logs.client!.ask('text')) }]}
     />
     <DisplayMenu settings={logs.settings} saves="the columns with their order and widths, whether messages are cut to fit, the time zone, and whether the newest come first">
-      <ColumnList all={COLUMNS} choices={logs.display.columns} toggled={() => logs.reloadRows()} />
+      <ColumnList all={logs.allColumns} choices={logs.display.columns} toggled={() => logs.reloadRows()} />
     </DisplayMenu>
   </div>
 </header>

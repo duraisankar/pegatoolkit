@@ -149,6 +149,18 @@ export class IdList {
   get(at: number): number {
     return this.#ids[at]
   }
+  /** Leaves out the numbers whose place does not pass. */
+  keep(passes: (at: number) => boolean) {
+    let to = 0
+    for (let i = 0; i < this.count; i++) if (passes(i)) this.#ids[to++] = this.#ids[i]
+    this.count = to
+  }
+  /** Whether another list has the same numbers. */
+  isSame(other: IdList): boolean {
+    if (other.count !== this.count) return false
+    for (let i = 0; i < this.count; i++) if (this.#ids[i] !== other.#ids[i]) return false
+    return true
+  }
   /** The first `count`. The one after them becomes the first of the list. */
   take(count: number): Ids {
     const out = this.#ids.slice(0, count)

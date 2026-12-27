@@ -27,8 +27,8 @@ export const tool: Tool = {
     ],
   },
   page: {
-    title: 'Log viewer for Pega: open PegaRULES logs in your browser',
-    description: 'Free online viewer for PegaRULES log files. Open the zip from all nodes in your browser to search, filter and group errors. Nothing is uploaded.',
+    title: 'Log viewer for Pega: open PegaRULES and alert logs',
+    description: 'Free online viewer for PegaRULES, alert, security event and data flow logs. Open the zip in your browser to search and group errors. Nothing is uploaded.',
     share: {
       title: 'Open PegaRULES logs in your browser',
       text: 'Search, filter and group the errors of all your Pega nodes at once. Free, and nothing is uploaded.',
@@ -37,12 +37,13 @@ export const tool: Tool = {
     },
     app: {
       name: 'Log viewer for Pega',
-      description: 'Opens PegaRULES log files in the browser, from one node or many, without uploading them.',
+      description: 'Opens PegaRULES, alert, security event and data flow logs in the browser, from one node or many, without uploading them.',
       screenshot: '/screenshot-logs.webp',
       features: [
         'Logs of all nodes merged in time order',
         'Search language with facets and a histogram',
         'Repeated errors grouped with their root cause',
+        'Alerts and security events with each value named',
         'Everything one requestor, user or thread did',
         'Export as text, or copy to the clipboard',
       ],

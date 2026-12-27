@@ -1,7 +1,7 @@
 import { EMPTY_ID, grow, IdList, type Ids, idsFor, Interner } from '#shared/core/interner.ts'
 import { release } from '#shared/core/release.ts'
 import { type FieldId, kindOf, KINDS } from './fields.ts'
-import { requestorType, tierOf } from './meaning.ts'
+import { logOf, requestorType, tierOf } from './meaning.ts'
 import { Texts } from './texts.ts'
 import { type Batch, LISTS, NUMBERS, record, TEXTS, VALUES } from './writer.ts'
 
@@ -25,6 +25,8 @@ export interface LogFile {
   node: string
   size: number
   entries: number
+  /** Whether any of its entries has a time. The others are put at the start of the log. */
+  dated: boolean
 }
 
 /** All entries of all files, in time order. An entry is a line with a time and the lines below it. The files are not kept. */
@@ -35,6 +37,8 @@ export interface Log {
   files: LogFile[]
   /** ms since 1970, reading the file's time as UTC. */
   time: Float64Array
+  /** Entries that have no time in the file, such as a last line that was cut off. They have that of the entry next to them. */
+  undated: Set<number>
   /** Index in KINDS. */
   kind: Uint8Array
   /** Where the entry is: its file, its bytes there, and its first line. */
@@ -49,6 +53,8 @@ export interface Log {
   below: Ids
   messages: Texts
   bodies: Texts
+  /** What the line says of where a request came from, to find text in. Its parts are fields too. */
+  context: Column
   columns: Record<Exclude<FieldId, 'group'>, Column> & { group?: Column }
 }
 
@@ -59,6 +65,16 @@ export class Rows {
   get count() {
     return this.ids.start.count
   }
+  /** Leaves out the entries that do not pass. */
+  keep(passes: (row: number) => boolean) {
+    let to = 0
+    for (let i = 0; i < this.count; i++) if (passes(i)) this.time[to++] = this.time[i]
+    for (const k of LISTS) this.ids[k].keep(passes)
+  }
+  release() {
+    release(this.time)
+    for (const k of LISTS) this.ids[k].release()
+  }
 }
 /** A file that was read to its end. */
 export interface Whole {
@@ -67,6 +83,14 @@ export interface Whole {
   size: number
   lines: number
   rows: Rows
+}
+
+/** Whether two files have the same entries, as when one was opened twice. */
+export function isSame(a: Whole, b: Whole): boolean {
+  const { count } = a.rows
+  if (count === 0 || b.rows.count !== count || a.size !== b.size || a.lines !== b.lines) return false
+  for (let i = 0; i < count; i++) if (!Object.is(a.rows.time[i], b.rows.time[i])) return false
+  return LISTS.every((k) => a.rows.ids[k].isSame(b.rows.ids[k]))
 }
 
 /** Puts the log together from batches, in whatever order they come. */
@@ -103,7 +127,8 @@ export class LogBuilder {
   async finish(whole: Whole[]): Promise<Log> {
     for (const k of TEXTS) await this.#texts[k].finish()
     const count = whole.reduce((n, f) => n + f.rows.count, 0)
-    const files: LogFile[] = whole.map(({ name, node, size, rows }) => ({ name, node, size, entries: rows.count }))
+    const files: LogFile[] = whole.map(({ name, node, size, rows }) => ({ name, node, size, entries: rows.count, dated: true }))
+    const undated: number[] = []
     const unordered = new Float64Array(count)
     const fileOf = idsFor(count, files.length)
     let first = 0
@@ -111,15 +136,28 @@ export class LogBuilder {
       const { time } = whole[n].rows
       unordered.set(time.subarray(0, f.entries), first)
       release(time)
-      // Entries without a time go with the one after them.
-      for (let i = first + f.entries - 1, next = 0; i >= first; i--) {
-        if (Number.isNaN(unordered[i])) unordered[i] = next
-        else next = unordered[i]
-      }
+      // Entries without a time go with the one after them, or at the end of a file with the one before.
+      const last = first + f.entries - 1
+      let near = NaN
+      f.dated = f.entries === 0 || !unordered.subarray(first, last + 1).every(Number.isNaN)
+      if (f.dated) for (let i = first; i <= last; i++) if (Number.isNaN(unordered[i])) undated.push(i)
+      const settle = (i: number) => (Number.isNaN(unordered[i]) ? (unordered[i] = near) : (near = unordered[i]))
+      for (let i = last; i >= first; i--) settle(i)
+      for (let i = first; i <= last; i++) settle(i)
       fileOf.fill(n, first, (first += f.entries))
     })
+    // A file without any time goes first.
+    const start = unordered.reduce((a, t) => (t < a ? t : a), Infinity)
+    for (let i = 0; i < count; i++) if (Number.isNaN(unordered[i])) unordered[i] = Number.isFinite(start) ? start : 0
     const order = timeOrder(unordered, count)
     const time = order ? Float64Array.from(order, (i) => unordered[i]) : unordered
+    // Few, so looking for each is no work.
+    const without = new Set(undated)
+    if (order && without.size) {
+      without.clear()
+      const wanted = new Set(undated)
+      for (let i = 0; i < count; i++) if (wanted.has(order[i])) without.add(i)
+    }
     const inOrder = (all: Ids, limit: number): Ids => {
       if (!order) return all
       const out = idsFor(count, limit)
@@ -136,7 +174,7 @@ export class LogBuilder {
     const most = Math.max(...whole.map((f) => Math.max(f.size, f.lines))) + 1
     const file = inOrder(fileOf, files.length)
     const texts = record(TEXTS, (k) => column(k, this.#texts[k].count))
-    const { rules, ...written } = record(VALUES, (k): Column => {
+    const { rules, context, ...written } = record(VALUES, (k): Column => {
       const strings = this.#values[k].finish()
       return { strings, key: column(k, strings.length) }
     })
@@ -154,14 +192,17 @@ export class LogBuilder {
       lines: whole.reduce((n, f) => n + f.lines, 0),
       files,
       time,
+      undated: without,
       kind: Uint8Array.from(level.key, (id) => kinds[id]),
       file,
       ...record(NUMBERS, (k) => column(k, most)),
       ...texts,
       messages: this.#texts.message,
       bodies: this.#texts.body,
+      context,
       columns: {
         ...written,
+        log: derived(file, files.map((f) => logOf(f.name))),
         node: derived(file, nodes),
         tier: derived(file, nodes, tierOf),
         file: derived(file, files.map((f) => f.name)),

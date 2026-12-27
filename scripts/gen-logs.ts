@@ -1,5 +1,5 @@
-// Writes synthetic PegaRULES logs, one for each node: node scripts/gen-logs.ts <folder> [sizeMB=20] [nodes=4]
-import { createWriteStream, mkdirSync } from 'node:fs'
+// Writes synthetic logs, for each node a PegaRULES log and small alert, security event and data flow logs: node scripts/gen-logs.ts <folder> [sizeMB=20] [nodes=4]
+import { createWriteStream, mkdirSync, writeFileSync } from 'node:fs'
 import { once } from 'node:events'
 import { join } from 'node:path'
 
@@ -32,9 +32,11 @@ const stacks = Array.from({ length: 40 }, (_, k) => {
 
 mkdirSync(out, { recursive: true })
 let entries = 0
+const nodes: string[] = []
 for (let n = 0; n < Number(nodeCount); n++) {
   const tier = n % 3 === 2 ? 'batch' : 'web'
   const node = `pega-${tier}-7d9c5b6f4a-${text(5, 'bcdfghjklmnpqrstvwxz2456789')}`
+  nodes.push(node)
   const file = createWriteStream(join(out, `${node}.pega-web-tomcat.PegaRULES.log`))
   let ms = Date.UTC(2026, 0, 5, 8) + int(60_000)
   let status = ms
@@ -79,4 +81,34 @@ for (let n = 0; n < Number(nodeCount); n++) {
   file.end(buf.join(''))
   await once(file, 'finish')
 }
-console.log(`${entries} entries in ${nodeCount} files, ${mb} MB`)
+
+// The other logs of each node, laid out as in Pega Cloud.
+const ALERTS: [id: string, limit: number, text: (ms: string) => string][] = [
+  ['PEGA0001', 1000, (ms) => `HTTP interaction has exceeded the elapsed time alert threshold of 1,000 ms: ${ms} ms.`],
+  ['PEGA0005', 500, (ms) => `Database operation took more than the threshold of 500 ms: ${ms} ms\tSQL: SELECT "PC0".pyid AS "pyID" FROM data.orders "PC0" WHERE "PC0".status = ?`],
+  ['EXCP0001', 0, () => `[MSG][Unable to load the order][STACK][${pick(stacks).replaceAll('\n', '<CR>')}<CR>][EXCEPTION-HASH][${pick(HASHES)}]`],
+]
+const STATUSES = ['READY', 'PENDING_ASSIGNMENT', 'IN_PROGRESS', 'STOPPED']
+for (const node of nodes) {
+  const lines: Record<string, string[]> = { 'PegaRULES-ALERT': [], 'PegaRULES-SECURITYEVENT': [], PegaDATAFLOW: [] }
+  for (let i = 0, ms = Date.UTC(2026, 0, 5, 8); i < 300; i++) {
+    ms += int(240_000)
+    const p = pick(people)
+    const time = new Date(ms).toISOString().replace('T', ' ').replace('.', ',').slice(0, 23)
+    const add = (log: string, level: string, logger: string, who: string, message: string) => {
+      lines[log].push(`${time} [${fit(`http-nio-8080-exec-${int(200)}`, 20)}] [${fit('STANDARD', 10)}] [${fit('', 20)}] [${fit(p.app, 20)}] (${fit(logger, 30)}) ${level.padEnd(5)} ${who} - ${message}\n`)
+      entries++
+    }
+    const who = `shop.example|${p.ip} ${p.req} ${p.user}`
+    const [id, limit, text] = pick(ALERTS)
+    const took = limit && limit + int(4000)
+    const values = [`${time} GMT`, 8, id, took, limit, node, 'NA', 'NA', p.req, p.user, 'OrderDemo-Work', p.app, hex(32), 'N', int(90), p.req, i, 'http-nio-8080-exec-1', 'STANDARD', 'com.pega.pegarules.data.internal.access.DatabaseImpl', `shop.example|${p.ip}`, 'Activity=ReloadSection', `Rule-Obj-Activity:${pick(RULES).name}`, 'NA', 'NA', 'false', 'NA', '', 'NA', 'pxRDBIOCount=11;pxRDBIOElapsed=0.04', 'OrderDemo-Work-Order', 'pyWorkPage', 'NA', 'NA', 'NA', 'NA']
+    add('PegaRULES-ALERT', 'ALERT', 'com.pega.pegarules.data.internal.access.DatabaseImpl', who, [...values, text(took.toLocaleString('en')), ''].join('*'))
+    const failed = rnd() < 0.2
+    add('PegaRULES-SECURITYEVENT', 'INFO', 'com.pega.pegarules.session.internal.mgmt.SecurityEventLogger', who, JSON.stringify({ appName: p.app.split(':')[0], eventCategory: 'Authentication event', eventType: pick(['Login', 'Logoff']), id: hex(32), ipAddress: p.ip, ...(failed && { message: 'The password is not right' }), nodeID: node, operatorID: p.user, outcome: failed ? 'Failure' : 'Success', tenantID: 'shared', timeStamp: 'x' }))
+    const at = int(3)
+    add('PegaDATAFLOW', 'INFO', '.DataFlowDiagnosticsFileLogger', '  ', JSON.stringify({ type: '.RunStatusTransitionMessage', senderNodeId: node, timestamp: ms, messageId: hex(32), runId: pick(['OrderEvents', 'OrderIndexer']), previousStatus: STATUSES[at], newStatus: STATUSES[at + 1], originator: 'AssignPartitionsTask', reason: 'Run is in progress' }))
+  }
+  for (const [log, all] of Object.entries(lines)) writeFileSync(join(out, `${node}.pega-web-tomcat.${log}.log`), all.join(''))
+}
+console.log(`${entries} entries of ${nodeCount} nodes, ${mb} MB of PegaRULES logs`)

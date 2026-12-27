@@ -9,11 +9,12 @@ import { Opening, type Told } from '#shared/ui/opening.svelte.ts'
 import { Settings } from '#shared/ui/settings.svelte.ts'
 import type { Facet, Range, Result, Row } from '../core/engine.ts'
 import { FIELD, FIELDS, type Field, type FieldId, type Kind, kindOf } from '../core/fields.ts'
+import { entriesOf } from '../core/behind.ts'
 import { addText, highlights, matcher, picked, quote, setField, splitPipe } from '../core/query.ts'
 import { isZone, toShown, type Zones } from '../core/zone.ts'
 import type { Calls, LogInfo, Progress } from '../workers/log.worker.ts'
 import LogWorker from '../workers/log.worker.ts?worker'
-import { COLUMNS } from './columns.ts'
+import { columnsFor } from './columns.ts'
 
 const DEMO = 'demo-logs.zip'
 interface Display {
@@ -91,18 +92,17 @@ class LogState {
   )
   display = this.settings.display
   layout = this.settings.layout
-  columns = $derived(inOrder(COLUMNS, this.display.columns.order).filter((c) => isShown(this.display.columns, c)))
+  /** All columns there are, shown or not. */
+  allColumns = $derived(columnsFor((this.info?.logs.length ?? 0) > 1))
+  columns = $derived(inOrder(this.allColumns, this.display.columns.order).filter((c) => isShown(this.display.columns, c)))
   /** What to ask for with each row. Its message always comes along. */
   #fields = $derived(this.columns.map((c) => c.id).filter((id) => id !== 'message'))
-  facetFields = FIELDS.filter((f: Field) => f.facet)
   facets = $derived(new Map<FieldId, Facet>(this.result?.facets.map((f) => [f.field, f])))
   /** The time that the histogram covers. */
   window: Range = $derived(this.range ?? this.info?.extent ?? [0, 1])
 
-  /** The query without its commands. */
-  searchPart = $derived(partsOf(this.query)[0])
-  /** Its commands, or null without any. */
-  #commands = $derived(partsOf(this.query)[1])
+  /** The commands of the query, or null without any. */
+  #commands = $derived(commandsOf(this.query))
   /** The commands that `view` was chosen for. */
   #settled: string | null = null
 
@@ -291,7 +291,7 @@ class LogState {
   async choices(f: FieldId, find: string, limit: number): Promise<Omit<Facet, 'field'>> {
     try {
       // Picking a value replaces a query that can't be run.
-      return await this.client!.ask('choices', this.queryError ? '' : this.searchPart, this.range && [...this.range], f, find, limit)
+      return await this.client!.ask('choices', this.queryError ? '' : this.query, this.range && [...this.range], f, find, limit)
     } catch (e) {
       this.error = explain(e as Error, FAILURES)
       return { values: [], total: 0 }
@@ -307,6 +307,9 @@ class LogState {
   addText(text: string, not = false) {
     return this.setQuery(addText(this.query, text, not))
   }
+
+  /** The filters to show. One that the query uses stays, so that it can be cleared. */
+  facetFields = $derived(FIELDS.filter((f: Field) => f.facet && (this.info?.filters.includes(f.id as FieldId) || this.isPicked(f.id as FieldId))))
 
   /** The levels of the log that are drawn as one kind, such as ERROR and FATAL. */
   levelsOf = (kind: Kind) => this.info?.levels.filter((l) => kindOf(l) === kind) ?? []
@@ -387,7 +390,13 @@ class LogState {
   /** Shows what a file has before and after an entry. */
   surroundings(row: number, file: string) {
     this.selected = row
-    return this.follow('file', file)
+    this.#remember()
+    this.range = null
+    this.view = 'list'
+    // Entries that several files had are listed with one of them, so without the others there would be a gap.
+    const files = new Set([file])
+    for (const f of files) for (const { kept, other, unsure } of this.info!.shared) if (!unsure && (f === kept || f === other)) files.add(kept).add(other)
+    return this.setQuery(setField('', 'file', [...files]))
   }
   /** Shows what all nodes logged shortly before and after an entry. */
   nearby(row: number, time: number, by: number) {
@@ -401,7 +410,13 @@ class LogState {
   countBy(f: FieldId) {
     this.#remember()
     this.view = 'table'
-    return this.setQuery(`${this.searchPart} | stats count by ${f} | sort -count`)
+    let entries = ''
+    try {
+      entries = entriesOf(this.query)
+    } catch {
+      // A query that can't be run finds nothing to count, so all entries are.
+    }
+    return this.setQuery(`${entries} | stats count by ${f} | sort -count`)
   }
   /** Shows the entries of a group, or what a line of a table stands for. */
   drill(query: string, range = this.range) {
@@ -412,13 +427,11 @@ class LogState {
   }
 }
 
-/** The search and the commands of a query. */
-function partsOf(query: string): [search: string, commands: string | null] {
+function commandsOf(query: string): string | null {
   try {
-    const [search, commands] = splitPipe(query)
-    return [search.trim(), commands && commands.trim()]
+    return splitPipe(query)[1]?.trim() ?? null
   } catch {
-    return ['', null]
+    return null
   }
 }
 

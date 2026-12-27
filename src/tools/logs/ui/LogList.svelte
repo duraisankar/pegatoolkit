@@ -8,10 +8,10 @@
   import { HEAD, ROW, Scroller } from '#shared/ui/scroller.svelte.ts'
   import { wordAt } from '../core/entry.ts'
   import { KINDS, kindOf } from '../core/fields.ts'
-  import { matcher, picked } from '../core/query.ts'
+  import { doubts, matcher, picked } from '../core/query.ts'
   import { brief, type LogColumn, sorted, TIME_WIDTH } from './columns.ts'
   import { actionsFor, fieldsFor, type Target } from './entry-actions.ts'
-  import { BARS, INKS, ROW_TINTS, when } from './format.ts'
+  import { BARS, INKS, ROW_TINTS, UNDATED, when } from './format.ts'
   import Marks from './Marks.svelte'
   import { logs } from './state.svelte.ts'
 
@@ -193,7 +193,7 @@
           oncontextmenu={(e) => options(e, place)}
         >
           {#if row}
-            <div class="flex h-full min-w-0 items-center gap-2 pl-1.5" role="gridcell"><span class="h-4.5 w-1 shrink-0 rounded-xs {BARS[KINDS[row.kind]]}" aria-hidden="true"></span><span class="truncate">{when(row.time)}</span></div>
+            <div class="flex h-full min-w-0 items-center gap-2 pl-1.5" role="gridcell"><span class="h-4.5 w-1 shrink-0 rounded-xs {BARS[KINDS[row.kind]]}" aria-hidden="true"></span><span class="truncate {row.undated ? 'text-soft italic' : ''}" title={row.undated ? UNDATED : undefined}>{when(row.time)}</span></div>
             {#each logs.columns as c (c.id)}
               {#if c.id === 'message'}
                 <div class="min-w-0 px-2" role="gridcell">
@@ -214,6 +214,7 @@
   {#if total === 0 && logs.result}
     <div class="text-soft p-6 text-center">
       <p>No entries match this search{logs.range ? ' in the chosen time' : ''}.</p>
+      {#each doubts(logs.query) as doubt (doubt)}<p class="text-ink mx-auto mt-2 max-w-xl wrap-anywhere">{doubt}</p>{/each}
       <p class="mt-3 flex justify-center gap-2">
         {#if logs.range}<button class="btn" onclick={() => logs.setRange(null)}>Look in all time</button>{/if}
         {#if logs.query}<button class="btn" onclick={() => logs.setQuery('')}>Clear the search</button>{/if}

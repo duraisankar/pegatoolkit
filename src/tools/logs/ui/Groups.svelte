@@ -1,13 +1,15 @@
 <!-- Entries that say the same, as one line each. -->
 <script lang="ts">
   import ShowMore from '#shared/ui/ShowMore.svelte'
+  import { behindGroup } from '../core/behind.ts'
   import { KINDS } from '../core/fields.ts'
   import { type Group, SPARK } from '../core/groups.ts'
   import { brief } from './columns.ts'
   import { BARS, FILLS, when } from './format.ts'
   import { logs } from './state.svelte.ts'
 
-  let errorsOnly = $state(true)
+  /** Off at first when the search found none, as in an alert log. */
+  let errorsOnly = $state(logs.result?.histogram.counts.some((n, i) => n > 0 && KINDS[i % KINDS.length] === 'error') ?? true)
   let limit = $state(100)
   let found = $state.raw<{ groups: Group[]; total: number; entries: number } | null>(null)
 
@@ -21,7 +23,7 @@
     const top = g.spark.reduce((a, b) => Math.max(a, b), 1)
     return Array.from(g.spark, (n, i) => (n ? `M${i * 3} ${20 - Math.max(2, (n / top) * 20)}h2v${Math.max(2, (n / top) * 20)}h-2z` : '')).join('')
   }
-  const open = (g: Group) => logs.drill(`${logs.searchPart} group=${g.id}`.trim())
+  const open = (g: Group) => logs.drill(behindGroup(logs.query, g.id, errorsOnly ? logs.levelsOf('error') : null))
 </script>
 
 <div class="min-h-0 flex-1 overflow-auto">
@@ -58,7 +60,7 @@
           <td class="px-3 py-2 text-right">{g.users || ''}</td>
         </tr>
       {:else}
-        {#if found}<tr><td class="text-soft px-4 py-6 text-center" colspan="7">{errorsOnly ? 'No errors in this search.' : 'No entries match this search.'}</td></tr>{/if}
+        {#if found}<tr><td class="text-soft px-4 py-6 text-center" colspan="7">{errorsOnly ? 'No errors in this search.' : 'No entries match this search.'}{#if errorsOnly && logs.result?.count}<button class="btn mx-auto mt-3" onclick={() => (errorsOnly = false)}>Show all entries</button>{/if}</td></tr>{/if}
       {/each}
     </tbody>
   </table>
