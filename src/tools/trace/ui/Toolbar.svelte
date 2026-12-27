@@ -99,7 +99,7 @@
         />
       {/if}
       <DisplayMenu settings={app.settings} saves="the columns with their order and widths, the colours, and whether requests are grouped">
-        <label class="border-line flex items-center gap-2 border-b px-3 py-2">
+        <label class="border-line flex items-center gap-2 border-b px-3 py-2" title="In the table and the tree. When off, rows have the colours of Pega's own Tracer: grey for activities, orange for flows, decisions and declarative rules, light blue for the database.">
           <input type="checkbox" bind:checked={app.display.types} />
           <Icon name="colour" />Colour rows by type
         </label>

@@ -26,7 +26,7 @@ import { Search } from './search.svelte.ts'
 const DEMO = 'demo.zip'
 interface Display {
   columns: ColumnChoices
-  /** Colour the rows of the table and the tree by type. */
+  /** Colour the rows of the table and the tree by type, instead of as Pega's own Tracer does. */
   types: boolean
   /** Put the events of each request together, in traces with DX API calls. */
   requests: boolean
@@ -81,7 +81,7 @@ class AppState {
   showEnd = $state(false)
   settings = new Settings<Display, Layout>(
     'tracer-viewer',
-    group({ columns: columnChoices, types: flag(true), requests: flag(true) }),
+    group({ columns: columnChoices, types: flag(false), requests: flag(true) }),
     group({ panel: size(280), panelWidth: size(400), dock: choice('right', 'bottom'), open: flag(true), showFilters: flag(false), filters: each(isFlag) }),
   )
   display = this.settings.display
@@ -149,8 +149,8 @@ class AppState {
   problems = $derived(picked(this.query, 'is').only.some(isProblem))
   /** What to highlight in the text of events, or null. */
   marker = $derived(highlighter(highlights(this.query)))
-  /** Whether rows are coloured by type. In the waterfall the bars have the colours. */
-  coloured = $derived((this.view === 'table' || this.view === 'tree') && this.display.types)
+  /** What colours the rows. In the waterfall the bars have the colours. */
+  colours = $derived(this.view !== 'table' && this.view !== 'tree' ? null : this.display.types ? 'type' : 'pega')
   inside = $derived(this.trace ? problemsInside(this.trace) : new Uint8Array(0))
   reports = $derived(this.trace ? REPORTS.map((r) => ({ ...r, list: r.rows(this.trace!, this.scope) })) : [])
   repeats = $derived(this.trace ? repeatedQueries(this.trace, this.scope) : [])

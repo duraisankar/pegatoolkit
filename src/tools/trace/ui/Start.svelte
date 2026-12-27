@@ -12,7 +12,7 @@
 
   const VIEWS: [IconName, string, string][] = [
     ['table', 'Table', 'Every event in file order, begin and end separately. Constellation requests are kept apart.'],
-    ['tree', 'Tree', 'Activities, steps, rules and queries nested as they ran, coloured by type.'],
+    ['tree', 'Tree', "Activities, steps, rules and queries nested as they ran, in the colours of Pega's own Tracer."],
     ['waterfall', 'Waterfall', 'The tree against time, so gaps and slow steps stand out.'],
     ['overview', 'Overview', 'Failures, exceptions, alerts, the slowest and largest events, hotspots and repeated queries.'],
     ['compare', 'Compare', 'Two traces side by side, with gaps where only one of them has an event.'],

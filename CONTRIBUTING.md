@@ -58,7 +58,7 @@ Start inside the tool that needs it. Move it to `src/shared` when a second tool 
 | What a hotspot or repeated query is | `core/totals.ts` |
 | A keyboard shortcut | `ui/Shortcuts.svelte` |
 | An option when right-clicking an event | `ui/event-actions.ts` |
-| Colours of types in the table and tree | `ui/type-colours.ts` |
+| Colours of rows in the table and tree | `ui/pega-colours.ts`, and `ui/type-colours.ts` for those by type |
 | A field that can be searched | `core/fields.ts` |
 | How properties on pages are found | `core/properties.ts` |
 | Search examples | `ui/QueryHelp.svelte` |

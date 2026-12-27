@@ -1,4 +1,4 @@
-export const ROW = 26
+export const ROW = 22
 export const HEAD = 30
 // Chrome and Edge cap element height near 33M px, or a quarter of that on a sharp
 // screen that is zoomed in. Past this the scrollbar covers the list

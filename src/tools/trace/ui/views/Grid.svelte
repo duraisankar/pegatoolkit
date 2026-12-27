@@ -16,6 +16,7 @@
   import { dock } from '../details/dock.svelte.ts'
   import { eventMenu } from '../event-menu.ts'
   import { bookmarks } from '../overview/bookmarks.svelte.ts'
+  import { pegaRow, pegaStatus } from '../pega-colours.ts'
   import { app } from '../state.svelte.ts'
   import { TYPE_COLOURS } from '../type-colours.ts'
   import RequestRow from './RequestRow.svelte'
@@ -32,6 +33,8 @@
   })
   const slice = $derived(rows.subarray(list.first, list.last))
   const cols = $derived(app.columns)
+  const pega = $derived(app.colours === 'pega')
+  const byType = $derived(app.colours === 'type')
   /** Without a column for the step, names start with it. */
   const hasStep = $derived(cols.some((c) => c.id === 'step'))
   // Rows must share one width, or a long name would shift its own row's columns.
@@ -271,7 +274,7 @@
           <!-- svelte-ignore a11y_click_events_have_key_events -->
           <div
             id="r{row}"
-            class="border-ink/5 grid cursor-default items-center border-b {level ? EDGE[level] : ''} {row === app.selected ? 'bg-pick' : level ? ROW_TINT[level] : app.coloured ? 'type-row' : 'hover:bg-hover'} {!app.coloured ? '' : !colour ? 'type-other' : colour.deep ? 'type-deep' : ''} {app.isContext(row) ? 'text-soft' : ''}"
+            class="border-ink/5 grid cursor-default items-center border-b {level ? EDGE[level] : ''} {row === app.selected ? 'bg-pick' : pega ? pegaRow(t, row) : level ? ROW_TINT[level] : byType ? 'type-row' : 'hover:bg-hover'} {pega ? `pega-row ${row === app.selected ? 'outline-accent outline-1 -outline-offset-1' : ''}` : !byType ? '' : !colour ? 'type-other' : colour.deep ? 'type-deep' : ''} {app.isContext(row) ? 'text-soft' : ''}"
             role="row"
             tabindex="-1"
             aria-rowindex={list.first + k + 2}
@@ -280,7 +283,7 @@
             aria-selected={row === app.selected && request < 0}
             style:grid-template-columns={template}
             style:height="{ROW}px"
-            style:--hue={app.coloured ? colour?.hue : undefined}
+            style:--hue={byType ? colour?.hue : undefined}
             onclick={() => {
               chosen = -1
               app.selected = row
@@ -317,7 +320,7 @@
                 </div>
               {:else if c.id === 'type'}
                 <div class="flex min-w-0 items-center gap-2 pr-2 pl-3" role="gridcell">
-                  <span class="h-3 w-1 shrink-0 rounded-full {app.coloured ? 'type-key' : TONE[EVENT_TYPES[t.typeIndex[row]].tone]}" aria-hidden="true"></span>
+                  {#if !pega}<span class="h-3 w-1 shrink-0 rounded-full {byType ? 'type-key' : TONE[EVENT_TYPES[t.typeIndex[row]].tone]}" aria-hidden="true"></span>{/if}
                   <span class="truncate">{v}</span>
                 </div>
               {:else if c.id === TIMELINE}
@@ -334,7 +337,7 @@
                 </div>
               {:else}
                 {const messages = $derived(c.id === 'stepPage' && (flags & Flag.messages) !== 0)}
-                <div class="h-full content-center truncate pr-2 pl-3 {c.numeric ? 'text-right' : ''} {c.id === 'status' && level ? STATUS[level] : messages ? MESSAGES : ''}" role="gridcell" title={messages ? [v, 'Page has messages'].filter(Boolean).join(': ') : v.length > 12 ? v : undefined}>
+                <div class="h-full content-center truncate pr-2 pl-3 {c.numeric ? 'text-right' : ''} {c.id === 'status' && level ? (pega && pegaStatus(flags)) || STATUS[level] : messages ? MESSAGES : ''}" role="gridcell" title={messages ? [v, 'Page has messages'].filter(Boolean).join(': ') : v.length > 12 ? v : undefined}>
                   <!-- The table lists only matches. The tree also lists what they are in. -->
                   {#if c.id === 'line' && app.mode === 'tree' && app.isHit(row)}<mark class="rounded-sm px-1" title="Contains your search">{v}</mark>
                   {:else if c.id === 'stepPage' && v && hasPage(row)}<button class="{messages ? '' : 'text-accent'} max-w-full truncate align-bottom underline" type="button" tabindex="-1" title="Show {v}{messages ? ', which has messages' : ''}" onclick={() => openPage(row)}>{v}</button>

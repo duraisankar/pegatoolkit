@@ -8,6 +8,14 @@ export interface Release {
 /** What the About dialog lists, newest first. A test checks that the first is the version in package.json. */
 export const CHANGELOG: Release[] = [
   {
+    version: '1.2.0',
+    date: 'December 2026',
+    changes: [
+      "Tracer viewer: rows of the table and tree have the colours of Pega's own Tracer; Display has colours by type",
+      'Both viewers: rows are less high, so more of them fit',
+    ],
+  },
+  {
     version: '1.0.0',
     date: 'December 2026',
     changes: [

@@ -45,7 +45,16 @@
   --color-warn: light-dark(#7a4b00, #f0b95a);
   --color-warn-row: light-dark(#fff4d9, #3a2d12);
   /* A page with messages: orange as in Pega's own tracer, dark enough for ink in the dark theme. */
-  --color-message: light-dark(#f2a93b, #8a5300);
+  --color-message: light-dark(#ffa500, #8a5300);
+  /* Rows and status cells as in Pega's own tracer. The light values are its own, but for the database: its help only says light blue. It has no dark theme. */
+  --color-pega-odd: light-dark(#d9d9d9, #33363c);
+  --color-pega-even: light-dark(#efefef, #24272c);
+  --color-pega-rule: light-dark(#ffefd5, #40331f);
+  --color-pega-db: light-dark(#add8e6, #1d3f4d);
+  --color-pega-bar: light-dark(#b8d1e7, #2b4660);
+  --color-pega-fail: light-dark(#ff6347, #a8321c);
+  --color-pega-exception: light-dark(#ff0000, #c00000);
+  --color-pega-on-exception: light-dark(#000000, #ffffff);
   /* Compare: rows that differ. Green is free of other meanings here. */
   --color-diff: light-dark(#2e7d4f, #6fc792);
   --color-diff-row: light-dark(#e3f4e8, #173524);
@@ -159,12 +168,22 @@
   }
 }
 
+/* A row with the colours of Pega's own tracer. Links and quiet text are darker, to be read on them. */
+.pega-row {
+  --color-accent: light-dark(#0000ee, #a9c6ff);
+  --color-soft: light-dark(#4a4a4a, #b4bac4);
+  &:hover {
+    filter: brightness(0.97);
+  }
+}
+
 /* The bar above the events of a request, light blue as in Pega's own tracer. */
 .request-row {
-  background: color-mix(in oklab, var(--color-accent) 16%, var(--color-page));
-  border-color: color-mix(in oklab, var(--color-accent) 40%, var(--color-page));
+  --color-soft: light-dark(#4a4a4a, #b4bac4);
+  background: var(--color-pega-bar);
+  border-color: color-mix(in oklab, var(--color-ink) 35%, var(--color-pega-bar));
   &:hover {
-    background: color-mix(in oklab, var(--color-accent) 24%, var(--color-page));
+    background: color-mix(in oklab, var(--color-ink) 7%, var(--color-pega-bar));
   }
 }
 

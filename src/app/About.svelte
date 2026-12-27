@@ -19,7 +19,7 @@
     <img src="/icon.svg" alt="" width="40" height="40" />
     <div class="min-w-0 flex-1">
       <h1 id="about-title" class="text-lg font-semibold">{NAME}</h1>
-      <p class="text-soft">Version {version} (Beta)</p>
+      <p class="text-soft">Version {version}</p>
     </div>
     <button class="text-soft hover:text-ink hover:bg-pick -mt-1 -mr-1 grid size-8 shrink-0 place-items-center rounded" aria-label="Close"><Icon name="close" /></button>
   </form>
