@@ -359,6 +359,16 @@ class AppState {
     const different = new Map(values.map((v) => [v.toLowerCase(), v]))
     this.#filter(setField(this.query, fieldFor(col), [...different.values()], not))
   }
+  /** The filter at the side to bring into view, once its values are counted. */
+  revealed = $state.raw<TextColumn | null>(null)
+  /** Filters from the head of a column, and shows the same filter at the side. */
+  setColumnFilter(col: TextColumn, values: string[], not: string[]) {
+    if (this.layout.showFilters) {
+      if (!this.isOpen(col)) this.toggleFilter(col)
+      this.revealed = col
+    }
+    this.setFilter(col, values, not)
+  }
   toggleProblems() {
     const { only, not } = picked(this.query, 'is')
     this.#filter(setField(this.query, 'is', this.problems ? only.filter((v) => !isProblem(v)) : ['problem'], not))

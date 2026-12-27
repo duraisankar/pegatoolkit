@@ -28,6 +28,7 @@
   matcher={(id) => (wanted) => matcher(id, wanted)}
   sort={sorted}
   {brief}
+  bind:reveal={logs.revealed}
 >
   {#snippet mark(id, value)}
     {#if id === 'level'}<span class="h-3.5 w-1 shrink-0 rounded-xs {BARS[kindOf(value)]}" aria-hidden="true"></span>{/if}

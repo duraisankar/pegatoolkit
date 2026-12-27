@@ -15,12 +15,17 @@
 
   const count = () => new Map<TextColumn, Facet>(open.map((f) => [f.id, app.facet(f.id, f.find, f.limit)]))
   let facets = $state.raw(untrack(count))
+  let reveal = $state<TextColumn | null>(null)
   // Counting reads the whole index, so it waits for a pause in typing, or in dragging the time of the waterfall.
   let first = true
   $effect(() => {
     void [app.basis, open]
     if (first) return void (first = false)
-    const timer = setTimeout(() => (facets = count()), 80)
+    const timer = setTimeout(() => {
+      facets = count()
+      reveal = app.revealed
+      app.revealed = null
+    }, 80)
     return () => clearTimeout(timer)
   })
 </script>
@@ -37,4 +42,5 @@
   isAsked={(id) => app.isAsked(id)}
   pick={(id, { only, not }) => app.setFilter(id, only, not)}
   matcher={() => matcher}
+  bind:reveal
 />

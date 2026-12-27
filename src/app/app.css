@@ -212,6 +212,11 @@
   @apply text-soft hover:text-ink hover:bg-pick inline-flex h-7 items-center gap-1 rounded px-2 whitespace-nowrap;
 }
 
+/* Closes the open file. Quiet, as it is seldom used, and red only when it is about to be. */
+@utility btn-close {
+  @apply text-soft hover:text-bad hover:bg-bad-row focus-visible:text-bad focus-visible:bg-bad-row inline-flex h-7 items-center gap-1 rounded px-2 whitespace-nowrap;
+}
+
 /* One of a row of views, joined in a tinted bar. The border also shows the current one in forced colours. */
 @utility view-tab {
   @apply text-soft hover:text-ink inline-flex items-center gap-1 rounded border border-transparent px-2.5 whitespace-nowrap;

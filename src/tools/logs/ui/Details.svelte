@@ -5,6 +5,7 @@
   import type { Details } from '../core/engine.ts'
   import { entryText } from '../core/entry.ts'
   import { FIELD, FIELDS, type Field, type FieldId, KINDS } from '../core/fields.ts'
+  import { layOut, withHits } from '../core/json.ts'
   import { BARS, clock, day, UNDATED } from './format.ts'
   import Marks from './Marks.svelte'
   import Stack from './Stack.svelte'
@@ -25,18 +26,8 @@
   const HIDDEN: FieldId[] = ['level', 'exception', 'cause', 'rule', 'group', 'hash']
   const fields = $derived(d ? FIELDS.filter((f) => !HIDDEN.includes(f.id) && d!.fields[f.id]) : [])
   const stack = $derived(d ? /^\s+at |^Caused by/m.test(d.body) : false)
-  /** A message that is JSON, laid out to read. */
-  const json = $derived.by(() => {
-    const text = d?.message.trim() ?? ''
-    const at = text.search(/[{[]/)
-    if (at < 0 || !/[}\]]$/.test(text)) return null
-    try {
-      const value = JSON.parse(text.slice(at))
-      return typeof value === 'object' ? { before: text.slice(0, at), text: JSON.stringify(value, null, 2) } : null
-    } catch {
-      return null
-    }
-  })
+  const json = $derived(d && layOut(d.message))
+  const INK = { name: 'text-tool-purple', message: 'font-semibold', rest: '' }
 
   let copied = $state('')
   async function copy(id: string, text: string) {
@@ -103,9 +94,12 @@
         <button class="btn" onclick={() => copy('all', entryText(d!))}><Icon name={copied === 'all' ? 'check' : 'copy'} />{copied === 'all' ? 'Copied' : 'Copy text'}</button>
       </div>
       {#if d.undated}<p class="text-warn px-4 pt-3">{UNDATED}</p>{/if}
-      <section class="px-4 pt-3" aria-label="Message">
-        {#if json}{#if json.before}<p class="font-mono text-xs">{json.before}</p>{/if}<pre class="font-mono text-xs leading-5 wrap-anywhere whitespace-pre-wrap"><Marks text={json.text} /></pre>
-        {:else}<p class="font-mono text-xs leading-5 wrap-anywhere whitespace-pre-wrap"><Marks text={d.message.trim() || '(no message)'} /></p>{/if}
+      <section class="border-line mx-4 mt-3 flex overflow-hidden rounded border" aria-label="Message">
+        <span class="w-1 shrink-0 {BARS[KINDS[d.kind]]}" aria-hidden="true"></span>
+        <div class="min-w-0 flex-1 px-3 py-2 font-mono text-xs leading-5 wrap-anywhere">
+          {#if json}{#if json.before}<p class="whitespace-pre-wrap"><Marks text={json.before} /></p>{/if}<pre class="font-mono whitespace-pre-wrap">{#each withHits(json.parts, logs.marker) as p, i (i)}{#if p.hit}<mark class={p.kind === 'message' ? INK.message : ''}>{p.text}</mark>{:else if p.kind === 'rest'}{p.text}{:else}<span class={INK[p.kind]}>{p.text}</span>{/if}{/each}</pre>
+          {:else}<p class="whitespace-pre-wrap"><Marks text={d.message.trim() || '(no message)'} /></p>{/if}
+        </div>
       </section>
       {#if d.fields.exception}
         <section class="border-bad bg-bad-row mx-4 mt-3 rounded border-l-4 py-2" aria-label="Exception">

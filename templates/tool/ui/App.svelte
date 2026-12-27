@@ -33,7 +33,7 @@
       <ConfirmClose bind:this={confirmClose} names={[app.open.name]} {close} />
       <header class="bg-chrome border-line flex items-center gap-3 border-b px-3 py-2">
         <h1 class="truncate font-semibold" title={app.open.name}>{app.open.name}</h1>
-        <button class="btn shrink-0" type="button" title="Close this file" onclick={() => confirmClose?.show()}><Icon name="close" />Close</button>
+        <button class="btn-close shrink-0" type="button" title="Close this file" onclick={() => confirmClose?.show()}><Icon name="close" />Close</button>
       </header>
       <ErrorBar bind:message={app.error} />
       <main class="min-h-0 flex-1 overflow-y-auto p-4">

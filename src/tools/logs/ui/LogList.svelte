@@ -158,9 +158,9 @@
         <span class="truncate">{c.label}</span>
         {#if c.id === 'message'}
           <button class="grid size-5 shrink-0 place-items-center rounded {full ? 'hover:text-ink' : 'text-accent bg-pick'}" type="button" aria-label="Cut messages to fit" aria-pressed={!full} title={full ? 'Messages are shown in full. Cut them to fit.' : 'Messages are cut to fit. Show them in full.'} onclick={toggleFit}><Icon name="wrap" class="size-3.5" /></button>
-        {:else if !logs.layout.showFacets}
+        {:else}
           {const id = $derived(c.id)}
-          <ColumnFilter label={c.label} asked={logs.isPicked(id)} picked={picked(logs.query, id)} pick={({ only, not }) => logs.pick(id, only, not)} matcher={(wanted) => matcher(id, wanted)} load={(find, limit) => logs.choices(id, find, limit)} sort={(values) => sorted(id, values)} brief={(value) => brief(id, value)}>
+          <ColumnFilter label={c.label} asked={logs.isPicked(id)} picked={picked(logs.query, id)} pick={({ only, not }) => logs.pickInColumn(id, only, not)} matcher={(wanted) => matcher(id, wanted)} load={(find, limit) => logs.choices(id, find, limit)} sort={(values) => sorted(id, values)} brief={(value) => brief(id, value)}>
             {#snippet mark(value)}
               {#if id === 'level'}<span class="h-3.5 w-1 shrink-0 rounded-xs {BARS[kindOf(value)]}" aria-hidden="true"></span>{/if}
             {/snippet}
@@ -203,7 +203,7 @@
                   </div>
                 </div>
               {:else}
-                <div class="truncate px-2 {c.id === 'level' ? INKS[row.kind] : ''}" role="gridcell" title={row.fields[c.id]}>{brief(c.id, row.fields[c.id] ?? '')}</div>
+                <div class="truncate px-2 {c.id === 'level' ? INKS[row.kind] : place === logs.place ? '' : 'text-soft'}" role="gridcell" title={row.fields[c.id]}>{brief(c.id, row.fields[c.id] ?? '')}</div>
               {/if}
             {/each}
           {/if}

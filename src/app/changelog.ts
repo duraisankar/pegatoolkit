@@ -8,6 +8,16 @@ export interface Release {
 /** What the About dialog lists, newest first. A test checks that the first is the version in package.json. */
 export const CHANGELOG: Release[] = [
   {
+    version: '1.2.1',
+    date: 'December 2026',
+    changes: [
+      'Both viewers: filter from the head of a column also while the filters at the left are open',
+      'Log viewer: the message stands out in the list and in the details, where JSON has coloured names',
+      'Log viewer: values in a JSON message are shown exactly as they are in the log, also long numbers',
+      'Both viewers: Close looks different from the other buttons',
+    ],
+  },
+  {
     version: '1.2.0',
     date: 'December 2026',
     changes: [

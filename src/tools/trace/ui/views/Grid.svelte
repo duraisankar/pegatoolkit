@@ -223,9 +223,9 @@
           <span class="sr-only">{c.label}</span>
           <div class="absolute inset-0" bind:clientWidth={barWidth}><Ruler width={barWidth} /></div>
         {:else}<span class="truncate">{c.label}</span>{/if}
-        {#if c.text && !app.layout.showFilters}
+        {#if c.text}
           {const col = $derived(c.text)}
-          <ColumnFilter label={c.label} asked={app.isAsked(col)} picked={app.asked(col)} pick={({ only, not }) => app.setFilter(col, only, not)} {matcher} load={(find, limit) => app.facet(col, find, limit)} />
+          <ColumnFilter label={c.label} asked={app.isAsked(col)} picked={app.asked(col)} pick={({ only, not }) => app.setColumnFilter(col, only, not)} {matcher} load={(find, limit) => app.facet(col, find, limit)} />
         {/if}
         {#if c.id !== TIMELINE}
           <ColumnEdge label={c.label} {width} last={c === cols.at(-1)} set={(to) => setWidth(c.id, to)} reset={() => resetWidth(c.id)} />

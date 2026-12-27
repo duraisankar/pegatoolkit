@@ -286,6 +286,13 @@ class LogState {
     if (!this.isOpen(f)) this.layout.facets[f] = true
     return this.setQuery(setField(this.query, f, only, not))
   }
+  /** The filter at the side to bring into view. */
+  revealed = $state.raw<FieldId | null>(null)
+  /** Picks from the head of a column, and shows the same filter at the side. */
+  async pickInColumn(f: FieldId, only: string[], not: string[]) {
+    await this.pick(f, only, not)
+    if (this.layout.showFacets) this.revealed = f
+  }
 
   /** The values to offer in the filter of a column. */
   async choices(f: FieldId, find: string, limit: number): Promise<Omit<Facet, 'field'>> {

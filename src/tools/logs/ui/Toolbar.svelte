@@ -62,7 +62,7 @@
           </Menu>{/if}
       </p>
     </div>
-    <button class="btn shrink-0" type="button" title="Close these logs" onclick={() => confirmClose.show()}><Icon name="close" />Close</button>
+    <button class="btn-close shrink-0" type="button" title="Close these logs" onclick={() => confirmClose.show()}><Icon name="close" />Close</button>
   </div>
 
   <div class="bg-line/60 flex h-7 rounded-md p-0.5" role="group" aria-label="View">

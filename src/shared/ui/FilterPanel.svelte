@@ -28,13 +28,22 @@
     brief?: (field: F, value: string) => string
     /** Drawn before a value. */
     mark?: Snippet<[F, string]>
+    /** Set to bring a filter into view. Set it once its values are there, as they change its height. */
+    reveal?: F | null
   }
-  let { fields, isOpen, toggle, facet, finds, search, more, picked, isAsked, pick, matcher, sort = (_, values) => values, brief = (_, value) => value, mark: marked }: Props = $props()
+  let { fields, isOpen, toggle, facet, finds, search, more, picked, isAsked, pick, matcher, sort = (_, values) => values, brief = (_, value) => value, mark: marked, reveal = $bindable(null) }: Props = $props()
 
   let find = $state('')
   const shown = $derived.by(() => {
     const q = find.trim().toLowerCase()
     return fields.filter((f) => f.label.toLowerCase().includes(q) || f.id.toLowerCase().includes(q))
+  })
+
+  const sections: Partial<Record<F, HTMLElement>> = $state({})
+  $effect(() => {
+    if (!reveal) return
+    sections[reveal]?.scrollIntoView({ block: 'nearest' })
+    reveal = null
   })
 </script>
 
@@ -46,7 +55,7 @@
     {#each shown as { id, label } (id)}
       {const open = $derived(isOpen(id))}
       {const found = $derived(open ? facet(id) : undefined)}
-      <section class="border-line border-b" aria-label={label}>
+      <section bind:this={sections[id]} class="border-line border-b" aria-label={label}>
         <h2 class="flex items-center">
           <button class="hover:bg-hover flex min-w-0 flex-1 items-center gap-1.5 px-2 py-1.5 text-left font-semibold" aria-expanded={open} onclick={() => toggle(id)}>
             <Icon name="chevron" class="text-soft size-3 {open ? '' : '-rotate-90'}" /><span class="truncate">{label}</span>

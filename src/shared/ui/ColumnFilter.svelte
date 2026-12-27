@@ -1,4 +1,4 @@
-<!-- Filters a list from the head of a column, while the filters beside it are hidden. -->
+<!-- Filters a list from the head of a column. -->
 <script lang="ts">
   import type { ComponentProps } from 'svelte'
   import ColumnFilterMenu from './ColumnFilterMenu.svelte'

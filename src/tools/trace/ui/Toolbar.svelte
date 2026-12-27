@@ -51,9 +51,9 @@
         <p class="text-soft mt-0.5 text-xs whitespace-nowrap">{t.count.toLocaleString()} events, {bytes(t.store.size)}</p>
       </div>
       <div class="flex shrink-0 items-center gap-1">
-        <button class="btn" type="button" title={compare.right ? 'Close both files' : 'Close this file'} onclick={() => confirmClose?.show()}><Icon name="close" />Close</button>
         <!-- Named apart from the Compare view, which is listed while two traces are open. -->
         <button class="btn" type="button" title="Compare with another trace" onclick={() => pick(true)}><Icon name="compare" />{compare.left ? 'Compare another' : 'Compare'}</button>
+        <button class="btn-close" type="button" title={compare.right ? 'Close both files' : 'Close this file'} onclick={() => confirmClose?.show()}><Icon name="close" />Close</button>
       </div>
     </div>
 
