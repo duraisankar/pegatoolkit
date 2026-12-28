@@ -39,6 +39,8 @@
     line: 'M6 2.5l-1.5 11M11.5 2.5L10 13.5M3 6h11M2 10h11',
     check: 'M3 8.5l3.5 3.5L13 4.5',
     chevron: 'M3.5 6L8 10.5 12.5 6',
+    caret: 'M4.5 6.5h7L8 10z',
+    apps: 'M2 2h1v1h-1zM7.5 2h1v1h-1zM13 2h1v1h-1zM2 7.5h1v1h-1zM7.5 7.5h1v1h-1zM13 7.5h1v1h-1zM2 13h1v1h-1zM7.5 13h1v1h-1zM13 13h1v1h-1z',
     columns: 'M2 3h12v10H2zM6 3v10M10 3v10',
     grip: 'M6 4v.01M10 4v.01M6 8v.01M10 8v.01M6 12v.01M10 12v.01',
     info: 'M14 8a6 6 0 1 1-12 0a6 6 0 0 1 12 0M8 7.5V11M8 5v.01',

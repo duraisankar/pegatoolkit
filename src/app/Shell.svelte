@@ -1,4 +1,4 @@
-<!-- The frame around every tool: the bar on the left, choosing and dropping files, and the progress of opening them. -->
+<!-- The frame around every tool: the bar with the tools, choosing and dropping files, and the progress of opening them. -->
 <script lang="ts">
   import type { ComponentProps, Snippet } from 'svelte'
   import LoadToast from '#shared/ui/LoadToast.svelte'
@@ -68,9 +68,9 @@
 
 <input bind:this={picker} type="file" {accept} hidden onchange={choose} />
 
-<div class="flex h-full">
+<div class="flex h-full max-lg:flex-col">
   <Rail {tool} busy={file !== null} help={file === null ? undefined : help} />
-  {@render children()}
+  <div class="flex min-h-0 min-w-0 flex-1">{@render children()}</div>
 </div>
 
 <!-- Announced once, unlike the progress. It has to be here before it has text. -->

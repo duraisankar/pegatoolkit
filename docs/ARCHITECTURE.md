@@ -121,7 +121,7 @@ Each tool keeps its settings in one item, through `Settings` in `src/shared/ui/s
 
 ## Decisions
 
-- **Chrome and Edge on a PC or laptop**, in current versions. There are no workarounds for other browsers, and no layouts for phones.
+- **Chrome and Edge on a PC or laptop**, in current versions. There are no workarounds for other browsers. In a window narrower than 1024 px, as on phones and most tablets, the side bar is at the top, with the tools in a menu. The tools themselves have no layouts for phones.
 - **Large sets of logs are read by up to four workers.** 400 MB in four files open in under 2 s, not over 3 s, with a peak of about 340 MB, not 250 MB. For a single file or less than 200 MB, one more worker saves only some tenths of a second, so there the worker that holds the log reads them itself.
 - **One package, not a monorepo.** One person or team releases everything together. The import rules give the separation without the setup.
 - **The list of tools is written out**, not found by scanning folders. It sets their order, and shows at a glance what is on the site.

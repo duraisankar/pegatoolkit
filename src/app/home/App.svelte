@@ -8,7 +8,7 @@
 <!-- A dropped file would otherwise replace the page. -->
 <svelte:window ondragover={(e) => e.preventDefault()} ondrop={(e) => (e.preventDefault(), (dropped ||= !!e.dataTransfer?.files.length))} />
 
-<div class="flex h-full">
+<div class="flex h-full max-lg:flex-col">
   <Rail tool="home" />
   <Home {dropped} />
 </div>
