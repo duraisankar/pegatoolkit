@@ -20,6 +20,34 @@
 @theme {
   --font-sans: 'Source Sans 3', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  /* Every size of text. Only these exist, so a new one is a decision made here. */
+  --text-*: initial;
+  /* Rows, chips, charts and notes. */
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1rem;
+  /* The tools themselves: what the page has unless told otherwise. */
+  --text-ui: 0.8125rem;
+  --text-ui--line-height: 1.25rem;
+  /* Text to read, on the home and start pages. */
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.25rem;
+  /* Intros, and headings of small parts. */
+  --text-base: 1rem;
+  --text-base--line-height: 1.5rem;
+  /* Titles of dialogs. */
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.75rem;
+  /* Headings of sections. */
+  --text-xl: 1.25rem;
+  --text-xl--line-height: 1.75rem;
+  /* Names of the tools on the home page. */
+  --text-2xl: 1.5rem;
+  --text-2xl--line-height: 2rem;
+  /* Titles of pages, and the larger one of the home page. */
+  --text-3xl: 1.875rem;
+  --text-3xl--line-height: 2.25rem;
+  --text-4xl: 2.25rem;
+  --text-4xl--line-height: 2.5rem;
   --color-*: initial;
   --color-white: #ffffff;
   --color-page: light-dark(#ffffff, #14161a);
@@ -95,7 +123,7 @@
     height: 100%;
   }
   body {
-    @apply bg-page text-ink font-sans text-[13px] leading-5;
+    @apply bg-page text-ink font-sans text-ui;
     overflow: hidden;
     font-variant-numeric: tabular-nums;
     /* Source Sans has small letters for its size. This draws every font with letters as tall as the system's, so small text stays readable and little moves when the font arrives. */

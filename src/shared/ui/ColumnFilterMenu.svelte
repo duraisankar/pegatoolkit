@@ -31,7 +31,7 @@
   const left = $derived(found ? found.facet.total - found.facet.values.length : 0)
 </script>
 
-<div class="flex w-80 flex-col text-[13px] leading-5">
+<div class="flex w-80 flex-col text-ui">
   <div class="border-line flex gap-2 border-b p-2">
     <!-- svelte-ignore a11y_autofocus -->
     <input class="field min-w-0 flex-1" type="search" placeholder="Find a value" aria-label="Find a value of {label}" autofocus bind:value={find} />

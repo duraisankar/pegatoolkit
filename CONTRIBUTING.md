@@ -50,6 +50,7 @@ Start inside the tool that needs it. Move it to `src/shared` when a second tool 
 | An icon | `src/shared/ui/Icon.svelte` |
 | What can be written in a search, in every tool | `src/shared/core/query.ts` |
 | A colour | `src/app/app.css`, with a value for light and for dark |
+| A size of text | `src/app/app.css`; use one that is there if you can |
 | **Tracer viewer**, in `src/tools/trace` | |
 | An event type | `core/event-types.ts` |
 | A grid column | `ui/columns.ts` |

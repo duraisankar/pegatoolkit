@@ -82,7 +82,7 @@
   </div>
   <div class="relative mt-1" bind:clientWidth={width}>
     <svg class="block w-full" height={HEIGHT + 18} aria-hidden="true">
-      <g class="text-soft" fill="currentColor" font-size="11">
+      <g class="text-soft text-xs" fill="currentColor">
         <text x={LEFT - 6} y="9" text-anchor="end">{short(top)}</text>
         <text x={LEFT - 6} y={HEIGHT} text-anchor="end">0</text>
         {#each ticks.at as t (t)}<text x={LEFT + x(t)} y={HEIGHT + 14} text-anchor="middle">{tickLabel(t, ticks.step)}</text>{/each}

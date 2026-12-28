@@ -199,7 +199,7 @@
                 <div class="min-w-0 px-2" role="gridcell">
                   <div class="flex items-center gap-2 {full ? 'w-max' : ''}" data-message>
                     <span class="min-w-0 truncate"><Marks text={row.message} /></span>
-                    {#if row.below}<span class="border-line text-soft shrink-0 rounded border px-1 font-sans text-[11px] leading-4" title="{row.below.toLocaleString('en')} more {row.below === 1 ? 'line' : 'lines'}">+{row.below.toLocaleString('en')}</span>{/if}
+                    {#if row.below}<span class="border-line text-soft shrink-0 rounded border px-1 font-sans text-xs" title="{row.below.toLocaleString('en')} more {row.below === 1 ? 'line' : 'lines'}">+{row.below.toLocaleString('en')}</span>{/if}
                   </div>
                 </div>
               {:else}

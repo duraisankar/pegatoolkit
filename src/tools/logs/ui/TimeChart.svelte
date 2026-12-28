@@ -80,9 +80,9 @@
       <g transform="translate({LEFT} 4)">
         {#each [0, 0.5, 1] as part (part)}
           <path class="stroke-line" d="M0 {Math.round(HEIGHT * part) + 0.5}H{plot}" />
-          <text class="text-soft" fill="currentColor" font-size="11" x="-6" y={HEIGHT * part + 4} text-anchor="end">{short(top * (1 - part))}</text>
+          <text class="text-soft text-xs" fill="currentColor" x="-6" y={HEIGHT * part + 4} text-anchor="end">{short(top * (1 - part))}</text>
         {/each}
-        {#each ticks.at as t (t)}<text class="text-soft" fill="currentColor" font-size="11" x={((t - from) / (to - from)) * plot} y={HEIGHT + 16} text-anchor="middle">{tickLabel(t, ticks.step)}</text>{/each}
+        {#each ticks.at as t (t)}<text class="text-soft text-xs" fill="currentColor" x={((t - from) / (to - from)) * plot} y={HEIGHT + 16} text-anchor="middle">{tickLabel(t, ticks.step)}</text>{/each}
         {#each series as s, k (s.at)}
           <path class={s.colour.split(' ')[stacked ? 0 : 1]} d={paths[k]} fill={stacked ? undefined : 'none'} stroke-width={stacked ? undefined : 2} stroke-linejoin="round" stroke-linecap="round" />
         {/each}
