@@ -1,15 +1,15 @@
 import { steady } from './compare.ts'
 import { EVENT_TYPES } from './event-types.ts'
-import { FROM_END, isRow, sourceOf } from './filter.ts'
+import { eachCell, isRow, sourceOf } from './filter.ts'
 import { spanOf } from './timeline.ts'
 import type { TextColumn, Trace } from './trace.ts'
 
-/** Tree rows that share a value, with the time spent in them. Seconds. */
+/** The tree rows that a filter for a value lists, with the time spent in them. Seconds. */
 export interface Total {
   /** String id of the shared value; 1 (empty) when blank. */
   id: number
   count: number
-  /** Own time added up, so nothing is counted twice. */
+  /** Own time added up, so no time is counted twice in it. */
   own: number
   /** Longest own time, and the row that had it. */
   max: number
@@ -18,21 +18,32 @@ export interface Total {
 
 const own = (t: Trace, row: number) => t.own[sourceOf(t, 'tree', row, true)]
 
-/** Groups rows by a column, most own time first. `scope` marks the events to count. */
+/**
+ * Groups rows by a column, most own time first. `scope` marks the events to count.
+ * A row whose begin and end differ is in the group of each, as a filter for either lists it.
+ */
 export function totalsBy(t: Trace, col: TextColumn, scope: Uint8Array | null = null): Total[] {
   const groups = new Map<number, Total>()
-  for (let i = 0; i < t.count; i++) {
-    if ((scope && !scope[i]) || !isRow(t, 'tree', i)) continue
-    const cell = t.text[col][sourceOf(t, 'tree', i, FROM_END.has(col))]
-    const id = t.strings[cell] ? cell : 1
+  eachCell(t, 'tree', col, (row) => !scope || scope[row] === 1, (id, i) => {
     let g = groups.get(id)
     if (!g) groups.set(id, (g = { id, count: 0, own: 0, max: 0, slowest: i }))
     const v = own(t, i)
     g.count++
     if (v > 0) g.own += v
     if (v > g.max) [g.max, g.slowest] = [v, i]
-  }
+  }) // prettier-ignore
   return [...groups.values()].sort((a, b) => b.own - a.own || b.count - a.count)
+}
+
+/** All own time, and how many tree rows it is of. */
+export function ownTime(t: Trace, scope: Uint8Array | null = null): { rows: number; own: number } {
+  const all = { rows: 0, own: 0 }
+  for (let i = 0; i < t.count; i++) {
+    if ((scope && !scope[i]) || !isRow(t, 'tree', i)) continue
+    all.rows++
+    all.own += Math.max(0, own(t, i) || 0)
+  }
+  return all
 }
 
 export interface Repeat {

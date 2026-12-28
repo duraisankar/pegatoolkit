@@ -1,13 +1,14 @@
+import { grow } from '#shared/core/interner.ts'
 import { Flag, MESSAGE_TAGS } from './trace.ts'
 
 /**
  * Streaming event scanner. Finds each top-level <TraceEvent> and the byte
  * range of the few fields the grid needs, in one forward pass.
  *
- * Two depths are tracked separately: `events` counts TraceEvent tags and
- * decides where an event ends; `depth` counts all tags and only decides which
- * element is a direct child. Broken XML inside one event can therefore spoil
- * that event's fields, but never the boundary of the next event.
+ * Broken XML is read as `eachValue` in properties.ts does, so that both know
+ * the same pages: an end without its begin is left out, and a begin without
+ * its end closes with what holds it. An event whose own end is missing ends
+ * where the next one begins.
  */
 const FIELDS = [
   'Sequence', 'DateTime', 'DxAPIInteractionId', 'DxAPIPathInfo', 'ThreadName', 'RequestorID', 'Interaction',
@@ -81,6 +82,7 @@ export interface RawEvent {
   hasMessages: boolean
   /** Which pages it has, as Flag bits. */
   pages: number
+  /** Whether its end is missing. */
   truncated: boolean
 }
 
@@ -91,8 +93,11 @@ export class Scanner {
   #pos = 0
   #base = 0 // file offset of buf[0]
   #start = -1 // buf index of the open event
-  #events = 0
+  /** Where the names of the open elements are: start and end pairs, from the start of the event. */
+  #names = new Int32Array(64)
   #depth = 0
+  /** A TraceEvent inside another element: its start, the end of its name and of its tag, from the start of the event. */
+  #inner: [number, number, number] | null = null
   #open = -1 // field being captured
   #section = -1 // PRIMARY or OPTIONAL while inside one
   #paged = false // inside section > pagedata
@@ -143,7 +148,6 @@ export class Scanner {
       truncated,
     })
     this.#start = -1
-    this.#events = 0
   }
 
   #scan() {
@@ -160,25 +164,25 @@ export class Scanner {
 
       if (c === SLASH) {
         let q = p + 2
-        while (q < len && b[q] !== GT) q++
+        while (q < len && b[q] !== GT && b[q] !== LT) q++
         if (q >= len) return
-        if (this.#start >= 0) this.#endTag(p, q)
-        p = q + 1
+        if (b[q] === GT && this.#start >= 0) this.#endTag(p, q)
+        p = b[q] === GT ? q + 1 : q
       } else if (isNameStart(c)) {
         let n = p + 2
-        while (n < len && b[n] !== GT && b[n] !== SLASH && !isSpace(b[n])) n++
+        while (n < len && b[n] !== GT && b[n] !== SLASH && b[n] !== LT && !isSpace(b[n])) n++
         let q = n
         let quote = 0
         for (; q < len; q++) {
           const x = b[q]
           if (quote !== 0) {
             if (x === quote) quote = 0
-          } else if (x === GT) break
+          } else if (x === GT || x === LT) break
           else if ((x === DQ || x === SQ) && b[q - 1] === EQ) quote = x
         }
         if (q >= len) return
-        this.#startTag(p, n, q)
-        p = q + 1
+        if (b[q] === GT) this.#startTag(p, n, q)
+        p = b[q] === GT ? q + 1 : q // another tag begins, so this was only text
       } else if (c === BANG) {
         // Need enough bytes to tell a comment or CDATA from other markup.
         if (p + 9 > len) return
@@ -208,29 +212,53 @@ export class Scanner {
     return true
   }
 
+  #begin(p: number, nameEnd: number, gt: number) {
+    this.#start = p
+    this.#depth = 0
+    this.#inner = null
+    this.#open = -1
+    this.#section = -1
+    this.#paged = false
+    this.#messages = false
+    this.#pages = 0
+    this.#at.fill(-1)
+    this.#attributes(nameEnd, gt)
+    if (this.#buf[gt - 1] === SLASH) this.#emit(gt + 1, false)
+    else this.#enter(p + 1, nameEnd)
+  }
+
+  /** Ends an event that lacks its end where the next one begins. */
+  #cut(next: number) {
+    let end = next
+    while (isSpace(this.#buf[end - 1])) end--
+    this.#emit(end, true)
+  }
+
   #startTag(p: number, nameEnd: number, gt: number) {
     const b = this.#buf
     const selfClosing = b[gt - 1] === SLASH
 
-    if (this.#isTraceEvent(p + 1, nameEnd)) {
-      if (this.#start < 0) {
-        this.#start = p
-        this.#depth = 0
-        this.#open = -1
-        this.#section = -1
-        this.#paged = false
-        this.#messages = false
-        this.#pages = 0
-        this.#at.fill(-1)
-        this.#attributes(nameEnd, gt)
-        if (selfClosing) {
-          this.#emit(gt + 1, false)
-          return
-        }
-      }
-      if (!selfClosing) this.#events++
-    } else if (this.#start < 0) {
+    if (this.#start < 0) {
+      if (this.#isTraceEvent(p + 1, nameEnd)) this.#begin(p, nameEnd, gt)
       return
+    }
+    if (this.#inner) {
+      // A property can have this name, but only an event starts with its number.
+      const [at, name, tag] = this.#inner.map((x) => x + this.#start)
+      this.#inner = null
+      if (directName(b, p + 1, nameEnd) === F.Sequence) {
+        this.#cut(at)
+        this.#begin(at, name, tag)
+      }
+    }
+    if (this.#isTraceEvent(p + 1, nameEnd)) {
+      // No element of an event has this name.
+      if (this.#depth === 1) {
+        this.#cut(p)
+        this.#begin(p, nameEnd, gt)
+        return
+      }
+      if (!selfClosing) this.#inner = [p - this.#start, nameEnd - this.#start, gt - this.#start]
     }
 
     const depth = this.#depth
@@ -262,21 +290,42 @@ export class Scanner {
         if (!selfClosing) this.#open = f
       }
     }
-    if (!selfClosing) this.#depth++
+    if (!selfClosing) this.#enter(p + 1, nameEnd)
+  }
+
+  #enter(from: number, to: number) {
+    const at = this.#depth++ * 2
+    if (at === this.#names.length) this.#names = grow(this.#names, at * 2)
+    this.#names[at] = from - this.#start
+    this.#names[at + 1] = to - this.#start
+  }
+
+  /** How many elements hold the innermost open one with a name, or -1 when none has it. */
+  #levelOf(from: number, to: number): number {
+    const b = this.#buf
+    next: for (let level = this.#depth - 1; level >= 0; level--) {
+      const at = this.#names[level * 2]
+      if (this.#names[level * 2 + 1] - at !== to - from) continue
+      for (let i = from, k = this.#start + at; i < to; i++, k++) if (b[i] !== b[k]) continue next
+      return level
+    }
+    return -1
   }
 
   #endTag(p: number, gt: number) {
+    this.#inner = null
     if (this.#open >= 0) {
       this.#at[this.#open * 2 + 1] = p
       this.#open = -1
     }
-    this.#depth--
-    if (this.#depth === 2) this.#paged = false
-    else if (this.#depth === 1) this.#section = -1
-
     let e = gt
     while (isSpace(this.#buf[e - 1])) e--
-    if (this.#isTraceEvent(p + 2, e) && --this.#events === 0) this.#emit(gt + 1, false)
+    const level = this.#levelOf(p + 2, e)
+    if (level < 0) return
+    this.#depth = level
+    if (level <= 2) this.#paged = false
+    if (level <= 1) this.#section = -1
+    if (level === 0) this.#emit(gt + 1, false)
   }
 
   #attributes(from: number, gt: number) {

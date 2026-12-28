@@ -3,7 +3,7 @@ import { EVENT_TYPES, eventTypeIndex, pairKind } from './event-types.ts'
 import { F, type RawEvent, Scanner } from './scanner.ts'
 import { Flag, TEXT_COLUMNS, type TextColumn, type Trace } from './trace.ts'
 import { buildTree } from './tree.ts'
-import { unescapeXml } from './xml-text.ts'
+import { textOf } from './xml-text.ts'
 
 type Columns = Pick<Trace, 'offset' | 'length' | 'line' | 'time' | 'elapsed' | 'typeIndex' | 'kind' | 'flags'>
 
@@ -27,7 +27,7 @@ export class Indexer {
   #hasDxApi = false
 
   constructor(encoding: string) {
-    this.#strings = new Interner(encoding, unescapeXml)
+    this.#strings = new Interner(encoding, textOf)
   }
 
   push(chunk: Uint8Array) {

@@ -16,7 +16,7 @@ import { groupRows, requestsOf, requestTotals } from '../core/requests.ts'
 import { hitRows, leftBy, OPEN } from '../core/search.ts'
 import { clampRange, extentOf, type Range, spanOf } from '../core/timeline.ts'
 import { hotPath, repeatedQueries } from '../core/totals.ts'
-import type { TextColumn, Trace } from '../core/trace.ts'
+import { Flag, type TextColumn, type Trace } from '../core/trace.ts'
 import type { Calls, Progress } from '../workers/index.worker.ts'
 import IndexWorker from '../workers/index.worker.ts?worker'
 import { COLUMNS, WATERFALL } from './columns.ts'
@@ -47,6 +47,14 @@ export const FAILURES = {
   moved: UNREADABLE,
   full: 'The browser ran out of memory for this trace. Close other tabs, then try again.',
   what: 'The trace',
+}
+
+/** Says that events of a trace lack their end, or nothing when all are complete. */
+export function incompleteNote(t: Trace): string {
+  const count = t.flags.reduce((n, f) => n + (f & Flag.corrupt ? 1 : 0), 0)
+  if (count === 0) return ''
+  const [events, its] = count === 1 ? ['1 event', 'its'] : [`${count.toLocaleString()} events`, 'their']
+  return `${t.fileName} has ${events} without ${its} end, so some of ${its} data may be missing.`
 }
 
 const isProblem = (state: string) => state.toLowerCase() === 'problem'
@@ -228,6 +236,8 @@ class AppState {
     this.focus = -1
     this.showEnd = false
     this.trace = t
+    const note = incompleteNote(t)
+    this.error = note && `${note} Search for is=incomplete to see where.`
     this.range = this.extent
     // Several requests are closed at first, which shows at a glance what the trace has.
     const requests = this.requests?.list.length ?? 0
@@ -358,6 +368,11 @@ class AppState {
     // Letter case makes no difference to a query.
     const different = new Map(values.map((v) => [v.toLowerCase(), v]))
     this.#filter(setField(this.query, fieldFor(col), [...different.values()], not))
+  }
+  /** Lists the rows that a total in the overview is of. Totals are of tree rows, and of the whole trace or what is in focus, so nothing else may filter them. */
+  listTotal(col: TextColumn, value: string) {
+    this.setView('tree')
+    this.search(setField('', fieldFor(col), [value]))
   }
   /** The filter at the side to bring into view, once its values are counted. */
   revealed = $state.raw<TextColumn | null>(null)

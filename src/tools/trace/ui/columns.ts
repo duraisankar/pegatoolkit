@@ -16,7 +16,8 @@ export interface Column extends ColumnInfo {
   dxOnly?: boolean
 }
 
-export const seconds = (v: number) => (v === -1 ? '' : v.toFixed(3))
+export const seconds = (v: number) => (Number.isNaN(v) ? '' : v.toFixed(3))
+const total = (v: number) => (v < 0 ? '' : seconds(v))
 const clock = new Intl.DateTimeFormat('en-GB', {
   hour: '2-digit', minute: '2-digit', second: '2-digit', fractionalSecondDigits: 3, timeZone: 'UTC',
 }) // prettier-ignore
@@ -52,7 +53,7 @@ export const COLUMNS: Column[] = [
   text('step', 'Step', 72, { initial: true }),
   text('status', 'Status', 100, { initial: true }),
   text('type', 'Type', 150, { initial: true }),
-  number('elapsed', 'Total (s)', 80, (t, m, i) => seconds(t.elapsed[sourceOf(t, m, i, true)]), { initial: true }),
+  number('elapsed', 'Total (s)', 80, (t, m, i) => total(t.elapsed[sourceOf(t, m, i, true)]), { initial: true }),
   text('name', 'Name', 360, {
     initial: true,
     value: (t, _, i) => t.strings[t.text.name[i]] || t.strings[t.text.eventName[i]],
@@ -110,7 +111,7 @@ export const EDGE = {
 export function flagNote(flags: number): string {
   return [
     flags & Flag.unmatched && 'No matching begin or end in this file',
-    flags & Flag.corrupt && 'Cut off by the end of the file',
+    flags & Flag.corrupt && 'The end of this event is missing in the file',
     flags & Flag.messages && 'Page has messages',
   ].filter(Boolean).join('. ') // prettier-ignore
 }

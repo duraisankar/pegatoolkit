@@ -7,7 +7,7 @@ export const TEXT_COLUMNS = [
 ] as const // prettier-ignore
 export type TextColumn = (typeof TEXT_COLUMNS)[number]
 
-/** Problems, and which pages an event has. */
+/** Problems, `corrupt` for an event without its end, and which pages an event has. */
 export const Flag = { warn: 1, fail: 2, exception: 4, messages: 8, corrupt: 16, unmatched: 32, primary: 64, param: 128, locals: 256 } as const
 
 /** Elements that hold the messages of the page they are in. */
@@ -47,8 +47,8 @@ export interface Tree {
   nextSibling: Int32Array<ArrayBuffer>
   /** First top-level event, or -1. */
   firstRoot: number
-  depth: Uint16Array<ArrayBuffer>
-  /** Seconds, -1 when unknown. For pairs, both live on the end event. */
+  depth: Uint32Array<ArrayBuffer>
+  /** Seconds, NaN when unknown. Own time can be below zero, as Pega's times are rounded. For pairs, both live on the end event. */
   own: Float64Array<ArrayBuffer>
   children: Float64Array<ArrayBuffer>
 }

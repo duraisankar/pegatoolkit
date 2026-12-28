@@ -4,7 +4,7 @@ import { rowOf } from '../../core/filter.ts'
 import type { Trace } from '../../core/trace.ts'
 import type { Calls } from '../../workers/compare.worker.ts'
 import CompareWorker from '../../workers/compare.worker.ts?worker'
-import { app } from '../state.svelte.ts'
+import { app, incompleteNote } from '../state.svelte.ts'
 
 /** The open trace (left) next to a second one (right). */
 class Compare {
@@ -51,6 +51,7 @@ class Compare {
     this.close()
     app.clearSearch()
     this.#pair = { left, right, result: null }
+    app.error = [left, right].map(incompleteNote).filter(Boolean).join(' ')
     app.view = 'compare'
     const client = (this.#client = new WorkerClient<Calls>(new CompareWorker()))
     try {

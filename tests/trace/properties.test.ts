@@ -46,6 +46,14 @@ describe('values of an event', () => {
   it('leave out pages, also empty ones', () => {
     expect(values('<TraceEvent><PrimaryPageContent/><ParameterPageContent><pagedata> </pagedata></ParameterPageContent></TraceEvent>')).toEqual([])
   })
+  it('are read only until the callback has enough', () => {
+    const upTo = (last: string) => {
+      const read: string[] = []
+      eachValue('<TraceEvent><A>1</A><B/><C>3</C></TraceEvent>', ({ names }) => (read.push(names[0]), names[0] === last))
+      return read
+    }
+    expect([upTo('A'), upTo('B'), upTo('none')]).toEqual([['A'], ['A', 'B'], ['A', 'B', 'C']])
+  })
   it('survive broken XML', () => {
     const at = (inner: string) => values(`<TraceEvent>${inner}</TraceEvent>`)
     expect(at('<A><B>x</A><C>y</C>')).toEqual(['event:C=y'])

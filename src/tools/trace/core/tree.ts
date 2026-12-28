@@ -1,8 +1,11 @@
-import { NULL_ID } from '#shared/core/interner.ts'
+import { EMPTY_ID, NULL_ID } from '#shared/core/interner.ts'
 import { BEGIN, END, EVENT_TYPES } from './event-types.ts'
 import { Flag, type Trace, type Tree } from './trace.ts'
 
-type Input = Pick<Trace, 'count' | 'kind' | 'typeIndex' | 'elapsed' | 'flags' | 'text'>
+/** Absent and empty are the same. */
+const blank = (id: number) => id === NULL_ID || id === EMPTY_ID
+
+type Input = Pick<Trace, 'count' | 'kind' | 'typeIndex' | 'elapsed' | 'flags' | 'text' | 'strings'>
 
 /**
  * Pairs begin and end events and nests everything between them. A trace can
@@ -17,11 +20,17 @@ export function buildTree(t: Input): Tree {
   const partner = new Int32Array(n).fill(-1)
   const firstChild = new Int32Array(n).fill(-1)
   const nextSibling = new Int32Array(n).fill(-1)
-  const depth = new Uint16Array(n)
-  const own = new Float64Array(n).fill(-1)
-  const children = new Float64Array(n).fill(-1)
+  const depth = new Uint32Array(n)
+  const own = new Float64Array(n).fill(NaN)
+  const children = new Float64Array(n).fill(NaN)
   const lastChild = new Int32Array(n).fill(-1)
   const childTime = new Float64Array(n)
+  /** Adds the time of a closed row to what holds it. When its end gives none, that is the time of its begin, but no less than that of what it contains. */
+  const close = (row: number, elapsed: number) => {
+    if (parent[row] >= 0) childTime[parent[row]] += elapsed >= 0 ? elapsed : Math.max(t.elapsed[row], childTime[row])
+  }
+  // Real traces mix case, and a search makes no difference between names that differ only in that.
+  const sameName = (a: number, b: number) => name[a] === name[b] || t.strings[name[a]].toLowerCase() === t.strings[name[b]].toLowerCase()
   let firstRoot = -1
   let lastRoot = -1
   let lastRequestor = NULL_ID
@@ -35,26 +44,28 @@ export function buildTree(t: Input): Tree {
 
     if (t.kind[i] === END) {
       const byName = EVENT_TYPES[t.typeIndex[i]].pairByName
-      let s = stack.length - 1
-      for (; s >= 0; s--) {
-        const b = stack[s]
-        if (
-          interaction[b] === interaction[i] &&
-          step[b] === step[i] &&
-          t.typeIndex[b] === t.typeIndex[i] &&
-          (!byName || name[b] === name[i])
-        ) break // prettier-ignore
+      let s = -1
+      for (let k = stack.length - 1; k >= 0; k--) {
+        const b = stack[k]
+        if (interaction[b] !== interaction[i] || step[b] !== step[i] || t.typeIndex[b] !== t.typeIndex[i]) continue
+        const same = !byName || sameName(b, i)
+        // One without a name may belong to any, but a begin with the right one goes first.
+        if (same || (s < 0 && (blank(name[b]) || blank(name[i])))) s = k
+        if (same) break
       }
       if (s >= 0) {
         const b = stack[s]
         // Anything opened after the match never got its end.
-        for (let k = s + 1; k < stack.length; k++) t.flags[stack[k]] |= Flag.unmatched
+        for (let k = stack.length - 1; k > s; k--) {
+          t.flags[stack[k]] |= Flag.unmatched
+          close(stack[k], -1)
+        }
         stack.length = s
         partner[b] = i
         partner[i] = b
         parent[i] = parent[b]
         depth[i] = depth[b]
-        if (parent[b] >= 0 && t.elapsed[i] > 0) childTime[parent[b]] += t.elapsed[i]
+        close(b, t.elapsed[i])
         if (t.elapsed[i] >= 0) {
           own[i] = t.elapsed[i] - childTime[b]
           if (firstChild[b] >= 0) children[i] = childTime[b]
@@ -81,7 +92,8 @@ export function buildTree(t: Input): Tree {
       if (lastChild[p] < 0) firstChild[p] = i
       else nextSibling[lastChild[p]] = i
       lastChild[p] = i
-      if (t.elapsed[i] > 0) childTime[p] += t.elapsed[i]
+      // The time of a begin is added by `close`.
+      if (t.kind[i] !== BEGIN && t.elapsed[i] > 0) childTime[p] += t.elapsed[i]
     }
 
     if (t.kind[i] === BEGIN) stack.push(i)

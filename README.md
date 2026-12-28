@@ -136,7 +136,7 @@ Failures and exceptions are red, warnings amber and alerts pink in every view, a
 
 In the overview:
 
-- **Hotspots** adds up own time per rule, type, ruleset, step method, table, interaction or requestor. Select a name to filter by it.
+- **Hotspots** adds up own time per rule, type, ruleset, step method, table, interaction or requestor. Select a name to list exactly the events it counts, in the tree.
 - **Repeated queries** lists queries that ran five times or more directly inside one event, which often means a loop could be one query. It goes by the query's name, as traces show it, so queries without one are left out.
 - **Slowest** and **Largest** list the top 100 events by own time and by size.
 - **Page messages** lists events whose primary page has messages.
@@ -163,7 +163,7 @@ The language is that of the [log viewer](#searching-logs), without its commands.
 - **`primary.`, `param.`, `local.`, `target.` and `source.`** look at the top of that page of the event, and `page.` at the top of any. `*` stands for any levels: `primary.*.pyLabel`, or `param.*=O-1` for any parameter with that value.
 - A dot before a name makes it a property when a field has the same name: `.status=Open`.
 - **Filters**, at the left, list the values of each column with their counts, as in the log viewer; they are hidden at first, and `L` shows or hides them. The filter button in the head of each column has the same list. Selecting a value changes the query, and so does **Problems**, which is `is=problem`.
-- **Words** are looked for in all data of an event, and all have to be there. Put text with spaces, `=` or `|` in quotes.
+- **Words** are looked for in all data of an event, as the page shows it and as the file has it, and all have to be there. Put text with spaces, `=` or `|` in quotes.
 
 In the tree a row stands for a begin and its end, so it matches when either does, and `NOT` leaves it out when either does. Suggestions for properties come from the selected event.
 
@@ -203,7 +203,8 @@ Files are read in pieces and only what is needed of them stays in memory, compre
 
 Parsing rules are ported from [Pega-TracerViewer](https://github.com/pegasystems/pega-tracerviewer) (Apache-2.0), with these changes:
 
-- Begin and end events are paired per requestor. Real traces mix background and foreground requestors, and pairing them together breaks the tree.
+- Begin and end events are paired per requestor. Real traces mix background and foreground requestors, and pairing them together breaks the tree. Activities, steps, data transforms, their actions and when rules are paired by name as well, so that one without its end does not take that of another.
+- An event whose end is missing in the file ends where the next one begins. The page says so, and `is=incomplete` finds it.
 - An end event with no begin is flagged. It no longer discards every open event.
 - Begin and end markers match in any letter case (`BEGIN`, `Begin`).
 - Events without children, such as DB queries, count their total time as own time, so they appear under Slowest.

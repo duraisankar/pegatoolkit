@@ -17,8 +17,7 @@ export const { parseQuery, picked, setField, highlights, valueAt } = queryLangua
   fieldNamed: (name) => knownField(name)?.id ?? (isReference(name) ? `.${name.replace(/^\./, '')}` : undefined),
   places: {},
   anywhere: 'any',
-  // Not across tags. Written so that search.ts can tell it from a pattern that looks for a "<".
-  wild: '[^\\s\\x3c]*',
+  wild: '[^\\s<]*', // not across tags
   compares: true,
   // Any name can be a property, so what only looks like one is told by its value: `https:`, `abc==` or `List<String>`.
   isField: (field, sign, value) => field[0] !== '.' || (sign !== ':' && value !== '' && (!/[<>]/.test(sign) || isOrdered(unquote(value)))),
@@ -38,7 +37,8 @@ export const { parseQuery, picked, setField, highlights, valueAt } = queryLangua
 /** The property a part asks for, or null when it asks for a field of the index. */
 export const referenceOf = (part: FieldPart): Reference | null => (part.field[0] === '.' ? readReference(part.field) : null)
 
-const NUMBER = /^[-+]?(?:\d+\.?\d*|\.\d+)$/
+/** Java writes large and small ones as 1.0E7. */
+const NUMBER = /^[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?$/i
 /** The start of a Pega date and time: 20261222, or 20261222T1332. */
 const DATE = /^\d{8}(?:T[\d.]*)?$/i
 const isOrdered = (wanted: string) => NUMBER.test(wanted) || DATE.test(wanted)

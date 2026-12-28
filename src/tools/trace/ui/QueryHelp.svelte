@@ -18,6 +18,7 @@
         ['name=*Customer*', '* stands for any characters; status=* finds events with any status'],
         ['(type="DB Query" OR type="DB Cache") NOT name=*Rule*', 'OR, NOT and brackets'],
       ],
+      note: 'Without brackets, a b OR c means (a b) OR c. This differs from Splunk, which reads it as a (b OR c). Use brackets to be sure.',
     },
     {
       title: 'Find values on pages',

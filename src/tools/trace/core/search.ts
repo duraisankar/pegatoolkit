@@ -14,7 +14,7 @@ import { FROM_END, isRow, type Mode } from './filter.ts'
 import { eachValue, type Reference, refersTo } from './properties.ts'
 import { type FieldPart, type Node, numberTest, parseQuery, referenceOf, textTest } from './query.ts'
 import { Flag, type TextColumn, type Trace } from './trace.ts'
-import { searchVariants, unescapeXml } from './xml-text.ts'
+import { hasOtherText, isUneven, mayBeEscaped, textOf } from './xml-text.ts'
 
 export const NO = 0
 export const OPEN = 1
@@ -189,18 +189,18 @@ export async function searchEvents(t: SearchInput, leaves: Leaf[], worker: numbe
       const text = decoder.decode(bytes)
       const low = text.toLowerCase()
       // Test the whole batch at once; only look closer when something can be there.
-      const likely = tests.flatMap((test, k) => (couldHold(test, low) ? [k] : []))
+      const likely = tests.flatMap((test, k) => (test.couldHold(low) ? [k] : []))
       // With one byte for each character, which is usual, events can be cut from what was decoded.
       const plain = text.length === bytes.length && low.length === text.length
       for (let i = from; likely.length > 0 && i < to; i++) {
         const at = t.offset[i] - start
         const xml = plain ? text.slice(at, at + t.length[i]) : decoder.decode(bytes.subarray(at, at + t.length[i]))
         const lowXml = plain ? low.slice(at, at + t.length[i]) : xml.toLowerCase()
-        const close = likely.filter((k) => couldHold(tests[k], lowXml))
+        const close = likely.filter((k) => tests[k].couldHold(lowXml))
         const properties = close.filter((k) => 'reference' in tests[k])
         for (const k of close) {
           const test = tests[k]
-          if (!('reference' in test) && (!test.holds || test.holds(xml))) hits[k].push(i)
+          if (!('reference' in test) && test.holds(xml, lowXml)) hits[k].push(i)
         }
         if (properties.length > 0) for (const k of findProperties(xml, properties, tests as PropertyTest[])) hits[k].push(i)
       }
@@ -213,37 +213,41 @@ export async function searchEvents(t: SearchInput, leaves: Leaf[], worker: numbe
 
 /** A leaf made ready to run. */
 type Test = {
-  /** Cheap to check: lower case texts of which an event has at least one from each list, or the leaf does not hold. */
-  hints: string[][]
-} & (
-  /** Without `holds` the hints say it all. */
-  | { holds?: (xml: string) => boolean }
-  | PropertyTest
-)
+  /** Cheap to check, from XML in lower case. When it says no, the leaf does not hold. */
+  couldHold: (low: string) => boolean
+} & ({ holds: (xml: string, low: string) => boolean } | PropertyTest)
 interface PropertyTest {
-  hints: string[][]
+  couldHold: (low: string) => boolean
   reference: Reference
   passes: (value: string) => boolean
 }
 
-const couldHold = ({ hints }: Test, low: string) => hints.every((texts) => texts.some((s) => low.includes(s)))
-
 function testOf(leaf: Leaf): Test {
-  if (leaf.type === 'text') return { hints: [searchVariants(leaf.text)] }
+  // A text is found as the file has it, and as it is shown.
+  if (leaf.type === 'text') {
+    const wanted = leaf.text.toLowerCase()
+    const escaped = mayBeEscaped(wanted)
+    return {
+      couldHold: (low) => low.includes(wanted) || escaped(low),
+      holds: (xml, low) => low.includes(wanted) || textOf(xml).toLowerCase().includes(wanted),
+    }
+  }
   if (leaf.type === 'regex') {
     const pattern = new RegExp(leaf.source, 'i')
-    // Only a pattern with one of these can miss a text because it is escaped.
-    const special = /[<>&"']/.test(leaf.source)
-    return { hints: [], holds: (xml) => pattern.test(xml) || (special && xml.includes('&') && pattern.test(unescapeXml(xml))) }
+    return { couldHold: () => true, holds: (xml) => pattern.test(xml) || (hasOtherText(xml) && pattern.test(textOf(xml))) }
   }
   const reference = referenceOf(leaf)!
-  const hints = reference.steps.flatMap((s) => (s.literal === undefined ? [] : [[s.literal]]))
+  const names = reference.steps.flatMap((s) => (s.literal === undefined ? [] : [s.literal]))
   const needles = leaf.differs || leaf.order ? [] : leaf.values.map(needleOf)
-  if (needles.length > 0 && !needles.includes('')) hints.push(needles)
-  return { hints, reference, passes: textTest(leaf) }
+  const any = needles.length === 0 || needles.includes('')
+  return {
+    couldHold: (low) => names.every((s) => low.includes(s)) && (any || needles.some((s) => low.includes(s)) || isUneven(low)),
+    reference,
+    passes: textTest(leaf),
+  }
 }
 
-/** The longest part of a wanted value that XML writes in one way only, or '' when there is none. */
+/** The longest part of a wanted value that XML has no names for, or '' when there is none. */
 function needleOf(raw: string): string {
   if (raw[0] === '/' && !isExact(raw)) return ''
   const literal = raw.split(/("(?:\\.|[^"\\])*")|\*/).filter(Boolean).map(unquote) // prettier-ignore
@@ -257,6 +261,7 @@ function findProperties(xml: string, among: number[], tests: PropertyTest[]): nu
     for (const k of among) {
       if (refersTo(tests[k].reference, place) && !found.includes(k) && tests[k].passes(text().trim())) found.push(k)
     }
+    return found.length === among.length // the rest of the event can't change this
   })
   return found
 }

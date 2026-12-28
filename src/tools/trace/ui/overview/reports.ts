@@ -29,7 +29,7 @@ const where = (test: (t: Trace, i: number) => boolean) => (t: Trace, scope: Uint
 const ALERT = EVENT_TYPES.findIndex((e) => e.special === 'alert')
 const TOP = 100
 
-const own = (t: Trace, i: number) => (isRow(t, MODE, i) ? t.own[sourceOf(t, MODE, i, true)] : -1)
+const own = (t: Trace, i: number) => (isRow(t, MODE, i) ? t.own[sourceOf(t, MODE, i, true)] : NaN)
 
 /** The events with the highest values above zero. */
 const highest = (value: (t: Trace, i: number) => number) => (t: Trace, scope: Uint8Array | null) => {
@@ -37,7 +37,7 @@ const highest = (value: (t: Trace, i: number) => number) => (t: Trace, scope: Ui
   let top: number[] = []
   let floor = 0
   for (let i = 0; i < t.count; i++) {
-    if ((scope && !scope[i]) || value(t, i) <= floor) continue
+    if ((scope && !scope[i]) || !(value(t, i) > floor)) continue // nor when it is not known
     top.push(i)
     if (top.length >= TOP * 4) {
       top = sorted(top)

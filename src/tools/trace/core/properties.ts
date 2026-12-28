@@ -3,7 +3,7 @@
  * reads references to them such as `primary.pyStatusWork`, `Address.City` or
  * `param.OrderID`. Everything here also runs in workers, which have no DOM.
  */
-import { unescapeXml } from './xml-text.ts'
+import { textOf, unescapeXml } from './xml-text.ts'
 
 /** Elements of an event that hold a page, with the element that names it. The first word is what a query calls it. */
 export const PAGE_ELEMENTS = {
@@ -80,22 +80,22 @@ export class Path implements Place {
   }
 }
 
-const NAME_END = /[\s/>]/g
+const NAME_END = /[\s/<>]/g
 const INDEX = /\sREPEATINGINDEX="([^"]*)"/i
 const LT = 60, GT = 62, SLASH = 47, BANG = 33, QUESTION = 63, DQ = 34, SQ = 39, EQ = 61 // prettier-ignore
 
 /**
  * Calls back for each value in the XML of one event. The text is only taken
  * out of the XML when it is asked for, as most values are not. Broken XML may
- * hide values but never stops it.
+ * hide values but never stops it. Only a `true` from the callback does.
  */
-export function eachValue(xml: string, onvalue: (place: Place, text: () => string) => void) {
+export function eachValue(xml: string, onvalue: (place: Place, text: () => string) => unknown) {
   const path = new Path()
   const tags: string[] = []
   let leaf = false // whether the element last opened has no elements in it so far
   let from = 0
   let to = 0
-  const text = () => textOf(xml, from, to)
+  const text = () => textOf(xml.slice(from, to))
 
   for (let at = 0; (at = xml.indexOf('<', at)) >= 0; ) {
     const c = xml.charCodeAt(at + 1)
@@ -107,6 +107,11 @@ export function eachValue(xml: string, onvalue: (place: Place, text: () => strin
     } else if (c === SLASH) {
       const gt = xml.indexOf('>', at)
       if (gt < 0) return
+      const next = xml.indexOf('<', at + 1)
+      if (next >= 0 && next < gt) {
+        at = next // cut short
+        continue
+      }
       const tag = xml.slice(at + 2, gt).trimEnd()
       // An end without its begin is left out; a begin without its end closes with what holds it.
       const open = tags.lastIndexOf(tag)
@@ -114,7 +119,7 @@ export function eachValue(xml: string, onvalue: (place: Place, text: () => strin
         if (leaf && open === tags.length - 1) {
           to = at
           if (tags.length === 2) path.note(tag, text)
-          if (path.isValue) onvalue(path, text)
+          if (path.isValue && onvalue(path, text) === true) return
         }
         for (; tags.length > open; tags.pop()) path.leave()
         leaf = false
@@ -133,7 +138,7 @@ export function eachValue(xml: string, onvalue: (place: Place, text: () => strin
       path.enter(tag, index && unescapeXml(index[1]))
       from = to = gt + 1
       if (xml.charCodeAt(gt - 1) === SLASH) {
-        if (path.isValue) onvalue(path, text)
+        if (path.isValue && onvalue(path, text) === true) return
         path.leave()
         leaf = false
       } else {
@@ -159,12 +164,6 @@ function tagEnd(xml: string, from: number): number {
     else if (c === LT) return -1
   }
   return -1
-}
-
-function textOf(xml: string, from: number, to: number): string {
-  const raw = xml.slice(from, to)
-  if (!raw.includes('<')) return unescapeXml(raw)
-  return raw.split(/(<!\[CDATA\[.*?\]\]>|<!--.*?-->)/is).map((s) => (/^<!\[CDATA\[/i.test(s) ? s.slice(9, -3) : s.startsWith('<!--') ? '' : unescapeXml(s))).join('') // prettier-ignore
 }
 
 interface Step {

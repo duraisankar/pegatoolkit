@@ -1,4 +1,4 @@
-import { NULL_ID } from '#shared/core/interner.ts'
+import { EMPTY_ID, NULL_ID } from '#shared/core/interner.ts'
 import { END } from './event-types.ts'
 import { Flag, type TextColumn, type Trace } from './trace.ts'
 
@@ -55,7 +55,35 @@ export function scopeOf(t: Trace, root: number): Uint8Array {
 }
 
 /** Absent and empty look the same to the reader, so filter them together. */
-const norm = (id: number) => (id === NULL_ID ? 1 : id)
+const norm = (id: number) => (id === NULL_ID ? EMPTY_ID : id)
+
+/**
+ * Calls back with each value that a row has in a column, as a query sees them:
+ * a tree row has those of its begin and of its end. Letter case makes no
+ * difference to a query, so of values that differ only in that it gives one.
+ */
+export function eachCell(t: Trace, mode: Mode, col: TextColumn, passes: (row: number) => boolean, oncell: (id: number, row: number) => void) {
+  const cells = t.text[col]
+  const fromEnd = FROM_END.has(col)
+  const first = new Map<string, number>()
+  const known = new Uint32Array(t.strings.length) // most values are on many events
+  const idOf = (cell: number) => {
+    const id = norm(cell)
+    if (known[id] > 0) return known[id]
+    const text = t.strings[id].toLowerCase()
+    if (!first.has(text)) first.set(text, id)
+    return (known[id] = first.get(text)!)
+  }
+  for (let i = 0; i < t.count; i++) {
+    if (!isRow(t, mode, i) || !passes(i)) continue
+    const id = idOf(cells[sourceOf(t, mode, i, fromEnd)])
+    oncell(id, i)
+    const end = sourceOf(t, mode, i, true)
+    if (fromEnd || end === i) continue
+    const other = idOf(cells[end])
+    if (other !== id) oncell(other, i)
+  }
+}
 
 /** Marks every ancestor of a matching row, so the tree keeps its context. */
 export function withAncestors(t: Trace, match: Uint8Array): Uint8Array {
@@ -89,22 +117,15 @@ export function visibleRows(t: Trace, mode: Mode, expanded: Uint8Array, keep: Ui
 }
 
 /**
- * Distinct values of a column with row counts, most common first.
+ * Distinct values of a column with the number of rows that a filter for each lists, most common first.
  * Counts only rows marked in every one of `within`; a null there leaves nothing out.
  * Values in `always` are listed even when no row is left for them.
  */
 export function valueCounts(t: Trace, mode: Mode, col: TextColumn, within: (Uint8Array | null)[] = [], always: Iterable<number> = []): { id: number; count: number }[] {
   const masks = within.filter((m) => m !== null)
-  const counts = new Uint32Array(t.strings.length)
-  const cells = t.text[col]
-  const fromEnd = FROM_END.has(col)
-  rows: for (let i = 0; i < t.count; i++) {
-    if (!isRow(t, mode, i)) continue
-    for (const m of masks) if (!m[i]) continue rows
-    counts[norm(cells[sourceOf(t, mode, i, fromEnd)])]++
-  }
-  const kept = new Set([...always].map(norm))
-  const out: { id: number; count: number }[] = []
-  counts.forEach((count, id) => (count > 0 || kept.has(id)) && out.push({ id, count }))
-  return out.sort((a, b) => b.count - a.count)
+  const counts = new Map<number, number>()
+  eachCell(t, mode, col, (row) => masks.every((m) => m[row]), (id) => counts.set(id, (counts.get(id) ?? 0) + 1)) // prettier-ignore
+  const listed = new Set([...counts.keys()].map((id) => t.strings[id].toLowerCase()))
+  for (const id of always) if (!listed.has(t.strings[id].toLowerCase())) counts.set(norm(id), 0)
+  return [...counts].map(([id, count]) => ({ id, count })).sort((a, b) => b.count - a.count || a.id - b.id)
 }

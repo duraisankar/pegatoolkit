@@ -12,7 +12,7 @@ export interface EventType {
   tone: Tone
   /** Which field marks begin and end, and the values that do. */
   pair?: { by: 'eventName' | 'stepMethod'; begin: string[]; end: string[] }
-  /** Begin and end must also share a name (types without a step number). */
+  /** Begin and end have the same name, so others are no pair. Not known of every type. */
   pairByName?: boolean
   /** Types whose columns come from different elements than usual. */
   special?: 'interaction' | 'alert' | 'asyncLoad' | 'db' | 'action' | 'log' | 'dataPage'
@@ -36,13 +36,15 @@ export const EVENT_TYPES: EventType[] = [
     aliases: ['Activity Begin', 'Activity End'],
     tone: 'plain',
     pair: byName(['Activity Begin'], ['Activity End']),
+    pairByName: true,
   },
-  { name: 'Step', aliases: ['Step Begin', 'Step End'], tone: 'plain', pair: byName(['Step Begin'], ['Step End']) },
+  { name: 'Step', aliases: ['Step Begin', 'Step End'], tone: 'plain', pair: byName(['Step Begin'], ['Step End']), pairByName: true },
   {
     name: 'Data Transform',
     aliases: ['Data Transform Begin', 'Data Transform End'],
     tone: 'plain',
     pair: byName(['Data Transform Begin'], ['Data Transform End']),
+    pairByName: true,
   },
   {
     name: 'Action',
@@ -50,9 +52,10 @@ export const EVENT_TYPES: EventType[] = [
     tone: 'plain',
     special: 'action',
     pair: byName(['Action Begin'], ['Action End']),
+    pairByName: true,
   },
   { name: 'Exception', tone: 'plain' },
-  { name: 'When', aliases: ['When Begin', 'When End'], tone: 'plain', pair: byName(['When Begin'], ['When End']) },
+  { name: 'When', aliases: ['When Begin', 'When End'], tone: 'plain', pair: byName(['When Begin'], ['When End']), pairByName: true },
   { name: 'Async DP Load', tone: 'async', special: 'asyncLoad' },
   { name: 'ADP Load', tone: 'async', special: 'asyncLoad' },
   rule('Adaptive Model'),
