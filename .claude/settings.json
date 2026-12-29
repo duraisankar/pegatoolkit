@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(npm run check)",
+      "Bash(npm test *)",
+      "Bash(npm run build)",
+      "Bash(npx vitest run *)"
+    ],
+    "ask": [
+      "Bash(npm run deploy *)",
+      "Bash(firebase *)",
+      "Bash(npx firebase*)",
+      "Bash(npx -y firebase*)",
+      "Bash(git push *)",
+      "Bash(git -C * push *)",
+      "Bash(gh pr merge *)",
+      "Edit(/firebase.json)",
+      "Edit(/tests/app/privacy.test.ts)",
+      "Edit(/tests/app/hosting.test.ts)",
+      "Edit(/tests/app/structure.test.ts)"
+    ],
+    "deny": [
+      "Edit(/public/demo.zip)",
+      "Edit(/public/demo-logs.zip)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [{ "type": "command", "command": "node", "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/private-files.mjs"], "timeout": 10 }]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [{ "type": "command", "command": "node", "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/finish.mjs", "start"], "timeout": 10 }]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [{ "type": "command", "command": "node", "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/finish.mjs", "stop"], "timeout": 180, "statusMessage": "Running check, test and build" }]
+      }
+    ]
+  }
+}

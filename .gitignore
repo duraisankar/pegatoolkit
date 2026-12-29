@@ -8,3 +8,6 @@ dist/
 # Traces can hold customer data: never commit them.
 *.xml
 !tests/fixtures/*.xml
+# The rest of .claude is shared. These two are for one computer.
+.claude/settings.local.json
+.claude/worktrees/
