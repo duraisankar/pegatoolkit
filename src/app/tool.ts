@@ -15,7 +15,9 @@ export interface Tool {
   /** Its address, and the folder of its page: `log-viewer` is at /log-viewer/. */
   path: string
   name: string
-  /** What its icon in the side bar shows in a window, as SVG paths from back to front: its card's picture, simplified. The room inside is from 5,11 to 20,20, and a badge may reach 27,27. */
+  /** A short word for it, as an SVG path from 4,11 to 33,19, with the middle at 18.5. Its icon and its card's picture show it in their window. Its upright lines are in the middle of a pixel, as the icon is small. */
+  word: string
+  /** What its icon in the side bar shows below the word, as SVG paths from back to front: a line at 24, and the badge of its card's picture, which may reach 39,35. */
   icon: [Stroke, string][]
   /** Its colour, as a class: of its drop zone. */
   zone: string
@@ -25,9 +27,13 @@ export interface Tool {
   card: {
     /** Which files it opens, and where people get them. */
     opens: string
-    /** What its picture shows in a window, as SVG paths from back to front. The room inside is from 18,33 to 114,97. */
+    /** What its picture shows below the word, as SVG paths from back to front. The room inside the window is from 18,62 to 114,100. */
     picture: [Stroke, string][]
   }
+  /** What it keeps in the browser's local storage, which the Storage dialog lists and deletes: the key of each item, and what people know it as, as in the middle of a sentence. */
+  stored: [key: string, what: string][]
+  /** What it keeps elsewhere in the browser. Only its own page can delete that, through `apart` of Shell. */
+  storedApart?: string
   page: PageInfo & {
     /** Structured data: what kind of app this is. */
     app: { name: string; description: string; features: string[]; screenshot?: string }

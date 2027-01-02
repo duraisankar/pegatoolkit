@@ -1,11 +1,12 @@
 <!-- Everything about the selected entry. -->
 <script lang="ts">
+  import { layOut, withHits } from '#shared/core/json.ts'
+  import CopyButton from '#shared/ui/CopyButton.svelte'
   import { drag } from '#shared/ui/drag.ts'
   import Icon from '#shared/ui/Icon.svelte'
   import type { Details } from '../core/engine.ts'
   import { entryText } from '../core/entry.ts'
   import { FIELD, FIELDS, type Field, type FieldId, KINDS } from '../core/fields.ts'
-  import { layOut, withHits } from '../core/json.ts'
   import { BARS, clock, day, UNDATED } from './format.ts'
   import Marks from './Marks.svelte'
   import Stack from './Stack.svelte'
@@ -29,13 +30,6 @@
   const json = $derived(d && layOut(d.message))
   const INK = { name: 'text-tool-purple', message: 'font-semibold', rest: '' }
 
-  let copied = $state('')
-  async function copy(id: string, text: string) {
-    if (!(await logs.copy(text))) return
-    copied = id
-    setTimeout(() => copied === id && (copied = ''), 1500)
-  }
-
   const clamp = (w: number) => Math.max(320, Math.min(innerWidth - 480, w))
   function pull(e: PointerEvent) {
     const from = logs.layout.panel + e.clientX
@@ -58,7 +52,7 @@
       {#if FIELD[id].follow}<button class="btn h-6 text-xs" title="Show all it did, on every node" onclick={() => logs.follow(id, text)}><Icon name="path" class="size-3.5" />Follow</button>{/if}
       <button class="btn h-6 px-1" aria-label="Only this {FIELD[id].label}" title="Show only this" onclick={() => logs.pick(id, [text])}><Icon name="filter" class="size-3.5" /></button>
       <button class="btn h-6 px-1" aria-label="Exclude this {FIELD[id].label}" title="Exclude this" onclick={() => logs.exclude(id, text)}><Icon name="exclude" class="size-3.5" /></button>
-      <button class="btn h-6 px-1" aria-label="Copy the {FIELD[id].label}" title="Copy" onclick={() => copy(id, text)}><Icon name={copied === id ? 'check' : 'copy'} class="size-3.5" /></button>
+      <CopyButton of={text} class="btn h-6 px-1" size="size-3.5" aria-label="Copy the {FIELD[id].label}" title="Copy" copy={() => logs.copy(`the value of ${FIELD[id].label}`, () => text)} />
     </dd>
   </div>
 {/snippet}
@@ -91,7 +85,7 @@
         <button class="btn" title="Show what the file has before and after this entry" onclick={() => logs.surroundings(d!.row, d!.fields.file)}><Icon name="lines" />Surrounding lines</button>
         {#if d.fields.requestor}<button class="btn" title="Show all this requestor did, on every node" onclick={() => logs.follow('requestor', d!.fields.requestor)}><Icon name="path" />Follow requestor</button>{/if}
         <button class="btn" title="Show entries that say the same" onclick={() => logs.drill(`group=${d!.fields.group}`)}><Icon name="groups" />Same message</button>
-        <button class="btn" onclick={() => copy('all', entryText(d!))}><Icon name={copied === 'all' ? 'check' : 'copy'} />{copied === 'all' ? 'Copied' : 'Copy message'}</button>
+        <CopyButton of={d} copy={() => logs.copy('the message', () => entryText(d!))}>Copy message</CopyButton>
       </div>
       {#if d.undated}<p class="text-warn px-4 pt-3">{UNDATED}</p>{/if}
       <section class="border-line mx-4 mt-3 flex overflow-hidden rounded border" aria-label="Message">

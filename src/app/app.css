@@ -37,12 +37,9 @@
   /* Titles of dialogs. */
   --text-lg: 1.125rem;
   --text-lg--line-height: 1.75rem;
-  /* Headings of sections. */
+  /* Headings of sections, and names of the tools on the home page. */
   --text-xl: 1.25rem;
   --text-xl--line-height: 1.75rem;
-  /* Names of the tools on the home page. */
-  --text-2xl: 1.5rem;
-  --text-2xl--line-height: 2rem;
   /* Titles of pages, and the larger one of the home page. */
   --text-3xl: 1.875rem;
   --text-3xl--line-height: 2.25rem;
@@ -63,10 +60,16 @@
   --color-drop: #0048d9;
   --color-drop-teal: #58bdc3;
   --color-drop-purple: #7562ea;
+  --color-drop-green: #2e7d4f;
+  --color-drop-pink: #b03a75;
+  --color-drop-orange: #b4531a;
   --color-drop-ink: #1a1a1a;
   /* The same hues for the icons on a tool's start page and its home page card, where thin lines need more contrast. The blue is the accent. */
   --color-tool-teal: light-dark(#23858c, #6fced4);
   --color-tool-purple: light-dark(#7562ea, #a99df5);
+  --color-tool-green: light-dark(#2e7d4f, #6fc792);
+  --color-tool-pink: light-dark(#b03a75, #ee93bd);
+  --color-tool-orange: light-dark(#b4531a, #f2a877);
   /* Problems: a strong ink for text and edges, a tint for the whole row. */
   --color-bad: light-dark(#b3261e, #ff9c93);
   --color-bad-row: light-dark(#fdebe9, #41201f);
@@ -107,6 +110,10 @@
   --color-alert: light-dark(#a53a6c, #ef9cc2);
   --color-alert-row: light-dark(#fcebf3, #3b2030);
   --color-plain: light-dark(#8b9099, #7a808b);
+  /* The parts of a JWT. Not green, orange or red: there those say whether its signature fits and what is wrong. */
+  --color-jwt-header: light-dark(#b03a75, #ee93bd);
+  --color-jwt-payload: light-dark(#6a4ce2, #a99df5);
+  --color-jwt-signature: light-dark(#0f7480, #6fced4);
 }
 
 @layer base {
@@ -166,6 +173,16 @@
   [popover] {
     @apply bg-page text-ink border-line fixed m-0 rounded-md border font-normal shadow-lg;
   }
+}
+
+/* Switching between light and dark: theme.svelte.ts lets the new look spread over the old one, in place of the browser's fade. The page can be used meanwhile. */
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
 }
 
 /* --hue comes from src/tools/trace/ui/type-colours.ts */
@@ -259,6 +276,36 @@
   grid-template-columns: minmax(120px, 1fr) minmax(0, 2fr) minmax(0, 2fr);
 }
 
+/* A secret, until the user goes to its field. Not a password field, which the browser would offer to remember. */
+@utility masked {
+  -webkit-text-security: disc;
+  &:focus,
+  &:placeholder-shown {
+    -webkit-text-security: none;
+  }
+}
+/* A field as high as its text, which can have more than one line. */
+@utility field-text {
+  @apply field block max-h-32 min-h-7 resize-none py-[3px] leading-5;
+  field-sizing: content;
+}
+
+/* What was found in a response, and the one that is gone to. */
+::highlight(found) {
+  background-color: var(--color-hit);
+}
+::highlight(found-now) {
+  background-color: var(--color-message);
+}
+
 @utility field {
   @apply border-line bg-page h-7 rounded border px-2;
+  /* Chrome draws its arrow against the edge, whatever the padding. This is the caret of the menus, in the same place. A gradient, as the CSP allows no data: images, and only one, as two halves show a seam. */
+  &:is(select) {
+    @apply cursor-pointer appearance-none truncate pr-7;
+    background-image: conic-gradient(from -46deg at 50% 100%, transparent, currentColor 3deg 89deg, transparent 92deg);
+    background-position: right 11px center;
+    background-size: 10px 5px;
+    background-repeat: no-repeat;
+  }
 }

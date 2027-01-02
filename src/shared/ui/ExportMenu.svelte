@@ -1,4 +1,4 @@
-<!-- Saves what a tool lists as a file, or copies it as text, and shows how that goes. -->
+<!-- Saves what a tool lists as a file, or copies it as text, and shows that it is busy. -->
 <script lang="ts">
   import Icon from './Icon.svelte'
   import Menu from './Menu.svelte'
@@ -14,46 +14,35 @@
     /** Whether there is nothing to export. */
     empty: boolean
     disabled?: boolean
-    /** These say themselves what went wrong. `copy` answers whether it worked. */
+    /** These say themselves how it went. */
     file: Way & { save: () => Promise<void> }
-    texts: (Way & { copy: () => Promise<boolean> })[]
+    texts: (Way & { copy: () => Promise<unknown> })[]
   }
   let { label, what, empty, disabled = false, file, texts }: Props = $props()
-  /** What the export is doing, or has just done. */
-  let now = $state<'' | 'Saving' | 'Copying' | 'Copied'>('')
-  const busy = $derived(now === 'Saving' || now === 'Copying')
+  /** What the export is doing. */
+  let now = $state<'' | 'Saving' | 'Copying'>('')
 
-  async function save() {
-    now = 'Saving'
+  async function run(what: 'Saving' | 'Copying', job: () => Promise<unknown>) {
+    now = what
     try {
-      await file.save()
+      await job()
     } finally {
       now = ''
     }
   }
-  async function copy(text: (typeof texts)[number]) {
-    now = 'Copying'
-    try {
-      now = (await text.copy()) ? 'Copied' : ''
-    } catch (e) {
-      now = ''
-      throw e
-    }
-    if (now) setTimeout(() => now === 'Copied' && (now = ''), 1500)
-  }
 </script>
 
-{#snippet item({ name, hint }: Way, run: () => void)}
-  <button class="enabled:hover:bg-hover px-3 py-1.5 text-left disabled:cursor-default disabled:opacity-60" type="button" disabled={empty || busy} onclick={run}><span class="font-semibold">{name}</span><br /><span class="text-soft">{hint}</span></button>
+{#snippet item({ name, hint }: Way, pick: () => void)}
+  <button class="enabled:hover:bg-hover px-3 py-1.5 text-left disabled:cursor-default disabled:opacity-60" type="button" disabled={empty || now !== ''} onclick={pick}><span class="font-semibold">{name}</span><br /><span class="text-soft">{hint}</span></button>
 {/snippet}
 
 <Menu {label} {disabled}>
-  {#snippet button()}<Icon name={now === 'Copied' ? 'check' : 'save'} />{now || 'Export'}{/snippet}
+  {#snippet button()}<Icon name="save" />{now || 'Export'}{/snippet}
   {#snippet children(close)}
     <div class="flex w-80 flex-col py-1">
       <p class="text-soft px-3 py-1">{what}</p>
-      {@render item(file, () => (close(), void save()))}
-      {#each texts as text (text.name)}{@render item(text, () => (close(), void copy(text)))}{/each}
+      {@render item(file, () => (close(), void run('Saving', file.save)))}
+      {#each texts as text (text.name)}{@render item(text, () => (close(), void run('Copying', text.copy)))}{/each}
     </div>
   {/snippet}
 </Menu>

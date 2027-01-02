@@ -27,6 +27,8 @@ export interface Vocabulary<F extends string, P extends string> {
   isField?: (field: F, sign: string, value: string) => boolean
   /** Throws a QueryError when a field can't have such a value. */
   check?: (field: FieldNode<F>) => void
+  /** How a field is written in a query, when that is not as `fieldNamed` gives it. */
+  written?: (field: F) => string
 }
 
 export type Order = '<' | '<=' | '>' | '>='
@@ -165,7 +167,7 @@ const KEYWORD = /^(?:AND|OR|NOT|IN)$/
 /** The language with the names of one tool. */
 export function queryLanguage<F extends string, P extends string>(vocabulary: Vocabulary<F, P>) {
   type Part = Node<F, P>
-  const { fieldNamed, places, anywhere, wild, compares = false, pipes = false, isField = () => true, check } = vocabulary
+  const { fieldNamed, places, anywhere, wild, compares = false, pipes = false, isField = () => true, check, written = (field) => field } = vocabulary
   const placeNamed = (name: string): P | undefined => (Object.hasOwn(places, name.toLowerCase()) ? places[name.toLowerCase()] : undefined)
 
   const isName = (raw: string) => !KEYWORD.test(raw) && (fieldNamed(raw) !== undefined || placeNamed(raw) !== undefined)
@@ -300,16 +302,15 @@ export function queryLanguage<F extends string, P extends string>(vocabulary: Vo
     }
   }
 
-  const listed = (field: F, values: string[]) => (values.length === 1 ? `${field}=${quote(values[0])}` : `${field} IN (${values.map(quote).join(', ')})`)
+  const listed = (field: F, values: string[]) => (values.length === 1 ? `${written(field)}=${quote(values[0])}` : `${written(field)} IN (${values.map(quote).join(', ')})`)
 
-  /** Replaces what a query asks of a field. */
-  function setField(query: string, field: F, only: string[], not: string[] = []): string {
-    let { q, node, pipe } = opened(query)
+  /** A query without some of the parts that must all match. */
+  function without({ q, node }: { q: string; node: Part | null }, drop: (part: Part) => boolean): string {
     if (node?.type !== 'or' || node.wrapped) {
       const kept: string[] = []
       let at = 0
       for (const c of clauses(node)) {
-        if (fieldOf(c) !== field) continue
+        if (!drop(c)) continue
         kept.push(q.slice(at, c.from))
         at = c.to
       }
@@ -317,7 +318,14 @@ export function queryLanguage<F extends string, P extends string>(vocabulary: Vo
       q = kept.map((s) => s.trim()).filter(Boolean).join(' ')
     }
     // An AND may be left without one of its sides.
-    q = q.replace(/^AND(?:\s+|$)|(?:^|\s+)AND$/g, '').replace(/ AND AND /g, ' AND ')
+    return q.replace(/^AND(?:\s+|$)|(?:^|\s+)AND$/g, '').replace(/ AND AND /g, ' AND ')
+  }
+
+  /** Replaces what a query asks of a field. */
+  function setField(query: string, field: F, only: string[], not: string[] = []): string {
+    const open = opened(query)
+    const { pipe } = open
+    const q = without(open, (c) => fieldOf(c) === field)
     return [q, only.length ? listed(field, only) : '', not.length ? `NOT ${listed(field, not)}` : '', pipe].filter(Boolean).join(' ')
   }
 
@@ -325,6 +333,14 @@ export function queryLanguage<F extends string, P extends string>(vocabulary: Vo
   function addField(query: string, field: F, values: string[]): string {
     const { q, pipe } = opened(query)
     return [q.trim(), values.length ? listed(field, values) : `${field}=*`, pipe].filter(Boolean).join(' ')
+  }
+
+  /** Leaves out a value of a field. All else that a query asks of the field stays as it is written, but for asking for this value alone. */
+  function excludeValue(query: string, field: F, value: string): string {
+    const open = opened(query)
+    const isOnly = (n: Part) => n.type === 'field' && n.field === field && !n.differs && !n.order && n.values.length === 1 && isExact(n.values[0]) && unquote(n.values[0]).toLowerCase() === value.toLowerCase()
+    if (clauses(open.node).some((c) => c.type === 'not' && isOnly(c.part))) return query
+    return [without(open, isOnly), `NOT ${listed(field, [value])}`, open.pipe].filter(Boolean).join(' ')
   }
 
   /** Asks for a text as well, or leaves out what has it. */
@@ -363,7 +379,7 @@ export function queryLanguage<F extends string, P extends string>(vocabulary: Vo
     return field ? { field, typed: m![2].replace(/"/g, ''), from: cursor - m![2].length } : null
   }
 
-  return { parseQuery, picked, setField, addField, addText, highlights, valueAt }
+  return { parseQuery, picked, setField, excludeValue, addField, addText, highlights, valueAt }
 }
 
 /** Splits a query at its first `|`. The second part is null without one. */

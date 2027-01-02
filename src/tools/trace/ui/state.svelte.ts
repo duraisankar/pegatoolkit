@@ -5,13 +5,15 @@ import { explain } from '#shared/core/failure.ts'
 import { clauses, fieldOf, highlighter, matcher } from '#shared/core/query.ts'
 import { choice, each, flag, group, isFlag, size } from '#shared/core/settings.ts'
 import { WorkerClient } from '#shared/core/worker.ts'
+import { notices } from '#shared/ui/notices.svelte.ts'
 import { Opening, type Told } from '#shared/ui/opening.svelte.ts'
 import { Settings } from '#shared/ui/settings.svelte.ts'
 import { isRow, type Mode, PROBLEM, problemsInside, rowFlags, rowOf, scopeOf, valueCounts, visibleRows, withAncestors } from '../core/filter.ts'
 import { coverOf, during } from '../core/cover.ts'
 import { listedEvents } from '../core/extract.ts'
+import type { Asked } from '../core/behind.ts'
 import { fieldFor } from '../core/fields.ts'
-import { highlights, picked, pickTest, setField } from '../core/query.ts'
+import { excludeValue, highlights, picked, pickTest, setField } from '../core/query.ts'
 import { groupRows, requestsOf, requestTotals } from '../core/requests.ts'
 import { hitRows, leftBy, OPEN } from '../core/search.ts'
 import { clampRange, extentOf, type Range, spanOf } from '../core/timeline.ts'
@@ -23,7 +25,7 @@ import { COLUMNS, WATERFALL } from './columns.ts'
 import { REPORTS } from './overview/reports.ts'
 import { Search } from './search.svelte.ts'
 
-const DEMO = 'demo.zip'
+const SAMPLE = 'demo.zip'
 interface Display {
   columns: ColumnChoices
   /** Colour the rows of the table and the tree by type, instead of as Pega's own Tracer does. */
@@ -199,16 +201,17 @@ class AppState {
   open(files: File[], done: (t: Trace) => void) {
     return this.#open(files.map((f) => f.name), async () => files, done) // prettier-ignore
   }
-  /** Downloads the demo trace that comes with the site, then opens it like any other file. */
-  openDemo(done: (t: Trace) => void) {
+  /** Downloads the sample trace that comes with the site, then opens it like any other file. */
+  trySample(done: (t: Trace) => void) {
     const files = async (told: Told, signal: AbortSignal) => {
       told({ downloading: true })
-      return [await downloadDemo(DEMO, 'trace', signal, (read, size) => told({ read, size }))]
+      return [await downloadDemo(SAMPLE, 'trace', signal, (read, size) => told({ read, size }))]
     }
-    return this.#open([DEMO], files, done)
+    return this.#open([SAMPLE], files, done)
   }
   async #open(names: string[], files: (told: Told, signal: AbortSignal) => Promise<File[]>, done: (t: Trace) => void) {
-    this.error = ''
+    if (!this.trace) this.error = '' // else it is about the open trace
+    notices.drop('open')
     try {
       await this.opening.run(names, async (told, signal) => {
         for (const [at, file] of (await files(told, signal)).entries()) {
@@ -222,8 +225,13 @@ class AppState {
         }
       })
     } catch (e) {
-      this.error = explain(e as Error, FAILURES)
+      this.fail(explain(e as Error, FAILURES), 'open')
     }
+  }
+  /** Says what went wrong: on the start page in its place, and otherwise without taking room from the open trace. */
+  fail(text: string, about: string) {
+    if (this.trace) notices.failed(text, about)
+    else this.error = text
   }
 
   show(t: Trace) {
@@ -249,6 +257,7 @@ class AppState {
   /** Closes the trace, which leads back to the start page. */
   close() {
     this.clearSearch()
+    notices.clear()
     this.error = ''
     this.trace = null
     this.selected = this.focus = -1
@@ -368,6 +377,10 @@ class AppState {
     // Letter case makes no difference to a query.
     const different = new Map(values.map((v) => [v.toLowerCase(), v]))
     this.#filter(setField(this.query, fieldFor(col), [...different.values()], not))
+  }
+  /** Lists only events with a value that the details show, or leaves those out. */
+  setValue({ field, value }: Asked, not = false) {
+    this.#filter(not ? excludeValue(this.query, field, value) : setField(this.query, field, [value]))
   }
   /** Lists the rows that a total in the overview is of. Totals are of tree rows, and of the whole trace or what is in focus, so nothing else may filter them. */
   listTotal(col: TextColumn, value: string) {

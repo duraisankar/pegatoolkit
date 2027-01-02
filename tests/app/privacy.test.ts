@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { expect, it } from 'vitest'
+import { TOOLS } from '#app/tools.ts'
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url))
 
@@ -17,7 +18,7 @@ const BANS: Ban[] = [
   {
     what: 'requests',
     finds: /(?<![.\w$])fetch\s*\(|\b(?:window|self|globalThis)\.fetch\b|\b(?:XMLHttpRequest|sendBeacon|WebSocket|WebSocketStream|EventSource|WebTransport|RTCPeerConnection|importScripts)\b/,
-    allowed: ['src/shared/core/demo.ts'],
+    allowed: ['src/shared/core/demo.ts', 'src/tools/rest/ui/send.ts'],
   },
   {
     what: 'anything loaded from another site',
@@ -29,7 +30,7 @@ const BANS: Ban[] = [
   {
     what: 'storage for more than settings and bookmarks',
     finds: /\b(?:sessionStorage|indexedDB|serviceWorker)\b|\bcaches\.\w+\s*\(|\bstorage\.getDirectory\b/,
-    allowed: [],
+    allowed: ['src/tools/rest/ui/store.ts'],
   },
   {
     what: 'localStorage',
@@ -48,9 +49,7 @@ const files = ['src', 'templates'].flatMap((folder) =>
     .filter((f) => f.isFile() && /\.(ts|svelte|css|html)$/.test(f.name))
     .map((f) => join(f.parentPath, f.name).slice(ROOT.length)),
 )
-const pages = readdirSync(ROOT, { withFileTypes: true })
-  .filter((f) => f.isDirectory() && /^[a-z]+-viewer$/.test(f.name))
-  .map((f) => `${f.name}/index.html`)
+const pages = TOOLS.map((t) => `${t.path}/index.html`)
 const texts = [...files, 'index.html', ...pages].map((file) => ({ file, text: readFileSync(join(ROOT, file), 'utf8') }))
 
 it.each(BANS)('the site has no $what, but where the owner allowed it', ({ finds, allowed }) => {

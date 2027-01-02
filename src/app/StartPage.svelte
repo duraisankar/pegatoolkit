@@ -4,36 +4,43 @@
   import Icon, { type IconName } from '#shared/ui/Icon.svelte'
   import FileTypes from './FileTypes.svelte'
   import { BROWSERS, SOURCE } from './project.ts'
-  import Promises from './Promises.svelte'
+  import Promises, { type Claim } from './Promises.svelte'
 
   interface Props {
     title: string
     /** Why the last file could not be opened. */
     error?: string
     pick?: () => void
-    /** The button that chooses files, to give it the keyboard back. */
+    /** The main button, which chooses files unless the tool has another `label` for it. To give it the keyboard back. */
     chooser?: HTMLButtonElement
+    label?: string
+    icon?: IconName
     /** Below the button: "or drop them here". */
     hint: string
-    /** The endings of files that can be opened, such as ".zip". Drawn above the button. */
+    /** The endings of files that can be opened, such as ".zip". Drawn above the button, if there are any. */
     formats: string[]
     /** How large they can be. Follows the hint. */
-    limit: string
+    limit?: string
     /** Which files can be opened, in a sentence or two. */
     intro: string
     /** The tool's colour, as a class. */
     zone: string
     /** The colour of the icons, as classes. */
     tint: string
-    /** The button that opens the tool's demo file. Without it there is none. */
-    demoLabel?: string
-    demo?: () => void
+    /** The button that opens something made up to try the tool with. Without it there is none. */
+    sampleLabel?: string
+    sample?: () => void
+    /** Another way to start, beside the main button. */
+    also?: { label: string; icon: IconName; run?: () => void }
+    /** What it promises about privacy, when that differs from a tool that only reads files. */
+    promises?: Claim[]
     /** What the tool can do. */
     parts: { title: string; items: [icon: IconName, name: string, text: string][] }
     /** More sections, below the parts. */
     children?: Snippet
   }
-  let { title, error = '', pick, chooser = $bindable(), hint, formats, limit, intro, zone, tint, demoLabel, demo, parts, children }: Props = $props()
+  let { title, error = '', pick, chooser = $bindable(), label = 'Choose files', icon = 'open', hint, formats, limit, intro, zone, tint, sampleLabel, sample, also, promises, parts, children }: Props = $props()
+  const MAIN = 'text-drop-ink flex h-10 items-center gap-2 rounded bg-white px-5 font-semibold tracking-wide uppercase hover:bg-white/90'
 </script>
 
 <!-- Four text sizes: 3xl for the title, xl for section headings, base for what is under them, sm for the rest. The title is bold, other headings are semibold, as in the app. -->
@@ -45,12 +52,15 @@
     <!-- The button's ::after covers the zone, so a click anywhere in it opens the chooser. Files can be dropped on the whole window. -->
     <div class="{zone} relative mt-6 rounded-lg p-2.5 text-white">
       <div class="bg-drop-ink/10 flex min-h-56 flex-col items-center justify-center gap-3 rounded border border-dashed border-white px-4 py-8">
-        <FileTypes {formats} />
-        <button bind:this={chooser} type="button" class="text-drop-ink flex h-10 items-center gap-2 rounded bg-white px-5 font-semibold tracking-wide uppercase after:absolute after:inset-0 after:rounded-lg hover:bg-white/90" onclick={() => pick?.()}><Icon name="open" />Choose files</button>
-        <p class="text-center text-balance">{hint}. {limit}.</p>
-        {#if demoLabel}
+        {#if formats.length}<FileTypes {formats} />{/if}
+        <div class="flex flex-wrap justify-center gap-3">
+          <button bind:this={chooser} type="button" class="{MAIN} after:absolute after:inset-0 after:rounded-lg" onclick={() => pick?.()}><Icon name={icon} />{label}</button>
+          {#if also}<button type="button" class="{MAIN} relative z-10" onclick={() => also.run?.()}><Icon name={also.icon} />{also.label}</button>{/if}
+        </div>
+        <p class="text-center text-balance">{hint}.{limit ? ` ${limit}.` : ''}</p>
+        {#if sampleLabel}
           <!-- Above the ::after of the chooser. -->
-          <button type="button" class="relative z-10 mt-1 flex min-h-9 items-center gap-2 rounded border border-white px-4 py-1 font-semibold hover:bg-white/15" onclick={() => demo?.()}><Icon name="demo" />{demoLabel}</button>
+          <button type="button" class="relative z-10 mt-1 flex min-h-9 items-center gap-2 rounded border border-white px-4 py-1 font-semibold hover:bg-white/15" onclick={() => sample?.()}><Icon name="play" />{sampleLabel}</button>
         {/if}
       </div>
     </div>
@@ -60,7 +70,7 @@
         <p>{intro}</p>
         <p class="mt-2">Works in <strong class="font-semibold">{BROWSERS}</strong>. Free and <a class="text-accent underline" href={SOURCE}>open source</a>.</p>
       </div>
-      <div><Promises {tint} /></div>
+      <div><Promises {tint} {promises} /></div>
     </div>
   </div>
 

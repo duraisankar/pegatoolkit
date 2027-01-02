@@ -1,4 +1,5 @@
 import { WorkerClient } from '#shared/core/worker.ts'
+import { notices } from '#shared/ui/notices.svelte.ts'
 import { type Comparison, listRows, swapSides } from '../../core/compare.ts'
 import { rowOf } from '../../core/filter.ts'
 import type { Trace } from '../../core/trace.ts'
@@ -61,7 +62,7 @@ class Compare {
     } catch (e) {
       this.close()
       const { name, message } = e as Error
-      app.error = name === 'FileError' ? message : `The traces could not be compared (${message}).`
+      notices.failed(name === 'FileError' ? message : `The traces could not be compared (${message}).`, 'open')
       return
     }
     if (this.differences > 0) this.step(1)

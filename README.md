@@ -1,9 +1,13 @@
 # PegaToolKit
 
-Browser tools for Pega developers. Files are opened on your computer and never uploaded.
+Browser tools for Pega developers. Traces and logs are opened on your computer and never uploaded.
 
 - **Tracer viewer** (`/tracer-viewer/`) opens Pega Tracer files: the `.zip` you save from Tracer, or the `.xml` inside it, up to 2 GB.
 - **Log viewer** (`/log-viewer/`) opens Pega's logs (PegaRULES, alerts, security events, data flows and more): a `.zip` with the logs of one node or of many, or any number of log files, also gzipped, up to 1 GB unzipped.
+- **REST client** (`/rest-client/`) sends requests to your APIs straight from the browser, with the collections and environments you export from Postman.
+- **JSON formatter** (`/json-formatter/`) lays out JSON that you paste or open, up to 100 MB, and shows where it is wrong.
+- **JWT decoder** (`/jwt-decoder/`) shows the claims of a token, when it expires, and whether its signature fits your key.
+- **Base64 converter** (`/base64-converter/`) turns text and files of up to 500 MB into Base64, and Base64 back into the text or file.
 
 Use it at **[pegatoolkit.web.app](https://pegatoolkit.web.app/)**, in a current Chrome or Edge on a PC or laptop.
 
@@ -123,9 +127,9 @@ This is a part of Splunk's language, not all of it: there is no `eval`, `join` o
 
 The graph above the waterfall shows how deep the trace nests over time, where the problems are and where the selected event ran. Drag either of its edges to narrow the time, drag between them to move the window, or drag anywhere else, or across the ruler, to choose a new one; pinch to zoom. The waterfall then lists only the events that ran in that time, with what contains them.
 
-The details of the selected event dock to the right, or to the bottom if you choose, or open in a window of their own. Closing that window puts them back in the page. The buttons are at the top right of the details; `I` hides or shows them.
+The details open once you select an event. They dock to the right, or to the bottom if you choose, or open in a window of their own. Closing that window puts them back in the page. The buttons are at the top right of the details; `I` hides or shows them.
 
-Failures and exceptions are red, warnings amber and alerts pink in every view, at least at the left edge of the row and in its status. The details of a failed step or an exception start with the error message, and the field it comes from is orange. The step page is orange when that page has messages, and opening it lists the messages above its values, where the properties they are about come first. A coloured arrow marks a collapsed row with a problem inside. The columns are at first those of Pega's own Tracer, in its order. Others, such as own time, and the order are under Display, the gear. **Save** there keeps them, with their widths and the colours, for the next time. The bar on the left switches between tools and between light and dark, lists the keyboard shortcuts, and links to the source on GitHub. To open another file, drop it on the page. The theme is light until you switch it; your choice is remembered. Beside the file name, **Close** closes the file, after asking, and **Compare** opens another trace next to it. The browser also asks before going back, refreshing or closing the tab while a file is open.
+Failures and exceptions are red, warnings amber and alerts pink in every view, at least at the left edge of the row and in its status. The details of a failed step or an exception start with the error message, and the field it comes from is orange. The step page is orange when that page has messages, and opening it lists the messages above its values, where the properties they are about come first. A coloured arrow marks a collapsed row with a problem inside. The columns are at first those of Pega's own Tracer, in its order. Others, such as own time, and the order are under Display, the gear. **Save** there keeps them, with their widths and the colours, for the next time. The bar on the left switches between tools and between light and dark, shows what is stored in this browser to delete it, lists the keyboard shortcuts, and links to the source on GitHub. To open another file, drop it on the page. The theme is light until you switch it; your choice is remembered. Beside the file name, **Close** closes the file, after asking, and **Compare** opens another trace next to it. The browser also asks before going back, refreshing or closing the tab while a file is open.
 
 ## Finding the cause
 
@@ -169,7 +173,7 @@ In the tree a row stands for a begin and its end, so it matches when either does
 
 A search on fields alone takes no time. For properties and text only the events that the fields leave over are read from the file, so adding a field makes a search in a large trace faster.
 
-Double-click an event in a list, or press `Enter`, to see its details. **Step Page**, **Param Page** and **Local Variables** show those values, for events that have them; clicking a step page opens its values too. Right-click an event for its options, such as its details, parameter page, focus, filters and copying.
+Double-click an event in a list, or press `Enter`, to see its details. **Step Page**, **Param Page** and **Local Variables** show those values, for events that have them; clicking a step page opens its values too. Point at a value, or reach it with `Tab`, to list only the events that have it, leave those out, or copy it. The query asks for the value where it is: on that page, and for an item of a list at that position, as in `primary.pxResults(2).pyLabel=Oslo`. Right-click an event for its options, such as its details, parameter page, focus, filters and copying.
 Press `?` for all keyboard shortcuts.
 
 ## Keeping and sharing
@@ -193,11 +197,59 @@ Choose or drop two traces at once (no more than two), or open one and choose **C
 - **Only differences** folds the rest. `N` and `P` step through the differences, and the marks beside the scrollbar show where they are.
 - The other views and search work on the left trace. **Swap sides** makes the right one the left.
 
+# REST client
+
+Import the files you export from Postman (collections v2.0 and v2.1, environments, globals, or a zip of them), paste a cURL command, or start with an empty request. **Try with sample requests** on the start page adds a collection of them. Its requests go to httpbin.org, a public test service, and only when you press Send.
+
+- **Variables** such as `{{host}}` come from the chosen environment, then the collection, then the globals. A request with a variable that has no value is not sent, and the page names it. `$guid`, `$timestamp`, `$isoTimestamp` and `$randomInt` work too.
+- **Auth** can be Basic, a bearer token, an API key, or OAuth 2.0 with client credentials or a pasted token. A request without its own uses that of its folder or collection.
+- **Bodies** are text such as JSON, forms, form data with files, or one file. A collection only has the names of files, so they have to be chosen again.
+- **Responses** are shown as text, never as a page. JSON is laid out with its values untouched.
+- **Export** gives collections v2.1 and environments that Postman opens, with or without secrets. What the tool does not know stays in them. The bodies of saved examples are only in an export with secrets, and only until the page is closed after the import.
+
+It works within the limits of a web page:
+
+- **The server has to allow this site (CORS).** If not, the browser hides the answer and does not say why. **cURL** copies the request for a terminal. In Pega, a CORS policy allows a site for an endpoint.
+- An address with `http://` only works on your computer or local network, and the browser asks you first.
+- A browser does not let a page send some headers, such as `Cookie`. The page says which.
+- Scripts and tests are kept but not run. GraphQL, WebSocket, gRPC, cookies, the collection runner and other kinds of auth are missing.
+
+Collections, environments and the last 100 requests are kept in the browser, without responses and without the bodies of saved examples. Passwords, tokens and variables marked as secret are not, unless **Storage** says so. A secret in a path, a text body, a script or a note can't be recognised and is stored: put it in a variable.
+
+# JSON formatter
+
+Paste JSON anywhere on the start page, type it, open a file of up to 100 MB, or press **Try with sample JSON**. It is laid out at once, in an editor where you can change it. Only text can be pasted: drop files on the page or open them.
+
+- **Mistakes** are shown with their line, column and reason. What counts as valid is what the JSON standard allows, so no comments, single quotes or comma after the last value. **Go to it** selects the place.
+- **Values stay as they are written.** Only the space between them changes, so long numbers, `1.0` and names that are there twice are kept.
+- **Auto-formatting** lays out what you paste or open at once, and what you type when you leave the editor. Switch it off in **View settings**, and use **Format** (`Ctrl+S` or `⌘S`). Undo gives the text before it back. Up to 1 MB and 50,000 lines, counted once it is formatted, can be edited; more is only shown.
+- **Fold** objects and lists one by one, or all but the outermost with **More**. Copying takes what is folded too. Open them all to edit again.
+- **Find** (`Ctrl+F` or `⌘F`) looks through all of it, also what is folded, in capital and small letters. `Enter` and `Shift+Enter` step through the matches.
+- **Copy** takes the text as it is shown. **More** saves it as a file, and copies or saves it minified. Up to 10 MB can be copied.
+
+In JSON that is folded or too large to edit, a line of more than 5,000 characters is cut on the page, which says so. A file that is not UTF-8 or UTF-16 is read as Windows-1252, which the page says too. Several values in one file (JSON Lines) can't be opened.
+
+Nothing of the JSON is stored: it is gone when you close it or leave the page.
+
+# JWT decoder
+
+Paste a token anywhere on the page: by itself, in an `Authorization` header, in the response of a token endpoint or in a line of a log. If there are several, choose which one is shown. Only text can be pasted. A text file that has a token can be dropped on the page.
+
+- **Colours** show which part of the token is the header, the payload and the signature. The sections they decode to have the same.
+- **Explained** lists each name with its value and what it means. Times are shown in your time zone and in UTC, and the page says whether the token has expired, by the clock of your computer. **JSON** shows the same as JSON.
+- **Values stay as they are written**, so long numbers and names that are there twice are kept.
+- **Check the signature** with the shared secret (as text, Base64 or a JWK), or with the public key of the issuer: a key or certificate in PEM form, a JWK, or the JWK set that the issuer has at its `jwks_uri`. The page can't load that set, so open its address and paste what it shows. It checks HS, RS, PS and ES with 256, 384 and 512, and EdDSA with Ed25519. Until you enter a key, it says that the signature is not checked.
+- **Problems** are named: a part that is missing or cut off, a time in milliseconds or as a text, a name that is there twice, a token that is not signed.
+
+That a signature fits does not mean that a server accepts the token: it also compares the issuer, the audience and more with its own settings. Of a certificate only the key is used, not its dates or issuer. Encrypted tokens (five parts) can't be decrypted, and only their header is shown. An access token without dots is a reference, with nothing in it to read.
+
+Tokens, secrets and keys are not stored: they are gone when you close them or leave the page.
+
 # Good to know
 
-Files are read in pieces and only what is needed of them stays in memory, compressed. Keep the file where it is while it is open: an unzipped trace is read from it when you open an event or export, and logs when you export them.
+Traces and logs are read in pieces and only what is needed of them stays in memory, compressed. Keep the file where it is while it is open: an unzipped trace is read from it when you open an event or export, and logs when you export them.
 
-`firebase.json` limits what the page may connect to: only the two demo files, which a start page downloads when someone chooses **Try with a demo trace file** or **Try with a demo log file**. The browser blocks everything else.
+`firebase.json` limits what a page may connect to. For all but the REST client that is only the two demo files, which a start page downloads when someone chooses **Try with sample trace** or **Try with sample log**. The browser blocks everything else.
 
 ## Differences from Pega-TracerViewer
 

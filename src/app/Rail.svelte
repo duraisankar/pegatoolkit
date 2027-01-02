@@ -1,10 +1,12 @@
 <!-- The bar at the left of every page. In a window narrower than 1024 px it is at the top, with the tools in a menu. -->
 <script lang="ts">
+  import type { Snippet } from 'svelte'
   import Icon, { type IconName } from '#shared/ui/Icon.svelte'
   import Menu from '#shared/ui/Menu.svelte'
   import About from './About.svelte'
   import GitHubLogo from './GitHubLogo.svelte'
   import { NAME, SOURCE } from './project.ts'
+  import StorageDialog, { type Apart } from './StorageDialog.svelte'
   import { theme } from './theme.svelte.ts'
   import ToolIcon from './ToolIcon.svelte'
   import { TOOLS } from './tools.ts'
@@ -16,10 +18,13 @@
     busy?: boolean
     /** Shows the keyboard shortcuts. */
     help?: () => void
+    /** What the tool keeps in the browser besides its items in `stored`. */
+    apart?: Apart
   }
-  let { tool, busy = false, help }: Props = $props()
+  let { tool, busy = false, help, apart }: Props = $props()
   const HOME = `${NAME} home`
   let about: About
+  let storage: StorageDialog
 
   /** The control whose tip shows: the last one hovered or reached by keyboard. */
   let shown = $state('')
@@ -37,7 +42,15 @@
   {/if}
 {/snippet}
 
-{#snippet action(id: string, icon: IconName, label: string, run: () => void, key?: string, popup?: 'dialog')}
+<!-- What a link shows. While a file is open, it fades when pointed at or reached by keyboard, below the sign for a new tab. -->
+{#snippet face(picture: Snippet)}
+  {#if busy}
+    <span class="transition-opacity duration-150 group-hover:opacity-25 group-focus-visible:opacity-25">{@render picture()}</span>
+    <Icon name="newTab" class="text-ink absolute inset-0 m-auto size-6 opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100" />
+  {:else}{@render picture()}{/if}
+{/snippet}
+
+{#snippet action(id: string, icon: IconName, label: string, run: (e: MouseEvent & { currentTarget: Element }) => void, key?: string, popup?: 'dialog')}
   <div class="relative" role="presentation" onpointerenter={() => (shown = id)} onpointerleave={hide}>
     <button class="text-soft hover:text-ink hover:bg-pick grid size-11 place-items-center rounded max-sm:w-10" aria-label={label} aria-keyshortcuts={key} aria-haspopup={popup} onclick={run} onfocus={(e) => e.currentTarget.matches(':focus-visible') && (shown = id)} onblur={hide}><Icon name={icon} class="size-6" /></button>
     {@render tip(id, key ? `${label} (${key})` : label)}
@@ -48,13 +61,13 @@
 <aside class="bg-chrome border-line relative z-20 flex w-14 shrink-0 flex-col items-center gap-1 border-r py-2 max-lg:h-12 max-lg:w-full max-lg:flex-row max-lg:gap-0 max-lg:border-r-0 max-lg:border-b max-lg:px-2 max-lg:py-0 max-sm:px-1" aria-label="App">
   <div class="relative mb-2 max-lg:mb-0" role="presentation" onpointerenter={() => (shown = 'app')} onpointerleave={hide}>
     <a
-      class="hover:bg-pick grid size-11 place-items-center rounded"
+      class="group hover:bg-pick relative grid size-11 place-items-center rounded"
       href="/"
       target={busy ? '_blank' : undefined}
       aria-label={busy ? `${HOME} (opens in a new tab)` : HOME}
       aria-current={tool === 'home' ? 'page' : undefined}
       onfocus={(e) => e.currentTarget.matches(':focus-visible') && (shown = 'app')}
-      onblur={hide}><img src="/icon.svg" alt="" width="34" height="34" /></a
+      onblur={hide}>{#snippet logo()}<img src="/icon.svg" alt="" width="34" height="34" />{/snippet}{@render face(logo)}</a
     >
     {@render tip('app', HOME)}
   </div>
@@ -65,13 +78,13 @@
         {const key = $derived(`tool-${id}`)}
         <div class="relative" role="presentation" onpointerenter={() => (shown = key)} onpointerleave={hide}>
           <a
-            class="hover:bg-pick grid size-11 place-items-center rounded {id === tool ? 'bg-pick' : ''}"
+            class="group hover:bg-pick relative grid size-11 place-items-center rounded {id === tool ? 'bg-pick' : ''}"
             href="/{path}/"
             target={busy ? '_blank' : undefined}
             aria-label={busy ? `${name} (opens in a new tab)` : name}
             aria-current={id === tool ? 'page' : undefined}
             onfocus={(e) => e.currentTarget.matches(':focus-visible') && (shown = key)}
-            onblur={hide}><ToolIcon tool={t} /></a
+            onblur={hide}>{#snippet icon()}<ToolIcon tool={t} />{/snippet}{@render face(icon)}</a
           >
           {@render tip(key, name)}
         </div>
@@ -99,7 +112,8 @@
   {#if help}
     {@render action('keyboard', 'keyboard', 'Keyboard shortcuts', help, '?')}
   {/if}
-  {@render action('theme', theme.dark ? 'light' : 'dark', theme.dark ? 'Switch to light mode' : 'Switch to dark mode', () => theme.toggle())}
+  {@render action('storage', 'storage', 'Stored in this browser', () => (hide(), storage.show()), undefined, 'dialog')}
+  {@render action('theme', theme.dark ? 'light' : 'dark', theme.dark ? 'Switch to light mode' : 'Switch to dark mode', (e) => theme.toggle(e.currentTarget))}
   <!-- A new tab, so the open trace stays. -->
   <div class="relative" role="presentation" onpointerenter={() => (shown = 'github')} onpointerleave={hide}>
     <a class="text-soft hover:text-ink hover:bg-pick grid size-11 place-items-center rounded max-sm:w-10" href={SOURCE} target="_blank" rel="noopener noreferrer" aria-label="Source on GitHub (opens in a new tab)" onfocus={(e) => e.currentTarget.matches(':focus-visible') && (shown = 'github')} onblur={hide}>
@@ -110,3 +124,4 @@
   {@render action('about', 'info', `About ${NAME}`, () => (hide(), about.show()), undefined, 'dialog')}
 </aside>
 <About bind:this={about} />
+<StorageDialog bind:this={storage} {tool} {busy} {apart} />

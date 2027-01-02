@@ -5,7 +5,7 @@ export type Marks = ReadonlyMap<number, string>
 type Store = Pick<Storage, 'getItem' | 'setItem'>
 type Saved = Record<string, { used: number; marks: [number, string][] }>
 
-const KEY = 'tracer-viewer-bookmarks'
+export const KEY = 'tracer-viewer-bookmarks'
 const TRACES = 50
 
 /** Tells traces apart by their contents, so a zip, its XML and a renamed copy share bookmarks. */

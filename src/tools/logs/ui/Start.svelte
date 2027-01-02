@@ -8,7 +8,7 @@
   import type { IconName } from '#shared/ui/Icon.svelte'
   import { tool } from '../tool.ts'
 
-  let { pick, demo, error, chooser = $bindable() }: { pick?: () => void; demo?: () => void; error?: string; chooser?: HTMLButtonElement } = $props()
+  let { pick, sample, error, chooser = $bindable() }: { pick?: () => void; sample?: () => void; error?: string; chooser?: HTMLButtonElement } = $props()
 
   const PARTS: [IconName, string, string][] = [
     ['logs', 'One list for all nodes', 'The logs of every pod in time order, with each stack trace folded into its entry.'],
@@ -35,10 +35,10 @@
   parts={{ title: 'From thousands of lines to the one that matters', items: PARTS }}
   zone={tool.zone}
   tint={tool.tint}
-  demoLabel="Try with a demo log file"
+  sampleLabel="Try with sample log"
   bind:chooser
   {pick}
-  {demo}
+  {sample}
   {error}
 >
   <HowTo title="How to open PegaRULES logs and find the error" steps={STEPS} image="/screenshot-logs.webp" alt="PegaRULES logs open in the log viewer: a chart of errors and warnings over time, filters, the list of entries, and the details of one error." zone={tool.zone} />
@@ -47,7 +47,7 @@
     <Question title="How do I open PegaRULES logs?" open>Drop a zip with the logs, or the log files themselves, on this page. You don't need Java, an account or access to the Pega system they came from.</Question>
     <Question title="Which logs can it open?">PegaRULES, PegaRULES-ALERT, PegaRULES-ALERTSECURITY, PegaRULES-SECURITYEVENT, PegaDATAFLOW, PegaCLUSTER and PegaBIX, from Pega Cloud or your own servers. PegaMOBILE and PegaMOBILEBUILD open when their lines start as those of PegaRULES do, as in Pega Cloud. All of them are in one list, and Log in the filters shows only one kind.</Question>
     <Question title="How do I find slow queries and other alerts?">Search for alert=PEGA0005, or pick an alert ID in the filters. The details name every value of the alert. To see which activities are slowest, run alert=PEGA0005 | stats count, max(kpi) by activity.</Question>
-    <Question title="Are my logs uploaded anywhere?">No. The files are read and unzipped on your computer. This site also tells the browser to block every network connection the page could make, except downloading a demo file from this site when you ask for it.</Question>
+    <Question title="Are my logs uploaded anywhere?">No. The files are read and unzipped on your computer. This site also tells the browser to block every network connection the page could make, except downloading a sample file from this site when you ask for it.</Question>
     <Question title="Is it safe to open my client's logs here?">The logs are read on your computer, and this site does not send them anywhere or keep a copy. Logs from production can hold real customer data, so before opening them, check that your client's or employer's policy allows using a tool like this.</Question>
     <Question title="Can I open the logs of several nodes at once?">Yes. Drop one zip with all of them, or all the files together. The entries are merged into one list in time order, and you can filter it by node.</Question>
     <Question title="How do I find why something failed?">Press E to step through the errors, or open Groups to see each error once, with its count, root cause, nodes and users. The details of an entry name the Pega rules that were running.</Question>

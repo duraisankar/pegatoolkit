@@ -2,7 +2,6 @@
   import { flushSync, tick } from 'svelte'
   import Shell from '#app/Shell.svelte'
   import ConfirmClose from '#shared/ui/ConfirmClose.svelte'
-  import ErrorBar from '#shared/ui/ErrorBar.svelte'
   import Icon from '#shared/ui/Icon.svelte'
   import Start from './Start.svelte'
   import { app } from './state.svelte.ts'
@@ -35,7 +34,6 @@
         <h1 class="truncate font-semibold" title={app.open.name}>{app.open.name}</h1>
         <button class="btn-close shrink-0" type="button" title="Close this file" onclick={() => confirmClose?.show()}><Icon name="close" />Close</button>
       </header>
-      <ErrorBar bind:message={app.error} />
       <main class="min-h-0 flex-1 overflow-y-auto p-4">
         <p>{app.open.summary.lines.toLocaleString('en')} {app.open.summary.lines === 1 ? 'line' : 'lines'}</p>
       </main>

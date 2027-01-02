@@ -6,6 +6,7 @@
   import ExportMenu from '#shared/ui/ExportMenu.svelte'
   import Icon, { type IconName } from '#shared/ui/Icon.svelte'
   import Menu from '#shared/ui/Menu.svelte'
+  import { notices } from '#shared/ui/notices.svelte.ts'
   import { bytes, count } from './format.ts'
   import { logs, type View } from './state.svelte.ts'
 
@@ -20,11 +21,12 @@
   const found = $derived(logs.result?.count ?? 0)
 
   async function save() {
+    notices.drop('save')
     try {
       const { blob, zip } = await logs.client!.ask('logs')
       download(blob, `${logs.name.replace(/\.(zip|gz|log|txt)$/i, '')}-filtered.${zip ? 'zip' : 'txt'}`)
     } catch (e) {
-      logs.error = `The entries could not be saved (${(e as Error).message}).`
+      notices.failed(`The entries could not be saved (${(e as Error).message}).`, 'save')
     }
   }
 </script>
@@ -78,7 +80,7 @@
       what={found === info.count ? 'All entries' : `The ${count(found, 'entry', 'entries')} found`}
       empty={found === 0}
       file={{ name: 'Text file (TXT)', hint: `As in the files, ${info.files.length > 1 ? 'in a zip if from several' : 'and opens here again'}`, save }}
-      texts={[{ name: 'Copy text', hint: 'To paste in an AI assistant or elsewhere', copy: () => logs.copy(logs.client!.ask('text')) }]}
+      texts={[{ name: 'Copy text', hint: 'To paste in an AI assistant or elsewhere', copy: () => logs.copy('the entries found', () => logs.client!.ask('text')) }]}
     />
     <DisplayMenu settings={logs.settings} saves="the columns with their order and widths, whether messages are cut to fit, the time zone, and whether the newest come first">
       <ColumnList all={logs.allColumns} choices={logs.display.columns} toggled={() => logs.reloadRows()} />

@@ -14,10 +14,17 @@ const root = (path: string) => new URL(`../../${path}`, import.meta.url)
 const read = (path: string) => readFileSync(root(path), 'utf8')
 const rules: Rule[] = JSON.parse(read('firebase.json')).hosting.headers
 
-it('the deployed page can connect to nothing but its demo files', () => {
-  const policies = rules.flatMap((r) => r.headers.filter((h) => h.key === 'Content-Security-Policy').map((h) => [r.source, h.value]))
-  expect(policies).toHaveLength(1)
-  expect(policies[0][0]).toBe('**')
+const policies = rules.flatMap((r) => r.headers.filter((h) => h.key === 'Content-Security-Policy').map((h) => [r.source, h.value]))
+
+it('only the page of the REST client can connect to other sites, and is as strict in all else', () => {
+  expect(policies.map(([source]) => source)).toEqual(['**', '/rest-client/**'])
+  const but = (policy: string) => policy.split('; ').filter((d) => !d.startsWith('connect-src '))
+  expect(but(policies[1][1]!)).toEqual(but(policies[0][1]!))
+  expect(policies[1][1]!.split('; ').find((d) => d.startsWith('connect-src '))).toBe('connect-src https: http:')
+  expect(TOOLS.filter((t) => `/${t.path}/`.startsWith('/rest-client/')).map((t) => t.id)).toEqual(['rest'])
+})
+
+it('every other page can connect to nothing but the demo files', () => {
   const connect = policies[0][1]!.split('; ').find((d) => d.startsWith('connect-src '))
   const demos = ['demo.zip', 'demo-logs.zip']
   expect(connect).toBe(`connect-src ${demos.flatMap((d) => [`${SITE}/${d}`, `https://pegatoolkit.firebaseapp.com/${d}`]).join(' ')}`)

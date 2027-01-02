@@ -1,4 +1,4 @@
-<!-- A tool in the side bar: its card's picture from the home page, redrawn with only what can be seen at this size. -->
+<!-- A tool in the side bar: a word in a window, and the badge of its card's picture from the home page. -->
 <script lang="ts">
   import type { Stroke } from './home/CardArt.svelte'
   import type { Tool } from './tool.ts'
@@ -15,8 +15,10 @@
 </script>
 
 <!-- Decoration only: the link it sits in carries the name. Only the colour of the tint is wanted here, as the link has its own background. -->
-<svg class="{tool.tint} pointer-events-none size-7 shrink-0 bg-transparent!" viewBox="0 0 28 28" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-  <rect class={STROKES.shape} x="2.75" y="3.75" width="20" height="18.5" rx="2" />
-  <path class={STROKES.line} d="M2.75 8.25h20" />
+<svg class="{tool.tint} pointer-events-none h-9 w-10 shrink-0 bg-transparent!" viewBox="0 0 40 36" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <rect class={STROKES.shape} x="1.25" y="2.75" width="34.5" height="26" rx="2.5" />
+  <path class={STROKES.line} d="M1.25 7.75h34.5" />
+  <!-- Thin enough for the six letters of TRACER. -->
+  <path class="fill-none stroke-current stroke-[1.25]" d={tool.word} />
   {#each tool.icon as [stroke, d] (d)}<path class={STROKES[stroke]} {d} />{/each}
 </svg>

@@ -4,13 +4,12 @@ export const tool: Tool = {
   id: 'logs',
   path: 'log-viewer',
   name: 'Log viewer',
+  word: 'M7.5 11.5v7h3M12.5 13.5a2 2 0 0 1 4 0v3a2 2 0 0 1-4 0zM22.5 13.25a2 2 0 0 0-4 .25v3a2 2 0 0 0 4 0v-1h-1.5M28.5 13.25a1.75 1.75 0 0 0-2-1.75c-2.7 0-2.7 3.5 0 3.5s2.7 3.5 0 3.5a1.75 1.75 0 0 1-2-1.75', // LOGS
   icon: [
-    ['bar', 'M6.5 12v.01M6.5 19v.01'],
-    ['faint', 'M10 12h9M10 19h5'],
-    ['problem', 'M6.5 15.5v.01M10 15.5h7'],
-    ['bar', 'M23.5 23l2.5 2.5'],
-    ['shape', 'M25 19.25a5.25 5.25 0 1 1-10.5 0a5.25 5.25 0 0 1 10.5 0'],
-    ['problem', 'M19.75 16.75v2.25M19.75 21.75v.01'],
+    ['faint', 'M7 24h11'],
+    ['bar', 'M34.5 31l3 3'],
+    ['shape', 'M36 27a5.75 5.75 0 1 1-11.5 0a5.75 5.75 0 0 1 11.5 0'],
+    ['problem', 'M30.25 24.25v2.5M30.25 29.75v.01'],
   ],
   zone: 'bg-drop-purple',
   tint: 'bg-tool-purple/10 text-tool-purple',
@@ -18,14 +17,15 @@ export const tool: Tool = {
     opens: 'Opens the zip of logs you download from Pega Studio or Pega Cloud, or single log files.',
     // Log entries with an error among them, under a magnifying glass.
     picture: [
-      ['bar', 'M22 38v.01M22 51v.01M22 77v.01M22 90v.01'],
-      ['faint', 'M34 38h70M34 51h44M34 77h36M34 90h48'],
-      ['problem', 'M22 64v.01M34 64h60'],
+      ['bar', 'M22 66v.01M22 92v.01'],
+      ['faint', 'M34 66h44M34 92h36'],
+      ['problem', 'M22 79v.01M34 79h56'],
       ['bar', 'M126 94l14 14'],
       ['shape', 'M132 78a22 22 0 1 1-44 0a22 22 0 0 1 44 0'],
       ['problem', 'M110 67v12M110 89v.01'],
     ],
   },
+  stored: [['log-viewer', 'settings']],
   page: {
     title: 'Log viewer for Pega: open PegaRULES and alert logs',
     description: 'Free online viewer for PegaRULES, alert, security event and data flow logs. Open the zip in your browser to search and group errors. Nothing is uploaded.',

@@ -1,6 +1,6 @@
 import { FileError } from './zip.ts'
 
-/** Downloads a demo file that comes with the site. It is in public/, and firebase.json lets the page connect to no other address. */
+/** Downloads a file that comes with the site, which the start pages call a sample. It is in public/, and firebase.json lets the page connect to no other address. */
 export async function downloadDemo(name: string, what: string, signal: AbortSignal, onRead: (read: number, size: number) => void): Promise<File> {
   try {
     const response = await fetch(`/${name}`, { signal })
@@ -16,6 +16,6 @@ export async function downloadDemo(name: string, what: string, signal: AbortSign
       onRead(read, size)
     }
   } catch {
-    throw new FileError(`The demo ${what} could not be downloaded. Check your connection and try again.`)
+    throw new FileError(`The sample ${what} could not be downloaded. Check your connection and try again.`)
   }
 }

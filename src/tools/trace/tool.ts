@@ -4,12 +4,11 @@ export const tool: Tool = {
   id: 'trace',
   path: 'tracer-viewer',
   name: 'Tracer viewer',
+  word: 'M4.5 11.5h4M6.5 11.5v7M10.5 18.5v-7h1.25a1.75 1.75 0 0 1 0 3.5h-1.25M12 15l1.5 3.5M15.5 18.5v-5.5a1.5 1.5 0 0 1 3 0v5.5M15.5 15.5h3M23.5 13a1.5 1.5 0 0 0-3 0v4a1.5 1.5 0 0 0 3 0M27.5 11.5h-2v7h2M25.5 15h1.75M29.5 18.5v-7h1.25a1.75 1.75 0 0 1 0 3.5h-1.25M31 15l1.5 3.5', // TRACER
   icon: [
-    ['bar', 'M6.5 12h8'],
-    ['problem', 'M9.5 15.5h8'],
-    ['faint', 'M11.5 19h3'],
-    ['shape', 'M26 20.5a5.25 5.25 0 1 1-10.5 0a5.25 5.25 0 0 1 10.5 0'],
-    ['line', 'M20.75 17.75v2.75l1.75 1.25'],
+    ['problem', 'M7 24h12'],
+    ['shape', 'M37.5 28a6 6 0 1 1-12 0a6 6 0 0 1 12 0'],
+    ['line', 'M31.5 24.75v3.25l2 1.5'],
   ],
   zone: 'bg-drop-teal',
   tint: 'bg-tool-teal/10 text-tool-teal',
@@ -17,16 +16,18 @@ export const tool: Tool = {
     opens: 'Opens the zip you save from the Tracer window in Pega, or the XML file inside it.',
     // A waterfall with a slow step, and a stopwatch.
     picture: [
-      ['bar', 'M22 38h72'],
-      ['faint', 'M32 51h20'],
-      ['problem', 'M46 64h58'],
-      ['faint', 'M56 77h30'],
-      ['faint', 'M66 90h14'],
+      ['bar', 'M22 66h44'],
+      ['problem', 'M36 79h56'],
+      ['faint', 'M56 92h26'],
       ['line', 'M118 66v-7M112 58h12'],
       ['shape', 'M140 88a22 22 0 1 1-44 0a22 22 0 0 1 44 0'],
       ['line', 'M118 75v13l8 6'],
     ],
   },
+  stored: [
+    ['tracer-viewer', 'settings'],
+    ['tracer-viewer-bookmarks', 'bookmarks and their notes'],
+  ],
   page: {
     title: 'Tracer viewer for Pega: open Tracer files in your browser',
     description: 'Free online viewer for Pega Tracer files. Open the zip or XML in your browser to find slow steps, failures and repeated queries. Nothing is uploaded.',

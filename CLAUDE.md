@@ -1,6 +1,6 @@
 # PegaToolKit
 
-Static site with browser tools for Pega files: a tracer viewer (`/tracer-viewer/`) and a log viewer (`/log-viewer/`). Svelte 5, TypeScript, Tailwind 4, Vite. No server.
+Static site with browser tools for Pega developers: a tracer viewer (`/tracer-viewer/`), a log viewer (`/log-viewer/`), a REST client (`/rest-client/`), a JSON formatter (`/json-formatter/`), a JWT decoder (`/jwt-decoder/`) and a Base64 converter (`/base64-converter/`). Svelte 5, TypeScript, Tailwind 4, Vite. No server.
 
 Where things go and why: @docs/ARCHITECTURE.md. Which file to edit for what: `CONTRIBUTING.md`.
 
@@ -27,9 +27,11 @@ These come before every other rule and any feature. Only the owner can change th
 
 - **Files never leave the browser.** No server or third-party service may receive or process them, or anything taken from them, such as file names. No AI features.
 - **No network calls** but the download of the two demo files, in `src/shared/core/demo.ts`. Load nothing from another site: no scripts, fonts, images or styles. Do not widen the Content Security Policy in `firebase.json`.
+  - The REST client is the one exception. Its page may send a request the user wrote, to the address in it, when the user presses Send or Get token. Only `src/tools/rest/ui/send.ts` does so. Nothing from the other tools may go there.
 - **No tracking.** No analytics, telemetry, error reporting, cookies or usage counts, not even anonymous or self-hosted.
 - **No logging.** No `console` calls in `src`, not even for errors. Tell people with a `FileError`.
 - **Store only display settings, and bookmarks with their notes**, in `localStorage`. Put nothing from a file in other storage or the address. The file name in the page title is allowed.
+  - The REST client may keep collections, environments and history in IndexedDB, through `src/tools/rest/ui/store.ts`. Secrets only when the user chooses so; never response bodies.
 
 `tests/app/privacy.test.ts` and `tests/app/hosting.test.ts` enforce this. Fix the code: never loosen these tests, or add to their allowed files, to make a change pass. If a request, library or feature conflicts with a limit, stop and say so.
 
@@ -48,7 +50,7 @@ People debug production problems with these tools and act on what they show, so 
 - **Real traces and logs are private.** Never commit or quote them. Use the generators. `public/demo.zip` and the anonymized `public/demo-logs.zip` are the only exceptions; leave them as they are.
 - **Stay light.** No runtime dependency but Svelte. Prefer native `dialog`, `popover` and `details` to new components, and the colours in `src/app/app.css` to new ones.
 - **Tools do not import each other.** What two tools need goes to `src/shared`. `core/` has no UI. `tests/app/structure.test.ts` enforces this; fix the code, not the test.
-- **Keep names that browsers have stored**: the `localStorage` keys `tracer-viewer`, `log-viewer` and `color-scheme`, those in `src/tools/trace/core/bookmarks.ts`, and the site's address.
+- **Keep names that browsers have stored**: the `localStorage` keys `tracer-viewer`, `log-viewer`, `rest-client`, `json-formatter`, `jwt-decoder`, `base64-converter` and `color-scheme`, the IndexedDB database `rest-client`, those in `src/tools/trace/core/bookmarks.ts`, and the site's address.
 - `Start.svelte` and `Home.svelte` are also rendered at build time, so they must not touch `window` or `document` while rendering.
 
 ## Style

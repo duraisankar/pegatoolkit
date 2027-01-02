@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { layOut, type Part, withHits } from '#tools/logs/core/json.ts'
+import { layOut, type Part, withHits } from '#shared/core/json.ts'
 
 const textOf = (parts: Part[]) => parts.map((p) => p.text).join('')
 const kinds = (message: string, kind: Part['kind']) => layOut(message)!.parts.filter((p) => p.kind === kind).map((p) => p.text) // prettier-ignore

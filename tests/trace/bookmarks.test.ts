@@ -1,6 +1,9 @@
-import { describe, expect, it } from 'vitest'
-import { loadMarks, saveMarks } from '#tools/trace/core/bookmarks.ts'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { forget } from '#shared/ui/settings.svelte.ts'
+import { KEY, loadMarks, saveMarks } from '#tools/trace/core/bookmarks.ts'
 import type { Trace } from '#tools/trace/core/trace.ts'
+import { bookmarks } from '#tools/trace/ui/overview/bookmarks.svelte.ts'
+import { app } from '#tools/trace/ui/state.svelte.ts'
 
 const trace = (size: number, count = 9) => ({ store: { size }, count, time: Float64Array.of(NaN, 5) }) as unknown as Trace
 function memory(text: string | null = null) {
@@ -32,5 +35,22 @@ describe('bookmarks', () => {
     for (let i = 0; i < 60; i++) saveMarks(store, trace(i), new Map([[1, '']]))
     expect(Object.keys(JSON.parse(store.text()!))).toHaveLength(50)
     expect(loadMarks(store, trace(59)).size).toBe(1)
+  })
+})
+
+describe('deleted bookmarks', () => {
+  afterEach(() => vi.unstubAllGlobals())
+  it('do not come back with the next one in the open trace', () => {
+    const items = new Map<string, string>()
+    vi.stubGlobal('localStorage', { getItem: (k: string) => items.get(k) ?? null, setItem: (k: string, v: string) => void items.set(k, v), removeItem: (k: string) => void items.delete(k) })
+    const t = trace(1)
+    app.trace = t
+    bookmarks.setNote(3, 'look')
+    expect([...loadMarks(localStorage, t)]).toEqual([[3, 'look']])
+    forget(KEY)
+    expect([items.size, bookmarks.marks.size]).toEqual([0, 0])
+    bookmarks.setNote(5, 'new')
+    expect([...loadMarks(localStorage, t)]).toEqual([[5, 'new']])
+    app.trace = null
   })
 })
