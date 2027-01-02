@@ -4,6 +4,7 @@
   import { release } from '#shared/core/release.ts'
   import ContextMenu from '#shared/ui/ContextMenu.svelte'
   import ErrorBar from '#shared/ui/ErrorBar.svelte'
+  import Notices from '#shared/ui/Notices.svelte'
   import { arraysOf, type Trace } from '../core/trace.ts'
   import { dock } from './details/dock.svelte.ts'
   import Panel from './details/Panel.svelte'
@@ -30,10 +31,11 @@
   })
 
   $effect(() => {
-    const body = dock.window?.document.body
-    if (!body) return
-    const panel = untrack(() => mount(Panel, { target: body }))
-    return () => void unmount(panel)
+    const win = dock.window
+    if (!win) return
+    const target = win.document.body
+    const parts = untrack(() => [mount(Panel, { target }), mount(Notices, { target, props: { win } })])
+    return () => parts.forEach((p) => void unmount(p))
   })
   $effect(() => {
     if (dock.window) dock.window.document.title = `${app.trace?.fileName} | Details`
@@ -50,7 +52,7 @@
     const several = names.length > 1
     return {
       label: several ? 'Opening 2 files to compare' : `Opening ${names[0]}`,
-      title: several ? 'Opening 2 files to compare' : downloading ? 'Downloading demo trace' : 'Opening file',
+      title: several ? 'Opening 2 files to compare' : downloading ? 'Downloading sample trace' : 'Opening file',
       loading,
       unit: 'events',
       cancel: cancelLoad,
@@ -70,7 +72,7 @@
   function open(files: File[], forCompare = false) {
     // A file dialog has no way to limit how many are chosen.
     if (files.length > 2) {
-      app.error = `You chose ${files.length} files. Open one trace, or two to compare them.`
+      app.fail(`You chose ${files.length} files. Open one trace, or two to compare them.`, 'open')
       return
     }
     beside = forCompare && app.trace !== null
@@ -81,9 +83,9 @@
     })
   }
 
-  function demo() {
+  function sample() {
     beside = false
-    app.openDemo((t) => app.show(t))
+    app.trySample((t) => app.show(t))
   }
 
   async function close() {
@@ -126,6 +128,6 @@
       </div>
     </div>
   {:else}
-    <Start {pick} {demo} error={app.error} bind:chooser />
+    <Start {pick} {sample} error={app.error} bind:chooser />
   {/if}
 </Shell>

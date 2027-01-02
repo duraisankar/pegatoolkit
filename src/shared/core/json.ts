@@ -13,7 +13,8 @@ export interface Laid {
 
 /** Parts to tell apart. More would slow the page, so what follows them is one part. */
 const LIMIT = 5000
-const TOKEN = /"[^"\\]*(?:\\.[^"\\]*)*"|[{}[\],:]|[^\s{}[\],:"]+/g
+/** What JSON is made of. The space between is left out. */
+export const TOKEN = /"[^"\\]*(?:\\.[^"\\]*)*"|[{}[\],:]|[^\s{}[\],:"]+/g
 
 /** Null when the message is not JSON. Only the space between values changes: they stay as they are written, since a parser rounds long numbers and drops repeated names. */
 export function layOut(message: string): Laid | null {

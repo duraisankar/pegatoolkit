@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CopyButton from '#shared/ui/CopyButton.svelte'
   import Icon from '#shared/ui/Icon.svelte'
   import { lineOf, pathText } from '../core/extract.ts'
   import { titleOf } from './columns.ts'
@@ -13,11 +14,6 @@
     return out
   })
   const at = $derived(app.problemRows.indexOf(app.selected) + 1)
-
-  let copied = $state(false)
-  $effect(() => {
-    if (path) copied = false
-  })
 
   // The selected event is at the end, so keep that in view.
   let crumbs: HTMLOListElement
@@ -49,7 +45,7 @@
     {#if pair.marked >= 0}
       <button class="btn text-accent" title="Right-click another event to compare it with this one. Click to cancel." aria-label="Cancel comparing line {lineOf(t, pair.marked)}" onclick={() => (pair.marked = -1)}>Compare line {lineOf(t, pair.marked)} with…<Icon name="close" /></button>
     {/if}
-    <button class="btn" disabled={app.row < 0} aria-label={copied ? 'Path copied' : 'Copy path'} title={copied ? 'Path copied' : 'Copy path'} onclick={async () => (copied = await copy(pathText(t, app.row)))}><Icon name={copied ? 'check' : 'copy'} /></button>
+    <CopyButton of={[t, app.row]} disabled={app.row < 0} aria-label="Copy path" title="Copy path" copy={() => copy('the path', () => pathText(t, app.row))} />
     <button class="btn" disabled={!app.canFocus} title="Show only this event and what it contains (F)" aria-keyshortcuts="f" onclick={() => app.setFocus(app.row)}><Icon name="focus" />Focus</button>
     <button class="btn" disabled={app.hot === app.row} title="Follow the slowest events down to where the time goes (H)" aria-keyshortcuts="h" onclick={() => app.goHot()}><Icon name="path" />Hot path</button>
     <span class="text-soft pr-1 pl-2 whitespace-nowrap">{at ? `${at.toLocaleString()} of ` : ''}{app.problemRows.length.toLocaleString()} {app.problemRows.length === 1 ? 'problem' : 'problems'}</span>

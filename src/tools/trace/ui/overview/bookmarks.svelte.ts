@@ -1,4 +1,6 @@
-import { loadMarks, type Marks, saveMarks } from '../../core/bookmarks.ts'
+import { notices } from '#shared/ui/notices.svelte.ts'
+import { onForget } from '#shared/ui/settings.svelte.ts'
+import { KEY, loadMarks, type Marks, saveMarks } from '../../core/bookmarks.ts'
 import type { Trace } from '../../core/trace.ts'
 import { app } from '../state.svelte.ts'
 
@@ -31,12 +33,19 @@ class Bookmarks {
     this.#save(new Map(this.marks).set(event, note))
   }
 
+  /** Drops those of the open trace too, or the next change would store them again. */
+  forget() {
+    this.marks = new Map()
+    this.#removed?.clear()
+  }
+
   #save(marks: Marks) {
     this.marks = marks
     try {
       saveMarks(localStorage, app.trace!, marks)
+      notices.drop('bookmarks')
     } catch {
-      app.error = 'The browser did not save your bookmarks. They last until you close this trace.'
+      notices.failed('The browser did not save your bookmarks. They last until you close this trace.', 'bookmarks')
     }
   }
 }
@@ -50,3 +59,4 @@ function stored(t: Trace): Marks {
 }
 
 export const bookmarks = new Bookmarks()
+onForget(KEY, () => bookmarks.forget())

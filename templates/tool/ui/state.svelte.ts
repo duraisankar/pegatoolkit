@@ -1,5 +1,6 @@
 import { explain } from '#shared/core/failure.ts'
 import { WorkerClient } from '#shared/core/worker.ts'
+import { notices } from '#shared/ui/notices.svelte.ts'
 import { Opening } from '#shared/ui/opening.svelte.ts'
 import type { Summary } from '../core/open.ts'
 import type { Calls, Progress } from '../workers/open.worker.ts'
@@ -15,10 +16,12 @@ const FAILURES = {
 class AppState {
   open = $state.raw<{ name: string; summary: Summary } | null>(null)
   opening = new Opening()
+  /** Why nothing could be opened, for the start page. */
   error = $state('')
 
   async load(file: File) {
     this.error = ''
+    notices.drop('open')
     try {
       const summary = await this.opening.run([file.name], async (told, signal) => {
         told({ size: file.size })
@@ -31,12 +34,15 @@ class AppState {
       })
       if (summary) this.open = { name: file.name, summary }
     } catch (e) {
-      this.error = explain(e as Error, FAILURES)
+      const why = explain(e as Error, FAILURES)
+      if (this.open) notices.failed(why, 'open')
+      else this.error = why
     }
   }
   close() {
     this.open = null
     this.error = ''
+    notices.clear()
   }
 }
 

@@ -125,12 +125,25 @@
     app.toggleRequest(request)
   }
 
-  async function details(row: number) {
+  // The details take room from the list when they open, and may cover the row they are about.
+  let wasOpen = dock.open
+  $effect(() => {
+    const opened = dock.open && !wasOpen
+    wasOpen = dock.open
+    if (!opened) return
+    // The list has shrunk by the second frame.
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => {
+        const at = place(app.selected, request)
+        if (at >= 0) list.show(at)
+      })
+    })
+    return () => cancelAnimationFrame(frame)
+  })
+
+  function details() {
     app.panel = 'event'
-    const opening = !dock.open
-    await dock.focus()
-    // The details may now cover the row, once the list has shrunk to make room.
-    if (opening) requestAnimationFrame(() => requestAnimationFrame(() => (app.target = { row })))
+    dock.focus()
   }
 
   /** Other events, such as queries, name a table here. */
@@ -140,10 +153,7 @@
     app.panel = 'primary'
     // The cell is orange when either the begin or the end has messages, so show the one that does.
     if (rowFlags(t, app.mode, row) & ~t.flags[app.partOf(t, row)] & Flag.messages) app.showEnd = !app.showEnd
-    if (dock.open) return
-    dock.toggle()
-    // The details may now cover the row, once the list has shrunk to make room.
-    requestAnimationFrame(() => requestAnimationFrame(() => (app.target = { row })))
+    if (!dock.open) dock.toggle()
   }
 
   /** Keys that act on a request itself. False for others, such as those that move on from it. */
@@ -183,7 +193,7 @@
         else if (app.grouped && at >= 0) select(place(row, app.grouped.of[row]))
         else return
         break
-      case 'Enter': details(row); break
+      case 'Enter': details(); break
       default: return
     } // prettier-ignore
     e.preventDefault()
@@ -289,7 +299,7 @@
               app.selected = row
               list.box.focus({ preventScroll: true })
             }}
-            ondblclick={() => details(row)}
+            ondblclick={() => details()}
             oncontextmenu={(e) => {
               chosen = -1
               app.selected = row

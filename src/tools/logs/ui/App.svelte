@@ -23,7 +23,7 @@
     if (!loading) return null
     const { names, downloading } = loading
     const all = names.join(', ')
-    return { label: `Opening ${all}`, title: downloading ? 'Downloading demo log' : names.length > 1 ? `Opening ${names.length} files` : 'Opening logs', names: [all], loading, unit: 'entries', cancel }
+    return { label: `Opening ${all}`, title: downloading ? 'Downloading sample log' : names.length > 1 ? `Opening ${names.length} files` : 'Opening logs', names: [all], loading, unit: 'entries', cancel }
   })
 
   function cancel() {
@@ -62,6 +62,6 @@
       </div>
     {/key}
   {:else}
-    <Start pick={() => shell.pick()} demo={() => logs.openDemo()} error={logs.error} bind:chooser />
+    <Start pick={() => shell.pick()} sample={() => logs.trySample()} error={logs.error} bind:chooser />
   {/if}
 </Shell>

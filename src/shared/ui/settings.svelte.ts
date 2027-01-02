@@ -1,5 +1,29 @@
 import { group, type Kind, read, same, write } from '../core/settings.ts'
 
+/** What to do on this page when an item is deleted, by its key. */
+const held = new Map<string, () => void>()
+/** For what holds an item of the browser's storage in memory, so that it does not store it again once it is deleted. */
+export const onForget = (key: string, run: () => void) => void held.set(key, run)
+
+/** Whether the browser has an item. When storage is blocked, it has none. */
+export function isKept(key: string): boolean {
+  try {
+    return localStorage.getItem(key) !== null
+  } catch {
+    return false
+  }
+}
+/** Deletes an item, and tells whether it is gone. */
+export function forget(key: string): boolean {
+  try {
+    localStorage.removeItem(key)
+  } catch {
+    return false
+  }
+  held.get(key)?.()
+  return true
+}
+
 /** The settings of a tool that stay in this browser. Only how things are shown, never anything from a file. */
 export class Settings<D extends object, L extends object> {
   /** How the contents of a file are shown. Kept once the user saves it. */
@@ -26,6 +50,11 @@ export class Settings<D extends object, L extends object> {
     this.#saved = $state.raw($state.snapshot(this.display) as D)
     this.changed = $derived(!same(this.display, this.#saved))
     this.failed = $derived(same(this.display, this.#refused))
+    // The page keeps looking as it does, as what is open may depend on it. What differs from the defaults can be saved again.
+    onForget(key, () => {
+      this.#saved = this.#kind(undefined).display
+      this.#refused = null
+    })
   }
 
   save() {

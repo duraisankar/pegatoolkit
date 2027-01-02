@@ -5,6 +5,8 @@ import { explain } from '#shared/core/failure.ts'
 import { highlighter } from '#shared/core/query.ts'
 import { each, flag, group, isFlag, one, size } from '#shared/core/settings.ts'
 import { Dropped, WorkerClient } from '#shared/core/worker.ts'
+import { copy } from '#shared/ui/copy.ts'
+import { notices } from '#shared/ui/notices.svelte.ts'
 import { Opening, type Told } from '#shared/ui/opening.svelte.ts'
 import { Settings } from '#shared/ui/settings.svelte.ts'
 import type { Facet, Range, Result, Row } from '../core/engine.ts'
@@ -16,7 +18,7 @@ import type { Calls, LogInfo, Progress } from '../workers/log.worker.ts'
 import LogWorker from '../workers/log.worker.ts?worker'
 import { columnsFor } from './columns.ts'
 
-const DEMO = 'demo-logs.zip'
+const SAMPLE = 'demo-logs.zip'
 interface Display {
   /** Their widths have the time too, as `time`. */
   columns: ColumnChoices
@@ -117,15 +119,16 @@ class LogState {
   open(files: File[]) {
     return this.#open(files.map((f) => f.name), async () => files) // prettier-ignore
   }
-  /** Downloads the demo log that comes with the site, then opens it like any other file. */
-  openDemo() {
-    return this.#open([DEMO], async (told, signal) => {
+  /** Downloads the sample log that comes with the site, then opens it like any other file. */
+  trySample() {
+    return this.#open([SAMPLE], async (told, signal) => {
       told({ downloading: true })
-      return [await downloadDemo(DEMO, 'log', signal, (read, size) => told({ read, size }))]
+      return [await downloadDemo(SAMPLE, 'log', signal, (read, size) => told({ read, size }))]
     })
   }
   async #open(names: string[], get: (told: Told, signal: AbortSignal) => Promise<File[]>) {
-    this.error = ''
+    if (!this.info) this.error = '' // else it is about the search in the open logs
+    notices.drop('open')
     try {
       const opened = await this.opening.run(names, async (told, signal) => {
         const files = await get(told, signal)
@@ -146,7 +149,9 @@ class LogState {
       this.info = opened.info
       this.name = names.length > 1 ? `${names.length} files` : names[0]
     } catch (e) {
-      this.error = explain(e as Error, FAILURES)
+      const why = explain(e as Error, FAILURES)
+      if (this.info) notices.failed(why, 'open')
+      else this.error = why
       return
     }
     await this.search()
@@ -154,6 +159,7 @@ class LogState {
   close() {
     this.client?.close()
     this.client = null
+    notices.clear()
     this.#turn++
     this.busy = false
     this.#settled = null
@@ -300,7 +306,7 @@ class LogState {
       // Picking a value replaces a query that can't be run.
       return await this.client!.ask('choices', this.queryError ? '' : this.query, this.range && [...this.range], f, find, limit)
     } catch (e) {
-      this.error = explain(e as Error, FAILURES)
+      notices.failed(explain(e as Error, FAILURES), 'choices')
       return { values: [], total: 0 }
     }
   }
@@ -358,21 +364,15 @@ class LogState {
 
   /** Does something that asks the worker first, and says so when that fails. */
   async doing(job: () => Promise<unknown>) {
+    notices.drop('action')
     try {
       await job()
     } catch (e) {
-      this.error = explain(e as Error, FAILURES)
+      notices.failed(explain(e as Error, FAILURES), 'action')
     }
   }
-  /** Copies text, which may still have to be looked up. False when that failed. */
-  async copy(text: string | Promise<string>): Promise<boolean> {
-    let done = false
-    await this.doing(async () => {
-      const found = await text
-      await navigator.clipboard.writeText(found).then(() => (done = true), () => (this.error = 'The browser did not allow copying.')) // prettier-ignore
-    })
-    return done
-  }
+  /** Copies text, which may still have to be looked up. `what` completes "Copied …". */
+  copy = (what: string, make: () => string | Promise<string>) => copy(what, make, FAILURES)
 
   // Going somewhere, with a way back.
 

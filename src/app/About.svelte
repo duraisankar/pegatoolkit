@@ -1,9 +1,16 @@
 <script lang="ts">
-  import Icon from '#shared/ui/Icon.svelte'
+  import Icon, { type IconName } from '#shared/ui/Icon.svelte'
   import { version } from '../../package.json'
-  import { CHANGELOG } from './changelog.ts'
+  import { CHANGELOG, type Kind, KINDS, SHOWN } from './changelog.ts'
   import GitHubLogo from './GitHubLogo.svelte'
   import { CONTACT, NAME, SOURCE } from './project.ts'
+
+  const LOOKS: Record<Kind, { icon: IconName; tone: string }> = {
+    new: { icon: 'plus', tone: 'text-tool-green' },
+    improved: { icon: 'up', tone: 'text-accent' },
+    fixed: { icon: 'check', tone: 'text-tool-orange' },
+  }
+  const kinds = Object.keys(KINDS) as Kind[]
 
   let dialog: HTMLDialogElement
   export const show = () => dialog.showModal()
@@ -23,18 +30,21 @@
     </div>
     <button class="text-soft hover:text-ink hover:bg-pick -mt-1 -mr-1 grid size-8 shrink-0 place-items-center rounded" aria-label="Close"><Icon name="close" /></button>
   </form>
-  <p class="mt-4">Opens Pega Tracer files and PegaRULES logs in your browser, with advanced filtering, multiple views and full search. Your files never leave your computer.</p>
+  <p class="mt-4">Opens Pega Tracer files and PegaRULES logs in your browser, with advanced filtering, multiple views and full search. Traces and logs never leave your computer. The REST client sends only the requests you send, straight to the servers you choose. The JSON formatter, JWT decoder and Base64 converter keep what you paste or open on your computer too.</p>
   <p class="mt-3">Open source under the Apache 2.0 licence.</p>
   <section class="border-line mt-4 border-t pt-3" aria-labelledby="changelog-title">
-    <h2 id="changelog-title" class="font-semibold">What's new</h2>
-    {#each CHANGELOG as { version, date, changes }, i (version)}
+    <h2 id="changelog-title" class="flex items-center gap-2 font-semibold"><Icon name="changelog" class="text-soft" />Changelog</h2>
+    {#each CHANGELOG.slice(0, SHOWN) as { version, date, changes }, i (version)}
       <details name="release" open={i === 0} class="group">
-        <summary class="flex list-none items-center gap-2 py-1.5 [&::-webkit-details-marker]:hidden">{version}<span class="text-soft flex-1">{date}</span><Icon name="chevron" class="group-open:rotate-180" /></summary>
-        <ul class="list-disc space-y-1 pb-2 pl-4">
-          {#each changes as change (change)}
-            <li>{change}</li>
-          {/each}
-        </ul>
+        <summary class="flex list-none items-center gap-2 py-1.5 [&::-webkit-details-marker]:hidden"><span class="font-semibold">{version}</span><span class="text-soft flex-1">{date}</span><Icon name="chevron" class="group-open:rotate-180" /></summary>
+        {#each kinds.filter((kind) => changes[kind]) as kind (kind)}
+          <h3 class="mt-1 flex items-center gap-1.5 font-semibold {LOOKS[kind].tone}"><Icon name={LOOKS[kind].icon} class="size-3.5" />{KINDS[kind]}</h3>
+          <ul class="mt-1 list-disc space-y-1 pb-2 pl-5">
+            {#each changes[kind] as change (change)}
+              <li>{change}</li>
+            {/each}
+          </ul>
+        {/each}
       </details>
     {/each}
   </section>

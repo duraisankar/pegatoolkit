@@ -4,13 +4,15 @@ export const tool: Tool = {
   id: 'sample',
   path: 'sample',
   name: 'Sample viewer',
-  icon: [['faint', 'M6.5 12h12M6.5 15.5h8M6.5 19h10']], // TODO: its card's picture, simplified, drawn as in the other tools
+  word: 'M7 15h22', // TODO: a short word, drawn as in the other tools
+  icon: [['faint', 'M7 24h12']], // TODO: a line and the badge of its card's picture, drawn as in the other tools
   zone: 'bg-drop', // or another of the drop colours in src/app/app.css
   tint: 'bg-hover text-accent', // or the tool colour that goes with it, as in the other tools
   card: {
     opens: 'TODO: which files it opens, and where people get them.',
-    picture: [['faint', 'M24 40h76M24 56h52M24 72h64M24 88h34']], // TODO: what the tool shows, drawn as in the other tools
+    picture: [['faint', 'M22 66h76M22 79h52M22 92h64']], // TODO: what the tool shows, drawn as in the other tools
   },
+  stored: [], // the key and a name of what it keeps in the browser, such as ['sample', 'settings']
   page: {
     title: 'Sample viewer for Pega: TODO what it opens',
     description: 'TODO: one or two sentences for search engines. Nothing is uploaded.',

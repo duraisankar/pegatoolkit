@@ -7,6 +7,7 @@
   import { useFound } from './found.ts'
   import { holdsMessage, isMessage, propertyOf } from './messages.ts'
   import { indexOf } from './xml.ts'
+  import ValueActions from './ValueActions.svelte'
   import Self from './XmlNode.svelte'
 
   let { el, open: startOpen = false, levels = 0, depth = 0, inMessage = false, marked = [] }: { el: Element; open?: boolean; /** Levels to start open, this one included. */ levels?: number; depth?: number; inMessage?: boolean; /** Elements that messages are about. */ marked?: Element[] } = $props()
@@ -24,12 +25,25 @@
   const indent = $derived(Math.min(depth, 6) * 14)
   const open = $derived(toggled ?? (startOpen || levels > 0 || holdsHit || message || holdsMarked))
   const hidden = $derived(!open && (holdsMarked || holdsMessage(el)))
+  /** The buttons of a value are made only while it is in use, as a page can show thousands of values. */
+  let pointed = $state(false)
+  let focused = $state(false)
 </script>
 
 {#if kids.length === 0}
-  <div class="border-line grid grid-cols-[min(40%,18rem)_minmax(0,1fr)] border-b {message ? MESSAGES : ''}">
+  <!-- svelte-ignore a11y_no_static_element_interactions -->
+  <div
+    class="border-line relative grid grid-cols-[min(40%,18rem)_minmax(0,1fr)] border-b {message ? MESSAGES : 'hover:bg-hover focus-within:bg-hover'}"
+    onpointerenter={() => (pointed = true)}
+    onpointerleave={() => (pointed = false)}
+    onfocusin={() => (focused = true)}
+    onfocusout={(e) => (focused = e.currentTarget.contains(e.relatedTarget as Node | null))}
+  >
     <dt class="{message ? '' : 'text-soft'} border-line min-w-0 border-r py-1 pr-3 break-words" style:padding-left="{indent + 20}px"><Marked text={el.tagName} />{index ? ` (${index})` : ''}</dt>
-    <dd class="max-w-[100ch] min-w-0 px-3 py-1 break-words whitespace-pre-wrap">{#if isHit}<mark>{el.textContent}</mark>{:else}<Marked text={el.textContent ?? ''} />{/if}</dd>
+    <!-- The way to the buttons with the keyboard. -->
+    <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+    <dd class="max-w-[100ch] min-w-0 px-3 py-1 break-words whitespace-pre-wrap" tabindex="0">{#if isHit}<mark>{el.textContent}</mark>{:else}<Marked text={el.textContent ?? ''} />{/if}</dd>
+    {#if pointed || focused}<ValueActions {el} {message} />{/if}
   </div>
 {:else}
   <div>

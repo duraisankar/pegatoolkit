@@ -13,8 +13,10 @@ import { isReference, type Reference, readReference } from './properties.ts'
 export type Node = LanguageNode<FieldId, 'any'>
 export type FieldPart = FieldNode<FieldId>
 
-export const { parseQuery, picked, setField, highlights, valueAt } = queryLanguage<FieldId, 'any'>({
+export const { parseQuery, picked, setField, excludeValue, highlights, valueAt } = queryLanguage<FieldId, 'any'>({
   fieldNamed: (name) => knownField(name)?.id ?? (isReference(name) ? `.${name.replace(/^\./, '')}` : undefined),
+  // With another dot in it, as in `primary.pyLabel`, a name can't be taken for a field.
+  written: (field) => (field.includes('.', 1) ? field.replace(/^\./, '') : field),
   places: {},
   anywhere: 'any',
   wild: '[^\\s<]*', // not across tags

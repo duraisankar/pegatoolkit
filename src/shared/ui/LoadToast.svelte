@@ -1,4 +1,4 @@
-<!-- Progress of the files being read, at the bottom right. The page behind it stays usable. -->
+<!-- Progress of the files being read, at the bottom right in `Notices`. The page behind it stays usable. -->
 <script lang="ts">
   import type { Loading } from './opening.svelte.ts'
 
@@ -7,21 +7,20 @@
     /** As they are listed. */
     names?: string[]
     loading: Loading
-    /** What is counted while reading. */
-    unit: string
+    /** What is counted while reading, if anything is. */
+    unit?: string
     cancel: () => void
   }
   let { title, loading, names = loading.names, unit, cancel }: Props = $props()
   const at = $derived(loading.at)
   const percent = $derived(loading.size ? Math.min(100, Math.floor((loading.read / loading.size) * 100)) : 0)
   const status = $derived(
-    !loading.downloading ? `${percent}%, ${loading.found.toLocaleString()} ${unit} found`
+    !loading.downloading ? `${percent}%${unit ? `, ${loading.found.toLocaleString()} ${unit} found` : ''}`
     : loading.size ? `Downloading, ${percent}% of ${loading.size < 1e6 ? `${Math.ceil(loading.size / 1e3)} KB` : `${Math.round(loading.size / 1e6)} MB`}`
     : 'Downloading') // prettier-ignore
 </script>
 
-<!-- A manual popover is above everything but dialogs, and a click elsewhere leaves it open. -->
-<div popover="manual" role="region" aria-label="Opening files" class="top-auto right-4 bottom-4 left-auto w-96 max-w-[calc(100vw-2rem)] p-4" {@attach (el) => el.showPopover()}>
+<div role="group" aria-label="Opening files" class="bg-page border-line pointer-events-auto w-96 max-w-full shrink-0 rounded-md border p-4 shadow-lg">
   <div class="flex items-center justify-between gap-4">
     <p class="text-sm font-semibold">{title}</p>
     <button class="btn" type="button" onclick={cancel}>Cancel</button>

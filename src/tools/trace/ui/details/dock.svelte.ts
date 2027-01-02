@@ -1,4 +1,5 @@
 import { tick } from 'svelte'
+import { notices } from '#shared/ui/notices.svelte.ts'
 import { app } from '../state.svelte.ts'
 
 export type Side = 'bottom' | 'right'
@@ -8,7 +9,8 @@ class Dock {
   /** The separate window, or null. */
   window = $state.raw<Window | null>(null)
   place: Side | 'window' = $derived(this.window ? 'window' : app.layout.dock)
-  open = $derived(this.window !== null || app.layout.open)
+  /** In the page they wait until there is an event to show. A comparison always has one. */
+  open = $derived(this.window !== null || (app.layout.open && (app.selected >= 0 || app.view === 'compare')))
 
   /** Docks the details at a side of the page. */
   async to(side: Side) {
@@ -27,9 +29,10 @@ class Dock {
     if (this.window) return this.window.focus()
     const win = await openWindow(760, 800)
     if (!win) {
-      app.error = 'The browser blocked the new window. Allow pop-ups for this page and try again.'
+      notices.failed('The browser blocked the new window. Allow pop-ups for this page and try again.', 'window')
       return
     }
+    notices.drop('window')
     prepare(win)
     win.addEventListener('pagehide', this.#returned)
     this.window = win

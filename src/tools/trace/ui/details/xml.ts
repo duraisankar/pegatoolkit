@@ -1,4 +1,5 @@
 import type { Prop } from '../../core/event-diff.ts'
+import { Path, type Place } from '../../core/properties.ts'
 
 /** The root element, or null when the text isn't valid XML. */
 export function parseXml(text: string): Element | null {
@@ -8,6 +9,15 @@ export function parseXml(text: string): Element | null {
 
 /** Position in a page list, when it has one. */
 export const indexOf = (el: Element) => el.getAttribute('REPEATINGINDEX')
+
+/** Where an element is in its event. */
+export function wayTo(el: Element): Place {
+  const path = new Path()
+  const holders: Element[] = []
+  for (let at: Element | null = el; at; at = at.parentElement) holders.unshift(at)
+  for (const at of holders) path.enter(at.tagName, indexOf(at))
+  return path
+}
 
 /** How many levels below `els` can open with at most `most` elements shown, when each list shows its first `per`. */
 export function levelsWithin(els: Element[], per: number, most: number): number {
